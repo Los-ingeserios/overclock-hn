@@ -1,48 +1,93 @@
 from typing import Any
 
-from rest_framework import serializers
+from rest_framework import exceptions, serializers
 from django.contrib.auth import get_user_model
+from rest_framework_simplejwt.serializers import TokenObtainPairSerializer
 
 # Se toma el usuario actual con el metodo get_user_model()
 # Esto permite evitar errores si a futuro se usa otro modelo de usuario
 CustomUsuario = get_user_model()
 
-class RegistroSerializer(serializers.ModelSerializer):
-    password = serializers.CharField(write_only=True)
-
-    def create(self, validated_data):
-        user = CustomUsuario.objects.create(**validated_data)
-        user.set_password(validated_data["password"])
-        user.save()
-
-        return user
-        
+class UsuarioPerfilSerializer(serializers.ModelSerializer):
     class Meta:
         model = CustomUsuario
-        fields = ["id", "username", "password"]
+        fields = ["id", "username", "email", "date_joined", "url_img", "is_admin", "rol_admin", "is_active"]
+        read_only_fields = fields
 
-        # Esta linea especifica que el usuario no pueda ver la contrasena despues de crearla
-        extra_kwargs = {"password": {"write_only": True}} 
+class CustomTokenObtainPairSerializer(TokenObtainPairSerializer):
+    def validate(self, attrs):
+        identificador = attrs.get(self.username_field, "").strip()
+        password = attrs.get("password", "")
 
-class UsuarioAllSerializer(serializers.ModelSerializer):
-    password = serializers.CharField(write_only=True)
+        user = (
+            CustomUsuario.objects.filter(username__iexact=identificador).first()
+            or CustomUsuario.objects.filter(email__iexact=identificador).first()
+        )
+
+        if user is None or not user.check_password(password):
+            raise exceptions.AuthenticationFailed(
+                {"code": "INVALID_CREDENTIALS", "detail": "Usuario o contraseña incorrectos."}
+            )
+
+        if not user.is_active:
+            raise exceptions.PermissionDenied(
+                {
+                    "code": "EMAIL_NOT_VERIFIED",
+                    "detail": "Debes confirmar tu correo electrónico antes de iniciar sesión.",
+                }
+            )
+
+        attrs[self.username_field] = user.username
+        data = super().validate(attrs)
+        data["usuario"] = UsuarioPerfilSerializer(user).data
+        return data
+
+class RegistroSerializer(serializers.ModelSerializer):
+    email = serializers.EmailField(required=True, max_length=100)
+    password = serializers.CharField(write_only=True, min_length=8)
+
+    def validate_email(self, value):
+        normalized = value.strip().lower()
+        if CustomUsuario.objects.filter(email__iexact=normalized).exists():
+            raise serializers.ValidationError("Ya existe una cuenta registrada con este correo.")
+        return normalized
 
     def create(self, validated_data):
-        user = CustomUsuario.objects.create(**validated_data)
-        user.set_password(validated_data["password"])
+        password = validated_data.pop("password")
+        # Se crea inactivo hasta confirmar el enlace enviado por SMTP
+        user = CustomUsuario(is_active=False, is_admin=False, **validated_data)
+        user.set_password(password)
         user.save()
+        return user
 
+    class Meta:
+        model = CustomUsuario
+        fields = ["id", "username", "email", "password"]
+        # Esta linea especifica que el usuario no pueda ver la contrasena despues de crearla
+        extra_kwargs = {"password": {"write_only": True}}
+
+class UsuarioAllSerializer(serializers.ModelSerializer):
+    password = serializers.CharField(write_only=True, required=False, min_length=8)
+
+    def create(self, validated_data):
+        password = validated_data.pop("password", None)
+        if not password:
+            raise serializers.ValidationError({"password": "La contraseña es requerida al crear un usuario."})
+        user = CustomUsuario(**validated_data)
+        user.set_password(password)
+        user.save()
         return user
 
     # Actualiza todos los campos
     def update(self, instance, validated_data):
         instance.username = validated_data.get("username", instance.username)
+        instance.email = validated_data.get("email", instance.email)
         instance.url_img = validated_data.get("url_img", instance.url_img)
         instance.is_admin = validated_data.get("is_admin", instance.is_admin)
         instance.rol_admin = validated_data.get("rol_admin", instance.rol_admin)
         instance.is_active = validated_data.get("is_active", instance.is_active)
 
-        if 'password' in validated_data:
+        if validated_data.get("password"):
             # Llamada al metodo de usuario, debido a que se trata de una instancia de este
             instance.set_password(validated_data["password"])
 
@@ -51,7 +96,18 @@ class UsuarioAllSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = CustomUsuario
-        fields = ["id", "username", "password", "date_joined", "url_img", 
-                  "is_admin", "rol_admin", "is_active"]
-        extra_kwargs = {"password": {"write_only": True},
-                        "date_joined": {"read_only": True}}
+        fields = [
+            "id",
+            "username",
+            "email",
+            "password",
+            "date_joined",
+            "url_img",
+            "is_admin",
+            "rol_admin",
+            "is_active",
+        ]
+        extra_kwargs = {
+            "password": {"write_only": True},
+            "date_joined": {"read_only": True},
+        }

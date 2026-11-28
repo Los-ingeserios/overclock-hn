@@ -10,6 +10,13 @@ export const api = axios.create({
 	},
 });
 
+interface RetryableRequest extends InternalAxiosRequestConfig {
+	_retry?: boolean;
+}
+
+const PUBLIC_AUTH_PATHS = ["/token/", "/token/refresh/", "/registro/", "/verificar-correo/", "/reenviar-verificacion/"];
+
+// Interceptor de Request: adjunta Authorization solo si es un JWT real (no mock)
 api.interceptors.request.use((config) => {
 	const token = useAuthStore.getState().accessToken;
 
@@ -20,16 +27,15 @@ api.interceptors.request.use((config) => {
 	return config;
 });
 
-interface RetryableRequest extends InternalAxiosRequestConfig {
-	_retry?: boolean;
-}
-
+// Interceptor de Response: renueva token ante 401 solo si el refresh es real
 api.interceptors.response.use(
 	(response) => response,
 	async (error) => {
 		const originalRequest = error.config as RetryableRequest | undefined;
 		const { refreshToken, setAccessToken, logout } = useAuthStore.getState();
-		const isAuthEndpoint = originalRequest?.url?.includes("/auth/");
+
+		const requestUrl = originalRequest?.url ?? "";
+		const isAuthEndpoint = PUBLIC_AUTH_PATHS.some((path) => requestUrl.includes(path));
 
 		if (
 			error.response?.status === 401 &&
@@ -41,7 +47,7 @@ api.interceptors.response.use(
 			originalRequest._retry = true;
 
 			try {
-				const { data } = await axios.post<{ access: string }>(`${API_BASE_URL}/auth/token/refresh/`, {
+				const { data } = await axios.post<{ access: string }>(`${API_BASE_URL}/token/refresh/`, {
 					refresh: refreshToken,
 				});
 

@@ -3,7 +3,6 @@ import "./index.css";
 import ClientLayout from "./components/ClientLayout";
 import { HomePage } from "./pages/HomePage";
 import { NotFoundPage } from "./pages/NotFoundPage";
-import LoginPage from "./pages/LoginPage";
 import { VerifyEmailPage } from "./pages/VerifyEmailPage";
 import { GuestRoute } from "./components/auth/GuestRoute";
 import { RegisterPage } from "./pages/RegisterPage";
@@ -26,6 +25,7 @@ import { ProductDetailPage } from "./pages/ProductDetailPage";
 import { AdminPromotionTypesPage } from "./pages/admin/AdminPromotionTypesPage";
 import { AdminPromotionsPage } from "./pages/admin/AdminPromotionsPage";
 import { AdminPromotionProductsPage } from "./pages/admin/AdminPromotionProductsPage";
+import { LoginPage } from "./pages/LoginPage";
 
 function PlaceholderPage({ title }: { title: string }) {
 	return (

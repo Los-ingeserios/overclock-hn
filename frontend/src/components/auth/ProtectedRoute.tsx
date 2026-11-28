@@ -13,7 +13,7 @@ export function ProtectedRoute({ requireAdmin = false }: ProtectedRouteProps) {
 		return <Navigate to="/login" replace state={{ from: location.pathname + location.search }} />;
 	}
 
-	if (requireAdmin && !user?.administrador) {
+	if (requireAdmin && !user?.is_admin) {
 		return <Navigate to="/" replace />;
 	}
 

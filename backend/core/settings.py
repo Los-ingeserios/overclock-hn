@@ -63,7 +63,7 @@ INSTALLED_APPS = [
     'apps.gestion_empresarial',
     'apps.inventario',
     'apps.pagos',
-    'apps.pedidos',    
+    'apps.pedidos',
 ]
 
 MIDDLEWARE = [
@@ -147,12 +147,20 @@ STATIC_URL = 'static/'
 
 # Email
 # https://docs.djangoproject.com/en/6.1/topics/email/#topic-email-configuration
+# Email (Gmail SMTP con fallback automático a consola si no hay credenciales en .env)
+EMAIL_HOST = env("EMAIL_HOST", default="smtp.gmail.com")
+EMAIL_PORT = env.int("EMAIL_PORT", default=587)
+EMAIL_USE_TLS = env("EMAIL_SECURE", default="tls").lower() == "tls"
+EMAIL_HOST_USER = env("EMAIL_USER", default="")
+EMAIL_HOST_PASSWORD = env("EMAIL_PASS", default="")
+DEFAULT_FROM_EMAIL = env("DEFAULT_FROM_EMAIL", default=EMAIL_HOST_USER or "noreply@overclockhn.com")
 
-MAILERS = {
-    'default': {
-        'BACKEND': 'django.core.mail.backends.console.EmailBackend',
-    },
-}
+EMAIL_BACKEND = (
+    "django.core.mail.backends.smtp.EmailBackend"
+    if (EMAIL_HOST_USER and EMAIL_HOST_PASSWORD)
+    else "django.core.mail.backends.console.EmailBackend"
+)
+FRONTEND_URL = env("FRONTEND_URL", default="http://localhost:5173")
 
 # Configuraciones respectiva a la API REST
 REST_FRAMEWORK = {
@@ -173,7 +181,7 @@ REST_FRAMEWORK = {
 
     # Definicion del tipo de autentication requerido.
     # Al aplicarlo en este archivo, se requiere autentication para toda la API
-    # Con el fin de proteger todos los endpoints, y seleccionar unicamente los que se quieren mostrar sin permisos 
+    # Con el fin de proteger todos los endpoints, y seleccionar unicamente los que se quieren mostrar sin permisos
     # 'DEFAULT_PERMISSION_CLASSES': [
     #    'rest_framework.permissions.IsAuthenticated',
     #],

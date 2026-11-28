@@ -1,11 +1,13 @@
-import { useLocation, useNavigate } from "react-router-dom";
-import { useAuthStore } from "../store/useAuthStore";
 import { useState } from "react";
-import type { AxiosError } from "axios";
-import { authService } from "../services/authService";
-import { loginSchema, type LoginFormValues } from "../schemas/auth.schema";
-import { zodResolver } from "@hookform/resolvers/zod";
+import { useLocation, useNavigate } from "react-router-dom";
 import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { isAxiosError } from "axios";
+
+import { loginSchema, type LoginFormValues } from "../schemas/auth.schema";
+import { authService } from "../services/authService";
+import { useAuthStore } from "../store/useAuthStore";
+import { parseApiError } from "../lib/apiError";
 import type { ApiErrorResponse } from "../types/api";
 
 export function useLogin() {
@@ -26,8 +28,8 @@ export function useLogin() {
 	} = useForm<LoginFormValues>({
 		resolver: zodResolver(loginSchema),
 		defaultValues: {
-			identificador: "",
-			contrasena: "",
+			username: "",
+			password: "",
 		},
 	});
 
@@ -37,17 +39,16 @@ export function useLogin() {
 
 		try {
 			const response = await authService.login(values);
-			setSession(response.usuario, response.tokens);
-			navigate(response.usuario.administrador ? "/admin" : from, { replace: true });
+			setSession(response.usuario, {
+				access: response.access,
+				refresh: response.refresh,
+			});
+			navigate(response.usuario.is_admin ? "/admin" : from, { replace: true });
 		} catch (err) {
-			const axiosErr = err as AxiosError<ApiErrorResponse>;
-			const data = axiosErr.response?.data;
-
-			if (data?.code === "EMAIL_NOT_VERIFIED") {
+			if (isAxiosError<ApiErrorResponse>(err) && err.response?.data?.code === "EMAIL_NOT_VERIFIED") {
 				setNeedsVerification(true);
 			}
-
-			setServerError(data?.detail ?? "No se puede iniciar sesion. Intenta denuevo.");
+			setServerError(parseApiError(err, "No se pudo iniciar sesión. Intenta nuevamente."));
 		}
 	});
 

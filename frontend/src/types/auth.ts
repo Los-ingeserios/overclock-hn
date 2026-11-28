@@ -1,11 +1,14 @@
+export type AdminRole = "EMPL" | "GEN" | "SUP";
+
 export interface AuthUser {
-	id_usuario: number;
-	nombre: string;
-	correo: string;
-	administrador: boolean;
-	verificado: boolean;
-	url_foto: string | null;
-	id_cliente: number | null;
+	id: number;
+	username: string;
+	email: string | null;
+	date_joined: string;
+	url_img: string | null;
+	is_admin: boolean;
+	rol_admin: AdminRole | null;
+	is_active: boolean;
 }
 
 export interface AuthTokens {
@@ -13,22 +16,23 @@ export interface AuthTokens {
 	refresh: string;
 }
 
-export interface LoginResponse {
-	tokens: AuthTokens;
+export interface LoginPayload {
+	username: string;
+	password: string;
+}
+
+export interface LoginResponse extends AuthTokens {
 	usuario: AuthUser;
 }
 
 export interface RegisterPayload {
-	nombre_usuario: string;
-	correo: string;
-	contrasena: string;
-	primer_nombre: string;
-	primer_apellido: string;
-	rtn?: string;
+	username: string;
+	email: string;
+	password: string;
 }
 
 export interface RegisterResponse {
 	mensaje: string;
-	correo: string;
+	email: string;
 	requiere_verificacion: boolean;
 }

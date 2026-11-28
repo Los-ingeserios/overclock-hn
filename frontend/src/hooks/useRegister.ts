@@ -1,10 +1,10 @@
 import { useState } from "react";
 import { useForm } from "react-hook-form";
-import { type RegisterFormValues, registerSchema } from "../schemas/auth.schema";
 import { zodResolver } from "@hookform/resolvers/zod";
+
+import { registerSchema, type RegisterFormValues } from "../schemas/auth.schema";
 import { authService } from "../services/authService";
-import type { AxiosError } from "axios";
-import type { ApiErrorResponse } from "../types/api";
+import { parseApiError } from "../lib/apiError";
 
 export function useRegister() {
 	const [showPassword, setShowPassword] = useState(false);
@@ -21,13 +21,10 @@ export function useRegister() {
 	} = useForm<RegisterFormValues>({
 		resolver: zodResolver(registerSchema),
 		defaultValues: {
-			primer_nombre: "",
-			primer_apellido: "",
-			nombre_usuario: "",
-			correo: "",
-			rtn: "",
-			contrasena: "",
-			confirmar_contrasena: "",
+			username: "",
+			email: "",
+			password: "",
+			confirm_password: "",
 		},
 	});
 
@@ -37,20 +34,17 @@ export function useRegister() {
 
 		try {
 			const response = await authService.register({
-				primer_nombre: values.primer_nombre,
-				primer_apellido: values.primer_apellido,
-				nombre_usuario: values.nombre_usuario,
-				correo: values.correo,
-				contrasena: values.contrasena,
-				rtn: values.rtn ? values.rtn : undefined,
+				username: values.username,
+				email: values.email,
+				password: values.password,
 			});
-
-			setRegisteredEmail(response.correo);
+			setRegisteredEmail(response.email);
 		} catch (err) {
-			const axiosErr = err as AxiosError<ApiErrorResponse>;
-			const data = axiosErr.response?.data;
 			setServerError(
-				data?.detail ?? "No se puede crear la cuenta. Verifica que el usuario o correo no esten registrados",
+				parseApiError(
+					err,
+					"No se pudo crear la cuenta. Verifica que el usuario o correo no estén registrados.",
+				),
 			);
 		}
 	});
@@ -63,8 +57,8 @@ export function useRegister() {
 		try {
 			const res = await authService.resendVerification(registeredEmail);
 			setResendMessage(res.mensaje);
-		} catch {
-			setResendMessage("No se pudo reenviar el correo. Intente denuevo mas tarde.");
+		} catch (err) {
+			setResendMessage(parseApiError(err, "No se pudo reenviar el correo. Intenta más tarde."));
 		} finally {
 			setIsResending(false);
 		}

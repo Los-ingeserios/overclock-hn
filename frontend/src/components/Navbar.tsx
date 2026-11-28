@@ -2,29 +2,22 @@ import { useState } from "react";
 import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
 import { Menu, X, ShoppingCart, User, LogOut, Shield } from "lucide-react";
 import { useAuthStore } from "../store/useAuthStore";
-import { authService } from "../services/authService";
 
 // TODO: Cambiar a false cuando se conecte el Login real y los permisos de administrador
-const SHOW_ADMIN_SHORTCUT = true;
 
 export function Navbar() {
 	const [menuOpen, setMenuOpen] = useState(false);
 	const navigate = useNavigate();
 	const location = useLocation();
-	const { user, isAuthenticated, refreshToken, logout } = useAuthStore();
-
+	const { user, isAuthenticated, logout } = useAuthStore();
 	const cartCount = 0;
-	const canAccessAdmin = SHOW_ADMIN_SHORTCUT || Boolean(user?.administrador);
+	const canAccessAdmin = Boolean(isAuthenticated && user?.is_admin);
 	const isInAdmin = location.pathname.startsWith("/admin");
 
-	const handleLogout = async () => {
-		try {
-			await authService.logout(refreshToken);
-		} finally {
-			logout();
-			setMenuOpen(false);
-			navigate("/login");
-		}
+	const handleLogout = () => {
+		logout();
+		setMenuOpen(false);
+		navigate("/login");
 	};
 
 	const desktopNavLinkClass = ({ isActive }: { isActive: boolean }) =>
@@ -98,7 +91,7 @@ export function Navbar() {
 								className="inline-flex items-center gap-2 text-sm font-medium text-brand-white hover:text-brand-primary transition-colors"
 							>
 								<User size={16} className="text-brand-primary" />
-								<span className="max-w-24 truncate">{user.nombre}</span>
+								<span className="max-w-24 truncate">{user.username}</span>
 							</Link>
 
 							<button
@@ -209,7 +202,7 @@ export function Navbar() {
 										onClick={() => setMenuOpen(false)}
 										className="block py-3.5 text-brand-white border-b border-brand-glass hover:text-brand-primary"
 									>
-										Mi Cuenta ({user.nombre})
+										Mi Cuenta ({user.username})
 									</Link>
 								</li>
 								<li>

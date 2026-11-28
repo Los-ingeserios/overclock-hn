@@ -1,8 +1,8 @@
 import { Link } from "react-router-dom";
-import { AlertCircle, Eye, EyeOff, Loader2, Lock, User } from "lucide-react";
+import { Lock, User, Eye, EyeOff, Loader2, AlertCircle } from "lucide-react";
 import { useLogin } from "../hooks/useLogin";
 
-export default function LoginPage() {
+export function LoginPage() {
 	const { register, errors, isSubmitting, showPassword, togglePassword, serverError, needsVerification, onSubmit } =
 		useLogin();
 
@@ -34,40 +34,36 @@ export default function LoginPage() {
 				)}
 
 				<form onSubmit={onSubmit} className="space-y-5" noValidate>
-					{/* Usuario o Correo */}
 					<div>
-						<label htmlFor="identificador" className="block text-sm font-medium text-brand-white mb-2">
+						<label htmlFor="username" className="block text-sm font-medium text-brand-white mb-2">
 							Usuario o correo electrónico
 						</label>
 						<div className="relative">
 							<User size={18} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-brand-muted" />
 							<input
-								id="identificador"
+								id="username"
 								type="text"
 								autoComplete="username"
-								placeholder="ej. oscar1 o correo@ejemplo.com"
-								{...register("identificador")}
+								placeholder="ej. overclock_root o correo@ejemplo.com"
+								{...register("username")}
 								className="w-full bg-brand-bg border border-brand-glass rounded-xl pl-11 pr-4 py-3 text-sm text-brand-white placeholder:text-brand-muted focus:outline-none focus:border-brand-primary transition-colors"
 							/>
 						</div>
-						{errors.identificador && (
-							<p className="text-xs text-red-400 mt-1.5">{errors.identificador.message}</p>
-						)}
+						{errors.username && <p className="text-xs text-red-400 mt-1.5">{errors.username.message}</p>}
 					</div>
 
-					{/* Contraseña */}
 					<div>
-						<label htmlFor="contrasena" className="block text-sm font-medium text-brand-white mb-2">
+						<label htmlFor="password" className="block text-sm font-medium text-brand-white mb-2">
 							Contraseña
 						</label>
 						<div className="relative">
 							<Lock size={18} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-brand-muted" />
 							<input
-								id="contrasena"
+								id="password"
 								type={showPassword ? "text" : "password"}
 								autoComplete="current-password"
-								placeholder="********"
-								{...register("contrasena")}
+								placeholder="••••••••"
+								{...register("password")}
 								className="w-full bg-brand-bg border border-brand-glass rounded-xl pl-11 pr-11 py-3 text-sm text-brand-white placeholder:text-brand-muted focus:outline-none focus:border-brand-primary transition-colors"
 							/>
 							<button
@@ -79,12 +75,9 @@ export default function LoginPage() {
 								{showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
 							</button>
 						</div>
-						{errors.contrasena && (
-							<p className="text-xs text-red-400 mt-1.5">{errors.contrasena.message}</p>
-						)}
+						{errors.password && <p className="text-xs text-red-400 mt-1.5">{errors.password.message}</p>}
 					</div>
 
-					{/* Botón Submit */}
 					<button
 						type="submit"
 						disabled={isSubmitting}

@@ -5,7 +5,7 @@ export function GuestRoute() {
 	const { isAuthenticated, user } = useAuthStore();
 
 	if (isAuthenticated) {
-		return <Navigate to={user?.administrador ? "/admin" : "/"} replace />;
+		return <Navigate to={user?.is_admin ? "/admin" : "/"} replace />;
 	}
 
 	return <Outlet />;

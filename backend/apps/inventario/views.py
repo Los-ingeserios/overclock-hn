@@ -14,15 +14,17 @@ from apps.inventario.serializers import (
 class CategoriaViewSet(viewsets.ModelViewSet):
     queryset = Categoria.objects.order_by("nombre", "id_categoria").all()
     serializer_class = CategoriaSerializer
-
-    permission_classes = [permissions.IsAuthenticated]
+    permission_classes = [permissions.IsAuthenticatedOrReadOnly]
 
 class MarcaViewSet(viewsets.ModelViewSet):
     queryset = Marca.objects.order_by("nombre", "id_marca").select_related("id_pais")
     serializer_class = MarcaSerializer
+    permission_classes = [permissions.IsAuthenticatedOrReadOnly]
 
 # Vista publica para la tienda (solo productos activos y solo lectura)
 class ProductoViewSet(viewsets.ReadOnlyModelViewSet):
+    permission_classes = [permissions.AllowAny]
+
     queryset = (
         Producto.objects
         .filter(estado=True)

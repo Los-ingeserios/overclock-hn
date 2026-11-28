@@ -7,8 +7,11 @@ class CustomUsuarioManager(BaseUserManager):
         if not username:
             raise ValueError(_("Debe proveer un nombre de usuario"))
 
+        if extra_fields.get("email"):
+            extra_fields["email"] = self.normalize_email(extra_fields["email"])
+
         # Recibe el nombre de usuario como atributo requerido, debido a que se usara como forma de autenticacion
-        user = self.model(username=username)
+        user = self.model(username=username, **extra_fields)
 
         # Se sobreescribe el metodo set_password para hashear correctamente la contrasena
         user.set_password(password)
@@ -17,14 +20,9 @@ class CustomUsuarioManager(BaseUserManager):
         return user
 
     def create_superuser(self, username, password, **extra_fields):
-        user = self.create_user(username=username, 
-                                password=password,
-                                extra_fields=extra_fields)
-
-        user.is_admin = True
-        user.save(using=self._db)
-
-        return user
+        extra_fields.setdefault("is_admin", True)
+        extra_fields.setdefault("is_active", True)
+        return self.create_user(username=username, password=password, **extra_fields)
 
 class Usuario(AbstractBaseUser):
     # Valores para el choice de los roles
@@ -39,6 +37,7 @@ class Usuario(AbstractBaseUser):
     ]
 
     username = models.CharField(unique=True, max_length=20)
+    email = models.EmailField(unique=True, max_length=100, blank=True, null=True)
     date_joined = models.DateTimeField(auto_now_add=True)
     url_img = models.CharField(max_length=500, blank=True, null=True)
     is_admin = models.BooleanField(default=False)
@@ -48,13 +47,16 @@ class Usuario(AbstractBaseUser):
     objects = CustomUsuarioManager()
 
     USERNAME_FIELD = "username"
-    REQUIRED_FIELDS = []
+    REQUIRED_FIELDS = ["email"]
 
     def __str__(self):
         return self.username
 
     def has_perm(self, perm, obj=None):
         return True
+
+    def has_module_perms(self, app_label):
+        return self.is_admin
 
     @property
     def is_staff(self):
