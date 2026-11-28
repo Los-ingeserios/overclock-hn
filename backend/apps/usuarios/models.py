@@ -44,6 +44,14 @@ class Usuario(AbstractBaseUser):
     rol_admin = models.CharField(max_length=20, choices=ROLES_ADMIN_CHOICES, blank=True, null=True)
     is_active = models.BooleanField(default=True)
 
+    cliente = models.OneToOneField(
+        "gestion_empresarial.Cliente",
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="usuario",
+    )
+
     objects = CustomUsuarioManager()
 
     USERNAME_FIELD = "username"

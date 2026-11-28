@@ -33,7 +33,7 @@ from apps.pedidos.urls import pedidos_router
 from apps.facturacion.urls import facturacion_router
 from apps.usuarios.urls import usuarios_router
 
-from apps.usuarios.views import (CustomTokenObtainPairView, MeView, ResendVerificationView, VerifyEmailView)
+from apps.usuarios.views import (CustomTokenObtainPairView, MeView, ResendVerificationView, VerifyEmailView, MiPerfilClienteView, MiDireccionListCreateView, MiDireccionDetailView)
 
 # Se crea un router unico para cada version de la api, al cual se agregan los routers de las aplicaciones
 api_v1_router = DefaultRouter()
@@ -54,6 +54,11 @@ urlpatterns = [
     path('api/v1/verificar-correo/', VerifyEmailView.as_view(), name='verify_email'),
     path('api/v1/reenviar-verificacion/', ResendVerificationView.as_view(), name='resend_verification'),
     path('api/v1/me/', MeView.as_view(), name='auth_me'),
+
+    # Rutas de informacion del usuario
+    path('api/v1/mi-perfil-cliente/', MiPerfilClienteView.as_view(), name='my_client_profile'),
+    path('api/v1/mis-direcciones/', MiDireccionListCreateView.as_view(), name='my_addresses'),
+    path('api/v1/mis-direcciones/<int:pk>/', MiDireccionDetailView.as_view(), name='my_address_detail'),
 
     # Se incluye unicamente las urls del router de la api
     # El atributo namespace debe ser unico, y cada nuevo registro debe corresponder a una nueva version 'v2', 'v3'...

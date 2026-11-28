@@ -3,15 +3,21 @@ from typing import Any
 from rest_framework import exceptions, serializers
 from django.contrib.auth import get_user_model
 from rest_framework_simplejwt.serializers import TokenObtainPairSerializer
+from datetime import date
+
+from apps.direcciones.models import Ciudad, Direccion
+from apps.gestion_empresarial.models import Cliente, DireccionCliente
 
 # Se toma el usuario actual con el metodo get_user_model()
 # Esto permite evitar errores si a futuro se usa otro modelo de usuario
 CustomUsuario = get_user_model()
 
 class UsuarioPerfilSerializer(serializers.ModelSerializer):
+    id_cliente = serializers.IntegerField(source="cliente_id", read_only=True)
+
     class Meta:
         model = CustomUsuario
-        fields = ["id", "username", "email", "date_joined", "url_img", "is_admin", "rol_admin", "is_active"]
+        fields = ["id", "username", "email", "date_joined", "url_img", "is_admin", "rol_admin", "is_active", "id_cliente"]
         read_only_fields = fields
 
 class CustomTokenObtainPairSerializer(TokenObtainPairSerializer):
@@ -111,3 +117,78 @@ class UsuarioAllSerializer(serializers.ModelSerializer):
             "password": {"write_only": True},
             "date_joined": {"read_only": True},
         }
+
+class MiPerfilClienteSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Cliente
+        fields = [
+            "id_cliente",
+            "dni",
+            "rtn",
+            "primer_nombre",
+            "segundo_nombre",
+            "primer_apellido",
+            "segundo_apellido",
+            "fecha_nacimiento",
+            "telefono",
+            "correo",
+            "razon_social",
+            "fecha_registro",
+        ]
+        read_only_fields = ["id_cliente", "fecha_registro"]
+
+    def validate_dni(self, value):
+        clean = value.strip()
+        if len(clean) != 13 or not clean.isdigit():
+            raise serializers.ValidationError("El DNI debe tener exactamente 13 dígitos numéricos.")
+        return clean
+
+    def validate_rtn(self, value):
+        if value is None or value.strip() == "":
+            return None
+        clean = value.strip()
+        if len(clean) != 14 or not clean.isdigit():
+            raise serializers.ValidationError("El RTN debe tener exactamente 14 dígitos numéricos.")
+        return clean
+
+    def validate_fecha_nacimiento(self, value):
+        if date.today().year - value.year < 18:
+            raise serializers.ValidationError("Debes ser mayor de 18 años para registrarte como cliente.")
+        return value
+
+    def validate(self, attrs):
+        for optional_field in ("segundo_nombre", "segundo_apellido", "razon_social"):
+            if optional_field in attrs and isinstance(attrs[optional_field], str):
+                attrs[optional_field] = attrs[optional_field].strip() or None
+        return attrs
+
+
+class MiDireccionWriteSerializer(serializers.Serializer):
+    id_ciudad = serializers.PrimaryKeyRelatedField(queryset=Ciudad.objects.all())
+    calle = serializers.CharField(max_length=100, trim_whitespace=True)
+    referencias = serializers.CharField(
+        max_length=500, required=False, allow_blank=True, allow_null=True, trim_whitespace=True
+    )
+    predeterminada = serializers.BooleanField(default=False)
+
+    def validate_referencias(self, value):
+        return value or None
+
+
+def serialize_mi_direccion(rel: DireccionCliente) -> dict:
+    direccion: Direccion = rel.id_direccion
+    ciudad = direccion.id_ciudad
+    departamento = ciudad.id_departamento if ciudad else None
+    pais = departamento.id_pais if departamento else None
+
+    return {
+        "id_direccion_cliente": rel.id_direccion_cliente,
+        "id_direccion": direccion.id_direccion,
+        "id_ciudad": direccion.id_ciudad_id,
+        "ciudad_nombre": ciudad.nombre if ciudad else None,
+        "departamento_nombre": departamento.nombre if departamento else None,
+        "pais_nombre": pais.nombre if pais else None,
+        "calle": direccion.calle,
+        "referencias": direccion.referencias,
+        "predeterminada": rel.predeterminada,
+    }

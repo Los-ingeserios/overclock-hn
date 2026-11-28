@@ -26,6 +26,7 @@ import { AdminPromotionTypesPage } from "./pages/admin/AdminPromotionTypesPage";
 import { AdminPromotionsPage } from "./pages/admin/AdminPromotionsPage";
 import { AdminPromotionProductsPage } from "./pages/admin/AdminPromotionProductsPage";
 import { LoginPage } from "./pages/LoginPage";
+import { MyAccountPage } from "./pages/MyAccountPage";
 
 function PlaceholderPage({ title }: { title: string }) {
 	return (
@@ -56,7 +57,7 @@ function App() {
 
 					{/* Protected routes (require a session) */}
 					<Route element={<ProtectedRoute />}>
-						<Route path="/mi-cuenta" element={<PlaceholderPage title="Mi Cuenta e Historial" />} />
+						<Route path="/mi-cuenta" element={<MyAccountPage />} />
 					</Route>
 
 					{/* Administrator-only routes */}

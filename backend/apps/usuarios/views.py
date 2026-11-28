@@ -1,17 +1,23 @@
 from django.contrib.auth import get_user_model
 from django.core.signing import BadSignature, SignatureExpired
-from django.db import transaction
+from django.db import transaction, IntegrityError
+from django.db.models import ProtectedError, RestrictedError
 from rest_framework import mixins, permissions, status, viewsets
 from rest_framework.response import Response
 from rest_framework.views import APIView
 from rest_framework_simplejwt.views import TokenObtainPairView
 
+from apps.direcciones.models import Direccion
+from apps.gestion_empresarial.models import DireccionCliente
 from apps.usuarios.emails import decode_verification_token, send_verification_email
 from apps.usuarios.serializers import (
     CustomTokenObtainPairSerializer,
     RegistroSerializer,
     UsuarioAllSerializer,
     UsuarioPerfilSerializer,
+    MiDireccionWriteSerializer,
+    MiPerfilClienteSerializer,
+    serialize_mi_direccion
 )
 
 CustomUser = get_user_model()
@@ -147,3 +153,200 @@ class UsuarioViewSet(viewsets.ModelViewSet):
     queryset = CustomUser.objects.order_by("username", "id")
     serializer_class = UsuarioAllSerializer
     permission_classes = [permissions.IsAdminUser]
+
+class MiPerfilClienteView(APIView):
+    permission_classes = [permissions.IsAuthenticated]
+
+    def get(self, request):
+        cliente = request.user.cliente
+        if not cliente:
+            return Response(
+                {
+                    "perfil": None,
+                    "usuario": UsuarioPerfilSerializer(request.user).data,
+                },
+                status=status.HTTP_200_OK,
+            )
+
+        return Response(
+            {
+                "perfil": MiPerfilClienteSerializer(cliente).data,
+                "usuario": UsuarioPerfilSerializer(request.user).data,
+            },
+            status=status.HTTP_200_OK,
+        )
+
+    def post(self, request):
+        if request.user.cliente:
+            return Response(
+                {"detail": "Tu cuenta ya tiene un perfil de cliente asociado. Usa PATCH para actualizarlo."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        payload = request.data.copy()
+        if request.user.email and not payload.get("correo"):
+            payload["correo"] = request.user.email
+
+        serializer = MiPerfilClienteSerializer(data=payload)
+        serializer.is_valid(raise_exception=True)
+
+        with transaction.atomic():
+            cliente = serializer.save(estado=True)
+            request.user.cliente = cliente
+            request.user.save(update_fields=["cliente"])
+
+        return Response(
+            {
+                "mensaje": "Perfil de cliente guardado y vinculado correctamente.",
+                "perfil": MiPerfilClienteSerializer(cliente).data,
+                "usuario": UsuarioPerfilSerializer(request.user).data,
+            },
+            status=status.HTTP_201_CREATED,
+        )
+
+    def patch(self, request):
+        cliente = request.user.cliente
+        if not cliente:
+            return Response(
+                {"detail": "Aún no tienes un perfil de cliente registrado."},
+                status=status.HTTP_404_NOT_FOUND,
+            )
+
+        serializer = MiPerfilClienteSerializer(cliente, data=request.data, partial=True)
+        serializer.is_valid(raise_exception=True)
+        cliente = serializer.save()
+
+        return Response(
+            {
+                "mensaje": "Perfil de cliente actualizado correctamente.",
+                "perfil": MiPerfilClienteSerializer(cliente).data,
+                "usuario": UsuarioPerfilSerializer(request.user).data,
+            },
+            status=status.HTTP_200_OK,
+        )
+
+
+class MiDireccionListCreateView(APIView):
+    permission_classes = [permissions.IsAuthenticated]
+
+    def get(self, request):
+        cliente = request.user.cliente
+        if not cliente:
+            return Response([], status=status.HTTP_200_OK)
+
+        relaciones = (
+            DireccionCliente.objects.filter(id_cliente=cliente)
+            .select_related("id_direccion__id_ciudad__id_departamento__id_pais")
+            .order_by("-predeterminada", "id_direccion_cliente")
+        )
+        return Response([serialize_mi_direccion(r) for r in relaciones], status=status.HTTP_200_OK)
+
+    def post(self, request):
+        cliente = request.user.cliente
+        if not cliente:
+            return Response(
+                {"detail": "Completa primero tu perfil de cliente antes de agregar direcciones."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        serializer = MiDireccionWriteSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        data = serializer.validated_data
+
+        with transaction.atomic():
+            has_existing = DireccionCliente.objects.filter(id_cliente=cliente).exists()
+            es_predeterminada = data["predeterminada"] or not has_existing
+
+            if es_predeterminada:
+                DireccionCliente.objects.filter(id_cliente=cliente, predeterminada=True).update(
+                    predeterminada=False
+                )
+
+            direccion = Direccion.objects.create(
+                id_ciudad=data["id_ciudad"],
+                calle=data["calle"],
+                referencias=data.get("referencias"),
+            )
+            rel = DireccionCliente.objects.create(
+                id_cliente=cliente,
+                id_direccion=direccion,
+                predeterminada=es_predeterminada,
+            )
+
+        rel = DireccionCliente.objects.select_related(
+            "id_direccion__id_ciudad__id_departamento__id_pais"
+        ).get(pk=rel.pk)
+        return Response(serialize_mi_direccion(rel), status=status.HTTP_201_CREATED)
+
+
+class MiDireccionDetailView(APIView):
+    permission_classes = [permissions.IsAuthenticated]
+
+    def _get_relation(self, request, pk: int):
+        if not request.user.cliente:
+            return None
+        return (
+            DireccionCliente.objects.filter(pk=pk, id_cliente=request.user.cliente)
+            .select_related("id_direccion__id_ciudad__id_departamento__id_pais")
+            .first()
+        )
+
+    def patch(self, request, pk: int):
+        rel = self._get_relation(request, pk)
+        if not rel:
+            return Response({"detail": "Dirección no encontrada."}, status=status.HTTP_404_NOT_FOUND)
+
+        serializer = MiDireccionWriteSerializer(data=request.data, partial=True)
+        serializer.is_valid(raise_exception=True)
+        data = serializer.validated_data
+
+        with transaction.atomic():
+            direccion = rel.id_direccion
+            if "id_ciudad" in data:
+                direccion.id_ciudad = data["id_ciudad"]
+            if "calle" in data:
+                direccion.calle = data["calle"]
+            if "referencias" in data:
+                direccion.referencias = data["referencias"]
+            direccion.save()
+
+            if "predeterminada" in data:
+                if data["predeterminada"]:
+                    DireccionCliente.objects.filter(
+                        id_cliente=request.user.cliente, predeterminada=True
+                    ).exclude(pk=rel.pk).update(predeterminada=False)
+                rel.predeterminada = data["predeterminada"]
+                rel.save(update_fields=["predeterminada"])
+
+        rel.refresh_from_db()
+        return Response(serialize_mi_direccion(rel), status=status.HTTP_200_OK)
+
+    def delete(self, request, pk: int):
+        rel = self._get_relation(request, pk)
+        if not rel:
+            return Response({"detail": "Dirección no encontrada."}, status=status.HTTP_404_NOT_FOUND)
+
+        was_default = rel.predeterminada
+        direccion = rel.id_direccion
+
+        try:
+            with transaction.atomic():
+                rel.delete()
+                direccion.delete()
+
+                if was_default:
+                    fallback = (
+                        DireccionCliente.objects.filter(id_cliente=request.user.cliente)
+                        .order_by("id_direccion_cliente")
+                        .first()
+                    )
+                    if fallback:
+                        fallback.predeterminada = True
+                        fallback.save(update_fields=["predeterminada"])
+        except (ProtectedError, RestrictedError, IntegrityError):
+            return Response(
+                {"detail": "No puedes eliminar esta dirección porque está asociada a un pedido o envío."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        return Response(status=status.HTTP_204_NO_CONTENT)
