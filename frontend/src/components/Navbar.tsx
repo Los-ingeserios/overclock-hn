@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
 import { Menu, X, ShoppingCart, User, LogOut, Shield } from "lucide-react";
 import { useAuthStore } from "../store/useAuthStore";
+import { useCartStore } from "../store/useCartStore";
 
 // TODO: Cambiar a false cuando se conecte el Login real y los permisos de administrador
 
@@ -10,7 +11,7 @@ export function Navbar() {
 	const navigate = useNavigate();
 	const location = useLocation();
 	const { user, isAuthenticated, logout } = useAuthStore();
-	const cartCount = 0;
+	const cartCount = useCartStore((state) => state.items.reduce((acc, item) => acc + item.quantity, 0));
 	const canAccessAdmin = Boolean(isAuthenticated && user?.is_admin);
 	const isInAdmin = location.pathname.startsWith("/admin");
 

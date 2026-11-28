@@ -61,7 +61,7 @@ export function AdminProductsPage() {
 					</div>
 					<h1 className="text-3xl font-bold text-brand-white">Gestión de Productos</h1>
 					<p className="text-brand-muted text-sm mt-1">
-						Administra el inventario de hardware, precios, stock y categorías en PostgreSQL.
+						Administra el inventario de hardware, precios, stock y categorías.
 					</p>
 				</div>
 

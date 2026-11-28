@@ -22,7 +22,7 @@ export function ProductCarousel({ title, products }: ProductCarouselProps) {
 			<Swiper
 				modules={[Navigation]}
 				spaceBetween={30}
-				loop
+				loop={products.length > 3}
 				navigation
 				breakpoints={{
 					0: { slidesPerView: 1 },

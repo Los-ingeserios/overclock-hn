@@ -53,9 +53,7 @@ export function AdminDepartmentsPage() {
 						<span className="text-xs font-semibold uppercase tracking-wider">Panel Administrativo</span>
 					</div>
 					<h1 className="text-3xl font-bold text-brand-white">Gestión de Departamentos</h1>
-					<p className="text-brand-muted text-sm mt-1">
-						Administra los departamentos asociados a cada país en PostgreSQL.
-					</p>
+					<p className="text-brand-muted text-sm mt-1">Administra los departamentos asociados a cada país.</p>
 				</div>
 
 				<button

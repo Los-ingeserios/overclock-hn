@@ -50,7 +50,7 @@ export function AdminCategoriesPage() {
 					</div>
 					<h1 className="text-3xl font-bold text-brand-white">Gestión de Categorías</h1>
 					<p className="text-brand-muted text-sm mt-1">
-						Crea, edita y administra las categorías del inventario en PostgreSQL.
+						Crea, edita y administra las categorías del inventario.
 					</p>
 				</div>
 

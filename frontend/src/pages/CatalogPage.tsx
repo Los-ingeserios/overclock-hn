@@ -142,7 +142,7 @@ export function CatalogPage() {
 					{loading ? (
 						<div className="flex flex-col items-center justify-center py-20 text-brand-muted gap-3">
 							<Loader2 className="w-8 h-8 text-brand-primary animate-spin" />
-							<p className="text-sm">Cargando inventario desde PostgreSQL...</p>
+							<p className="text-sm">Cargando inventario...</p>
 						</div>
 					) : error ? (
 						<div className="p-6 rounded-2xl bg-red-500/10 border border-red-500/30 flex flex-col items-center text-center gap-4">

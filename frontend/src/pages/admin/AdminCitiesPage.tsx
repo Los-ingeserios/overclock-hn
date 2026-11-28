@@ -55,7 +55,7 @@ export function AdminCitiesPage() {
 					</div>
 					<h1 className="text-3xl font-bold text-brand-white">Gestión de Ciudades</h1>
 					<p className="text-brand-muted text-sm mt-1">
-						Administra las ciudades y sus códigos postales por departamento en PostgreSQL.
+						Administra las ciudades y sus códigos postales por departamento.
 					</p>
 				</div>
 

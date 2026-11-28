@@ -51,7 +51,7 @@ export function AdminCountriesPage() {
 					</div>
 					<h1 className="text-3xl font-bold text-brand-white">Gestión de Países</h1>
 					<p className="text-brand-muted text-sm mt-1">
-						Crea, edita y administra los países de procedencia e inventario en PostgreSQL.
+						Crea, edita y administra los países de procedencia e inventario.
 					</p>
 				</div>
 

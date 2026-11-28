@@ -50,19 +50,24 @@ class ProductoAdminViewSet(viewsets.ModelViewSet):
         .order_by("codigo_sku", "id_producto")
     )
     serializer_class = ProductoAllSerializer
+    permission_classes = [permissions.IsAdminUser]
 
 class EspecificacionViewSet(viewsets.ModelViewSet):
     queryset = Especificacion.objects.select_related("id_producto").all().order_by("especificacion", "id_especificacion")
     serializer_class = EspecificacionSerializer
+    permission_classes = [permissions.IsAuthenticatedOrReadOnly]
 
 class TipoPromocionViewSet(viewsets.ModelViewSet):
     queryset = TipoPromocion.objects.order_by("nombre", "id_tipo_promocion").all()
     serializer_class = TipoPromocionSerializer
+    permission_classes = [permissions.IsAuthenticatedOrReadOnly]
 
 class PromocionViewSet(viewsets.ModelViewSet):
     queryset = Promocion.objects.order_by("id_promocion").all()
     serializer_class = PromocionSerializer
+    permission_classes = [permissions.IsAuthenticatedOrReadOnly]
 
 class PromocionProductoViewSet(viewsets.ModelViewSet):
     queryset = PromocionProducto.objects.order_by("rol_producto", "id_promocion_producto").all()
     serializer_class = PromocionProductoSerializer
+    permission_classes = [permissions.IsAuthenticatedOrReadOnly]

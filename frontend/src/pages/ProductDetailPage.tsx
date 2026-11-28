@@ -2,6 +2,7 @@ import { Link, useParams } from "react-router-dom";
 import {
 	AlertCircle,
 	ArrowLeft,
+	Check,
 	CheckCircle2,
 	Cpu,
 	Loader2,
@@ -15,10 +16,14 @@ import {
 } from "lucide-react";
 import { useProductDetail } from "../hooks/useProductDetail";
 import { formatLempira, getProductImage, parseSpecification } from "../lib/format";
+import { useState } from "react";
+import { useCartStore } from "../store/useCartStore";
 
 export function ProductDetailPage() {
 	const { id } = useParams<{ id: string }>();
 	const { product, quantity, incrementQty, decrementQty, loading, notFound, error, recargar } = useProductDetail(id);
+	const addItem = useCartStore((state) => state.addItem);
+	const [addedFeedback, setAddedFeedback] = useState(false);
 
 	if (loading) {
 		return (
@@ -190,12 +195,22 @@ export function ProductDetailPage() {
 							type="button"
 							disabled={!isAvailable}
 							onClick={() => {
-								// TODO: Conectar con useCartStore cuando se implemente el carrito en LocalStorage
+								const ok = addItem(product, quantity);
+								if (ok) {
+									setAddedFeedback(true);
+									window.setTimeout(() => setAddedFeedback(false), 1500);
+								}
 							}}
 							className="flex-1 inline-flex items-center justify-center gap-2 bg-brand-primary hover:bg-brand-primary-hover text-brand-white text-sm font-semibold py-3 px-6 rounded-full transition-colors disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
 						>
-							<ShoppingCart size={18} />
-							<span>{isAvailable ? "Agregar al carrito" : "Sin existencias"}</span>
+							{addedFeedback ? <Check size={18} /> : <ShoppingCart size={18} />}
+							<span>
+								{addedFeedback
+									? "Agregado al carrito"
+									: isAvailable
+										? "Agregar al carrito"
+										: "Sin existencias"}
+							</span>
 						</button>
 					</div>
 				</div>

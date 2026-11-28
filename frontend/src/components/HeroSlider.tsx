@@ -50,7 +50,7 @@ export function HeroSlider({ products }: HeroSliderProps) {
 									</div>
 
 									<Link
-										to="/catalogo"
+										to={`/producto/${item.id_producto}`}
 										className="inline-block bg-brand-primary hover:bg-brand-primary-hover text-brand-white text-base lg:text-lg font-medium px-9 py-3.5 rounded-full transition-colors mt-2 lg:mt-6"
 									>
 										Más información

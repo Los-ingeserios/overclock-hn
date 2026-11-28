@@ -53,7 +53,7 @@ export function AdminBrandsPage() {
 					</div>
 					<h1 className="text-3xl font-bold text-brand-white">Gestión de Marcas</h1>
 					<p className="text-brand-muted text-sm mt-1">
-						Administra las marcas de productos y su país de origen en PostgreSQL.
+						Administra las marcas de productos y su país de origen.
 					</p>
 				</div>
 
@@ -223,10 +223,7 @@ export function AdminBrandsPage() {
 								<tbody className="divide-y divide-brand-divider/60 text-sm">
 									{filtered.length > 0 ? (
 										filtered.map((item) => (
-											<tr
-												key={item.id_marca}
-												className="hover:bg-brand-bg/40 transition-colors"
-											>
+											<tr key={item.id_marca} className="hover:bg-brand-bg/40 transition-colors">
 												<td className="py-3.5 px-3 font-mono text-xs text-brand-muted">
 													#{item.id_marca}
 												</td>
@@ -254,7 +251,10 @@ export function AdminBrandsPage() {
 															title="Eliminar"
 														>
 															{deletingId === item.id_marca ? (
-																<Loader2 size={16} className="animate-spin text-red-400" />
+																<Loader2
+																	size={16}
+																	className="animate-spin text-red-400"
+																/>
 															) : (
 																<Trash2 size={16} />
 															)}

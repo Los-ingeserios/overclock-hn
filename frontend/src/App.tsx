@@ -27,15 +27,7 @@ import { AdminPromotionsPage } from "./pages/admin/AdminPromotionsPage";
 import { AdminPromotionProductsPage } from "./pages/admin/AdminPromotionProductsPage";
 import { LoginPage } from "./pages/LoginPage";
 import { MyAccountPage } from "./pages/MyAccountPage";
-
-function PlaceholderPage({ title }: { title: string }) {
-	return (
-		<div className="max-w-300 mx-auto px-5 py-24 text-center">
-			<h1 className="text-4xl font-bold text-brand-white mb-4">{title}</h1>
-			<p className="text-brand-muted">Vista en construccion - Overclock HN</p>
-		</div>
-	);
-}
+import { CartPage } from "./pages/CartPage";
 
 function App() {
 	return (
@@ -45,7 +37,7 @@ function App() {
 					{/* Public routes */}
 					<Route path="/" element={<HomePage />} />
 					<Route path="/catalogo" element={<CatalogPage />} />
-					<Route path="/carrito" element={<PlaceholderPage title="Carritos de Compras" />} />
+					<Route path="/carrito" element={<CartPage />} />
 					<Route path="/verificar-cuenta" element={<VerifyEmailPage />} />
 					<Route path="/producto/:id" element={<ProductDetailPage />} />
 
