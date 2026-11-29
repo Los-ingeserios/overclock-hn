@@ -1,8 +1,11 @@
+from decimal import Decimal
+
 from django.core.exceptions import ValidationError
 from django.core.validators import MinValueValidator
 from django.db import models
 from django.utils import timezone
 from apps.gestion_empresarial.models import Cliente
+from apps.facturacion.models import Factura
 
 class Tarjeta(models.Model):
     CREDITO = "Credito"
@@ -70,7 +73,7 @@ class MetodoPago(models.Model):
 class Pago(models.Model):
     PENDIENTE = "Pendiente"
     CANCELADO = "Cancelado"
-    COMPLETADO = "Completaado"
+    COMPLETADO = "Completado"
 
     ESTADOS_PAGO_CHOICES = [
         (PENDIENTE, PENDIENTE),
@@ -79,15 +82,34 @@ class Pago(models.Model):
     ]
 
     id_pago = models.AutoField(primary_key=True)
-    id_metodo_pago = models.ForeignKey(MetodoPago, db_column='id_metodo_pago', on_delete=models.RESTRICT)
-    codigo_pago = models.CharField(max_length=50, unique=True)
+    id_metodo_pago = models.ForeignKey(
+        MetodoPago,
+        db_column="id_metodo_pago",
+        on_delete=models.RESTRICT,
+    )
+    id_factura = models.ForeignKey(
+        Factura,
+        db_column="id_factura",
+        on_delete=models.CASCADE,
+        null=True,
+        blank=True,
+    )
+    codigo_pago = models.CharField(max_length=20, unique=True)
     fecha_emision = models.DateTimeField(auto_now_add=True)
-    monto_pagado = models.DecimalField(max_digits=19, decimal_places=2, validators=[MinValueValidator(0.01)])
-    estado = models.CharField(max_length=20, choices=ESTADOS_PAGO_CHOICES, default=PENDIENTE)   
+    monto_pagado = models.DecimalField(
+        max_digits=19,
+        decimal_places=4,
+        validators=[MinValueValidator(Decimal("0.0001"))],
+    )
+    estado = models.CharField(
+        max_length=20,
+        choices=ESTADOS_PAGO_CHOICES,
+        default=PENDIENTE,
+    )
 
     class Meta:
-       managed = False
-       db_table = 'pagos'
+        managed = False
+        db_table = "pagos"
 
     def __str__(self):
         return f"Pago #{self.id_pago} - {self.codigo_pago}"
