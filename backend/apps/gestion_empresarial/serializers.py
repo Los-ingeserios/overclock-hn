@@ -1,6 +1,8 @@
 from django.utils import timezone
 from rest_framework import serializers
 from apps.gestion_empresarial.models import Cliente, DireccionCliente, Vendedor, Sucursal
+from apps.direcciones.serializers import DireccionSerializer
+from apps.facturacion.serializers import FacturaSerializer
 
 class ClienteSerializer(serializers.ModelSerializer):
     class Meta:
@@ -22,7 +24,6 @@ class ClienteSerializer(serializers.ModelSerializer):
         ]
         read_only_fields = ["id_cliente", "fecha_registro"]
 
-
 class DireccionClienteSerializer(serializers.ModelSerializer):
     class Meta:
         model = DireccionCliente
@@ -33,6 +34,27 @@ class DireccionClienteSerializer(serializers.ModelSerializer):
             "predeterminada",
         ]
         read_only_fields = ["id_direccion_cliente"]
+
+# Clase Serializer que hereda del serializer original para la tabla intermedia direcciones_clientes
+# Unicamente se sobreescribe el atributo fields para escoger los campos requeridos
+class SoloDireccionClienteSerializer(serializers.ModelSerializer):
+    id_direccion = DireccionSerializer(read_only=True)
+
+    class Meta:
+        model = DireccionCliente
+        fields = [
+            "id_direccion",
+            "predeterminada",
+        ]
+        read_only_fields = ["predeterminada"]
+
+# Clase pensada para la administracion, mostrando las direcciones registradas del cliente y sus facturas
+class ClienteHistorialSerializer(ClienteSerializer):
+    direcciones_clientes = SoloDireccionClienteSerializer(many=True, read_only=True)
+    facturas = FacturaSerializer(many=True, read_only=True)
+
+    class Meta(ClienteSerializer.Meta):
+        fields = ClienteSerializer.Meta.fields + ["get_nombre_completo", "direcciones_clientes", "facturas"]
 
 class VendedorSerializer(serializers.ModelSerializer):
     class Meta:

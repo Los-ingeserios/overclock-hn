@@ -33,18 +33,23 @@ class Cliente(models.Model):
         managed = False
         db_table = 'clientes'
         
-    def __str__(self):
-        return f"{self.primer_nombre} {self.segundo_nombre or ''} {self.primer_apellido} {self.segundo_apellido or ''}".strip()
+    def get_nombre_completo(self):
+        return f"{self.primer_nombre} {self.segundo_nombre or ''} {self.primer_apellido} {self.segundo_apellido or ''}".strip()        
+    
+    def __str__(self):  
+        return self.get_nombre_completo()
 
 class DireccionCliente(models.Model):
     id_direccion_cliente = models.AutoField(primary_key=True)
     id_direccion = models.OneToOneField(
         Direccion,
+        related_name='direcciones_clientes',
         db_column='id_direccion',
         on_delete=models.CASCADE,
     )
     id_cliente = models.ForeignKey(
         Cliente,
+        related_name='direcciones_clientes',
         db_column='id_cliente',
         on_delete=models.RESTRICT,
     )

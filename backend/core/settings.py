@@ -64,6 +64,8 @@ INSTALLED_APPS = [
     'apps.inventario',
     'apps.pagos',
     'apps.pedidos',
+    'apps.proveedores', 
+    'apps.garantias',
 ]
 
 MIDDLEWARE = [
