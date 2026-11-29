@@ -48,6 +48,9 @@ class Producto(models.Model):
         managed = False
         db_table = 'productos'
 
+    def __str__(self):
+        return f"Producto #{self.id_producto}, SKU: {self.codigo_sku}, Modelo: {self.modelo}"
+
 class Especificacion(models.Model):
     id_especificacion = models.AutoField(primary_key=True)
     id_producto = models.ForeignKey(Producto, related_name='especificaciones', db_column='id_producto', blank=True, null=True, on_delete=models.CASCADE)
@@ -57,6 +60,9 @@ class Especificacion(models.Model):
         managed = False
         db_table = 'especificaciones'
 
+    def __str__(self):
+        return self.especificacion
+
 class TipoPromocion(models.Model):
     id_tipo_promocion = models.AutoField(primary_key=True)
     nombre = models.CharField(max_length=100)
@@ -65,6 +71,9 @@ class TipoPromocion(models.Model):
     class Meta:
         managed = False
         db_table = 'tipo_promocion'
+
+    def __str__(self):
+        return self.nombre
 
 class Promocion(models.Model):
     id_promocion = models.AutoField(primary_key=True)
@@ -76,11 +85,12 @@ class Promocion(models.Model):
     cantidad_beneficio = models.IntegerField(db_default=1)
     estado = models.BooleanField(db_default=True)
 
-    # Se debe agregar un validator para la fecha de vencimiento y la fecha de inicio
-
     class Meta:
         managed = False
         db_table = 'promociones'
+
+    def __str__(self):
+        return f"Promocion #{self.id_promocion}"
 
 class PromocionProducto(models.Model):
     # Opciones para crear un choice
@@ -106,3 +116,6 @@ class PromocionProducto(models.Model):
     class Meta:
         managed = False
         db_table = 'promociones_productos'
+
+    def __str__(self):
+        return f"Promocion {self.id_promocion} - Producto {self.id_producto}"
