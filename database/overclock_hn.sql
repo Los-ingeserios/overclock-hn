@@ -105,8 +105,10 @@ CREATE TABLE productos(
     numero_lote varchar(20) UNIQUE NOT NULL,
     modelo varchar(100) NOT NULL,
     descripcion varchar(200),
-    precio_costo decimal(19, 4) NOT NULL,
-    precio_venta decimal(19, 4) NOT NULL,
+    precio_costo decimal(19, 4) NOT NULL 
+        CHECK(precio_costo > 0),
+    precio_venta decimal(19, 4) NOT NULL 
+        CHECK(precio_venta > 0),
     stock int NOT NULL CHECK(stock >= 0), -- Incorporacion de check para validar que el stock no sea negativo
     fecha_ingreso timestamp DEFAULT(current_timestamp) NOT NULL,
     url_img varchar(500),
@@ -173,17 +175,20 @@ CREATE TABLE compras(
     id_proveedor integer REFERENCES proveedores(id_proveedor) ON DELETE RESTRICT,
     numero_compra varchar(20) UNIQUE NOT NULL,
     fecha_compra timestamp DEFAULT(current_timestamp) NOT NULL, --Eliminacion del UNIQUE, ya que las compras si pueden compartir fecha_compra, mas no los demas detalles
-    subtotal decimal(19, 4) NOT NULL,
-    isv decimal (3, 2) DEFAULT(0.15) NOT NULL,
-    monto_isv decimal(19, 4) NOT NULL,
-    total decimal(19, 4) NOT NULL
+    subtotal decimal(19, 4) NOT NULL 
+        CHECK(subtotal > 0),
+    isv decimal (3, 2) DEFAULT(0.15) NOT NULL 
+        CHECK (isv >= 0 AND isv <= 1),
+    monto_isv decimal(19, 4) NOT NULL 
+        CHECK(monto_isv >= 0),
+    total decimal(19, 4) NOT NULL CHECK (total > 0)
 );
 
 CREATE TABLE detalles_compras(
     id_detalles_compras integer GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     id_compra integer REFERENCES compras(id_compra) ON DELETE CASCADE,
     id_producto integer REFERENCES productos(id_producto) ON DELETE RESTRICT,
-    cantidad integer NOT NULL,
+    cantidad integer NOT NULL CHECK(cantidad > 0),
     precio_compra decimal(19, 4) check(precio_compra > 0) NOT NULL,
     subtotal decimal(19, 4) NOT NULL
 );
@@ -318,7 +323,8 @@ CREATE TABLE pagos(
     id_metodo_pago integer REFERENCES metodos_pago(id_metodo_pago) ON DELETE RESTRICT,
     codigo_pago varchar(20) UNIQUE NOT NULL,
     fecha_emision timestamp DEFAULT(current_timestamp) NOT NULL,
-    monto_pagado decimal(19, 4) NOT NULL,
+    monto_pagado decimal(19, 4) NOT NULL 
+        CHECK(monto_pagado > 0),
     estado varchar(20) DEFAULT('Pendiente') NOT NULL
         CHECK(estado IN ('Pendiente', 'Cancelado', 'Completado'))
 );
