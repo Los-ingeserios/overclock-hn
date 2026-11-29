@@ -34,6 +34,9 @@ from apps.facturacion.urls import facturacion_router
 from apps.usuarios.urls import usuarios_router
 
 from apps.usuarios.views import (CustomTokenObtainPairView, MeView, ResendVerificationView, VerifyEmailView, MiPerfilClienteView, MiDireccionListCreateView, MiDireccionDetailView)
+from apps.proveedores.urls import proveedores_router
+from apps.garantias.urls import garantias_router
+from apps.pagos.urls import pagos_router
 
 # Se crea un router unico para cada version de la api, al cual se agregan los routers de las aplicaciones
 api_v1_router = DefaultRouter()
@@ -43,6 +46,9 @@ api_v1_router.registry.extend(gestion_empresarial_router.registry)
 api_v1_router.registry.extend(pedidos_router.registry)
 api_v1_router.registry.extend(facturacion_router.registry)
 api_v1_router.registry.extend(usuarios_router.registry)
+api_v1_router.registry.extend(proveedores_router.registry)
+api_v1_router.registry.extend(garantias_router.registry)
+api_v1_router.registry.extend(pagos_router.registry)
 
 urlpatterns = [
     # path('admin/', admin.site.urls),
@@ -64,3 +70,4 @@ urlpatterns = [
     # El atributo namespace debe ser unico, y cada nuevo registro debe corresponder a una nueva version 'v2', 'v3'...
     re_path(r'^api/v1/', include((api_v1_router.urls, 'api_v1'), namespace='v1')),
 ]
+

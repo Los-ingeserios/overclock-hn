@@ -8,7 +8,6 @@ from apps.facturacion.models import Factura
 from apps.inventario.models import Producto, Promocion
 
 # Create your models here.
-
 class EmpresaRepartidora(models.Model):
     id_empresa = models.AutoField(primary_key=True)
     id_direccion = models.ForeignKey(
@@ -197,7 +196,7 @@ class DetallePedido(models.Model):
         db_table = "detalles_pedidos"
 
     def __str__(self):
-        return f"DetallePedido #{self.id_detalles_pedido} - Pedido #{self.id_pedido_id}"
+        return f"DetallePedido #{self.id_detalles_pedido} - Pedido #{self.id_pedido}"
 
 
 class Envio(models.Model):
