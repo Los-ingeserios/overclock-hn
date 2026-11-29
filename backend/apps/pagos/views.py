@@ -1,5 +1,5 @@
 from rest_framework import viewsets, mixins
-from apps.pagos.models import Tarjeta, Metodos_pago, Pago, Detalles_pagos_tarjetas
+from apps.pagos.models import Tarjeta, MetodoPago, Pago, DetallesPagoTarjeta
 from apps.pagos.serializers import (
     TarjetaSerializer,
     MetodosPagoSerializer,  # <--- Coincide exactamente con el serializer
@@ -19,7 +19,7 @@ class TarjetaViewSet(ListRetrieveCreateUpdateViewSet):
     serializer_class = TarjetaSerializer
 
 class MetodosPagoViewSet(ListRetrieveCreateUpdateViewSet):
-    queryset = Metodos_pago.objects.all()
+    queryset = MetodoPago.objects.all()
     serializer_class = MetodosPagoSerializer
 
 class PagoViewSet(ListRetrieveCreateUpdateViewSet):
@@ -27,5 +27,5 @@ class PagoViewSet(ListRetrieveCreateUpdateViewSet):
     serializer_class = PagoSerializer
 
 class DetallesPagosTarjetasViewSet(viewsets.ModelViewSet):
-    queryset = Detalles_pagos_tarjetas.objects.all()
+    queryset = DetallesPagoTarjeta.objects.all()
     serializer_class = DetallesPagosTarjetasSerializer

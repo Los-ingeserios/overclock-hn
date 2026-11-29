@@ -37,6 +37,7 @@ from apps.usuarios.views import (CustomTokenObtainPairView, MeView, ResendVerifi
 from apps.proveedores.urls import proveedores_router
 from apps.garantias.urls import garantias_router
 from apps.pagos.urls import pagos_router
+from apps.compras.urls import compras_router
 
 # Se crea un router unico para cada version de la api, al cual se agregan los routers de las aplicaciones
 api_v1_router = DefaultRouter()
@@ -49,6 +50,7 @@ api_v1_router.registry.extend(usuarios_router.registry)
 api_v1_router.registry.extend(proveedores_router.registry)
 api_v1_router.registry.extend(garantias_router.registry)
 api_v1_router.registry.extend(pagos_router.registry)
+api_v1_router.registry.extend(compras_router.registry)
 
 urlpatterns = [
     # path('admin/', admin.site.urls),
