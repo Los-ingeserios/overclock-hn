@@ -37,6 +37,9 @@ class Tarjeta(models.Model):
                 'fecha_vencimiento': 'La fecha de vencimiento debe ser posterior a la fecha actual.'
             })
 
+    def __str__(self):
+        return f"Tarjeta #{self.id_tarjeta} - {self.numero_tarjeta}"
+
 class MetodoPago(models.Model): 
     CONTADO = "Contado"
     CREDITO = "Credito"
@@ -61,19 +64,33 @@ class MetodoPago(models.Model):
        managed = False
        db_table = 'metodos_pago'
 
-
+    def __str__(self):
+        return f"Metodo de pago #{self.id_metodo_pago}, Nombre: {self.nombre}, Referencia: {self.numero_referencia}"
 
 class Pago(models.Model):
+    PENDIENTE = "Pendiente"
+    CANCELADO = "Cancelado"
+    COMPLETADO = "Completaado"
+
+    ESTADOS_PAGO_CHOICES = [
+        (PENDIENTE, PENDIENTE),
+        (CANCELADO, CANCELADO),
+        (COMPLETADO, COMPLETADO),
+    ]
+
     id_pago = models.AutoField(primary_key=True)
     id_metodo_pago = models.ForeignKey(MetodoPago, db_column='id_metodo_pago', on_delete=models.RESTRICT)
     codigo_pago = models.CharField(max_length=50, unique=True)
     fecha_emision = models.DateTimeField(auto_now_add=True)
     monto_pagado = models.DecimalField(max_digits=19, decimal_places=2, validators=[MinValueValidator(0.01)])
-    estado = models.BooleanField(default=True)
+    estado = models.CharField(max_length=20, choices=ESTADOS_PAGO_CHOICES, default=PENDIENTE)   
 
     class Meta:
        managed = False
        db_table = 'pagos'
+
+    def __str__(self):
+        return f"Pago #{self.id_pago} - {self.codigo_pago}"
 
 class DetallesPagoTarjeta(models.Model):
     id_detalles_pagos_tarjetas = models.AutoField(primary_key=True)
@@ -84,3 +101,7 @@ class DetallesPagoTarjeta(models.Model):
     class Meta: 
        managed = False
        db_table = 'detalles_pagos_tarjetas'
+
+    def __str__(self):
+        return f"Detalle de pago #{self.id_detalles_pagos_tarjetas} - {self.codigo_autorizacion}"
+    
