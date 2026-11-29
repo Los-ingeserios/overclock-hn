@@ -78,6 +78,7 @@ class Pedido(models.Model):
     id_pedido = models.AutoField(primary_key=True)
     id_factura = models.ForeignKey(
         Factura,
+        related_name='pedidos',
         db_column="id_factura",
         on_delete=models.CASCADE,
     )

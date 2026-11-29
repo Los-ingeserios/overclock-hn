@@ -34,6 +34,7 @@ class Factura(models.Model):
     id_factura = models.AutoField(primary_key=True)
     id_comprobante_fiscal = models.ForeignKey(
         ComprobanteFiscal,
+        related_name='facturas',
         db_column="id_comprobante_fiscal",
         on_delete=models.RESTRICT,
         null=True,
@@ -45,6 +46,7 @@ class Factura(models.Model):
     )
     id_sucursal = models.ForeignKey(
         Sucursal,
+        related_name='facturas',
         db_column="id_sucursal",
         on_delete=models.RESTRICT,
         null=True,
@@ -52,6 +54,7 @@ class Factura(models.Model):
     )
     id_vendedor = models.ForeignKey(
         Vendedor,
+        related_name='facturas',
         db_column="id_vendedor",
         on_delete=models.RESTRICT,
         null=True,
@@ -59,6 +62,7 @@ class Factura(models.Model):
     )
     id_cliente = models.ForeignKey(
         Cliente,
+        related_name='facturas',
         db_column="id_cliente",
         on_delete=models.RESTRICT,
         null=True,
@@ -177,4 +181,5 @@ class DetalleFactura(models.Model):
         db_table = "detalles_factura"
 
     def __str__(self):
-        return f"Detalle #{self.id_detalle_factura} - Factura #{self.id_factura_id}"
+        return f"Detalle #{self.id_detalle_factura} - Factura #{self.id_factura}"
+    
