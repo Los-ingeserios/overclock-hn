@@ -28,6 +28,8 @@ import { AdminPromotionProductsPage } from "./pages/admin/AdminPromotionProducts
 import { LoginPage } from "./pages/LoginPage";
 import { MyAccountPage } from "./pages/MyAccountPage";
 import { CartPage } from "./pages/CartPage";
+import { AdminSellersPage } from "./pages/admin/AdminSellersPage";
+import { AdminBranchesPage } from "./pages/admin/AdminBranchesPage";
 
 function App() {
 	return (
@@ -77,6 +79,9 @@ function App() {
 							<Route path="departamentos" element={<AdminDepartmentsPage />} />
 							<Route path="ciudades" element={<AdminCitiesPage />} />
 							<Route path="direcciones" element={<AdminAddressesPage />} />
+							{/* Clientes y Empresa */}
+							<Route path="vendedores" element={<AdminSellersPage />} />
+							<Route path="sucursales" element={<AdminBranchesPage />} />
 
 							{/* Rutas Placeholder para  modulos pendientes */}
 							{ALL_ADMIN_NAV_ITEMS.filter((item) => item.status === "pending").map((item) => (

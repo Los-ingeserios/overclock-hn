@@ -292,7 +292,7 @@ export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
 				icon: Briefcase,
 				table: "vendedores",
 				endpoint: "/api/v1/vendedores/",
-				status: "pending",
+				status: "ready",
 				description: "Equipo de ventas interno asociado a la facturación.",
 			},
 			{
@@ -301,7 +301,7 @@ export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
 				icon: Store,
 				table: "sucursales",
 				endpoint: "/api/v1/sucursales/",
-				status: "pending",
+				status: "ready",
 				description: "Tiendas físicas, horarios y datos fiscales de sucursal.",
 			},
 		],
