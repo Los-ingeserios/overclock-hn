@@ -4,10 +4,10 @@ export const TODAY_DATE = new Date().toISOString().split("T")[0];
 
 export const deliveryCompanySchema = z.object({
     id_direccion: z
-        .preprocess(
-            (val) => (val === "" || val === null || val === undefined ? null : Number(val)),
-            z.number().nullable().optional()
-        ),
+        .string()
+        .optional()
+        .nullable()
+        .transform((val) => (val && val.trim() !== "" ? Number(val) : null )),
     rtn: z
         .string()
         .trim()
@@ -39,4 +39,5 @@ export const deliveryCompanySchema = z.object({
     estado: z.boolean().default(true),
 });
 
-export type DeliveryCompanyPayload = z.infer<typeof deliveryCompanySchema>;
+export type DeliveryCompanyFormInput = z.input<typeof deliveryCompanySchema>;
+export type DeliveryCompanyPayload = z.output<typeof deliveryCompanySchema>;

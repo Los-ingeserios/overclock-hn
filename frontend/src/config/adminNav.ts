@@ -156,7 +156,7 @@ export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
 				icon: ShoppingBag,
 				table: "pedidos + detalles_pedidos",
 				endpoint: "/api/v1/pedidos/",
-				status: "pending",
+				status: "ready",
 				description: "Órdenes de compra, detalle de ítems y estados de preparación.",
 			},
 			{
@@ -234,7 +234,7 @@ export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
 				icon: Truck,
 				table: "envios",
 				endpoint: "/api/v1/envios/",
-				status: "pending",
+				status: "ready",
 				description: "Seguimiento de guías, repartidores asignados y estado de entrega.",
 			},
 			{
@@ -243,7 +243,7 @@ export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
 				icon: Store,
 				table: "empresas_repartidoras",
 				endpoint: "/api/v1/empresas-repartidoras/",
-				status: "pending",
+				status: "ready",
 				description: "Empresas externas de paquetería y logística contratadas.",
 			},
 			{
@@ -252,7 +252,7 @@ export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
 				icon: UserCheck,
 				table: "repartidores",
 				endpoint: "/api/v1/repartidores/",
-				status: "pending",
+				status: "ready",
 				description: "Personal repartidor asociado a empresas externas.",
 			},
 		],

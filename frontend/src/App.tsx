@@ -28,6 +28,10 @@ import { AdminPromotionProductsPage } from "./pages/admin/AdminPromotionProducts
 import { LoginPage } from "./pages/LoginPage";
 import { MyAccountPage } from "./pages/MyAccountPage";
 import { CartPage } from "./pages/CartPage";
+import { AdminDeliveryCompaniesPage } from "./pages/admin/AdminDeliveryCompaniesPage";
+import { AdminDeliveryDriversPage } from "./pages/admin/AdminDeliveryDriversPage";
+import { AdminShipmentsPage } from "./pages/admin/AdminShipmentsPage";
+import { AdminOrdersPage } from "./pages/admin/AdminOrdersPage";
 
 function App() {
 	return (
@@ -68,7 +72,12 @@ function App() {
 							<Route path="promociones" element={<AdminPromotionsPage />} />
 							<Route path="promociones-productos" element={<AdminPromotionProductsPage />} />
 							{/* Ventas */}
+							
+							<Route path="/admin/pedidos" element={<AdminOrdersPage />} />
 							{/* Operaciones */}
+							<Route path="/admin/envios" element={<AdminShipmentsPage />} />
+							<Route path="empresas-repartidoras" element={<AdminDeliveryCompaniesPage />} />
+							<Route path="repartidores" element={<AdminDeliveryDriversPage />} />
 							{/* Personas */}
 							<Route path="clientes" element={<AdminClientsPage />} />
 							<Route path="direcciones-clientes" element={<AdminClientAddressesPage />} />

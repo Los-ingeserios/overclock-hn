@@ -51,4 +51,5 @@ export const deliveryDriverSchema = z.object({
     estado: z.boolean().default(true),
 });
 
-export type DeliveryDriverPayload = z.infer<typeof deliveryDriverSchema>;
+export type DeliveryDriverFormInput = z.input<typeof deliveryDriverSchema>;
+export type DeliveryDriverPayload = z.output<typeof deliveryDriverSchema>;
