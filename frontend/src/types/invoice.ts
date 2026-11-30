@@ -33,6 +33,20 @@ export interface ClienteOption {
 	rtn_dni?: string;
 }
 
+export interface PromotionOption {
+	id_promocion: number;
+	porcentaje_descuento: number | string;
+	fecha_inicio: string;
+	fecha_vencimiento?: string | null;
+	estado: boolean;
+}
+
+export interface PromotionProductOption {
+	id_promocion_producto: number;
+	id_promocion: number;
+	id_producto: number;
+}
+
 export interface DetalleFacturaItem {
 	id_detalle_factura?: number;
 	id_factura: number;
@@ -61,4 +75,6 @@ export interface LineItemForm {
 	precio_venta: number;
 	descuento: number;
 	subtotal: number;
+	id_promocion?: number | null;
+	porcentaje_promo?: number;
 }

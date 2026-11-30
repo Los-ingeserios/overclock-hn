@@ -11,6 +11,7 @@ import {
 	RefreshCw,
 	Search,
 	ShoppingBag,
+	Sparkles,
 	Trash2,
 	X,
 } from "lucide-react";
@@ -48,16 +49,17 @@ export function AdminInvoicesPage() {
 		lineItems,
 		addLineItem,
 		removeLineItem,
+		getActiveProductPromotion,
 	} = useAdminInvoices();
 
-	// Estado para la factura seleccionada a imprimir
 	const [printInvoice, setPrintInvoice] = useState<Invoice | null>(null);
 
-	// Estado local para agregar un ítem individual al detalle con su Descuento
 	const [selectedProdId, setSelectedProdId] = useState<string>("");
 	const [itemQty, setItemQty] = useState<number>(1);
 	const [itemPrice, setItemPrice] = useState<string>("");
 	const [itemDiscount, setItemDiscount] = useState<number>(0);
+	const [activePromoId, setActivePromoId] = useState<number | null>(null);
+	const [activePromoPct, setActivePromoPct] = useState<number>(0);
 
 	const formatLempiras = (amount: number | string) => {
 		const num = Number(amount) || 0;
@@ -66,11 +68,22 @@ export function AdminInvoicesPage() {
 
 	const handleSelectProductChange = (prodIdStr: string) => {
 		setSelectedProdId(prodIdStr);
-		const prod = productos.find((p) => p.id_producto === Number(prodIdStr));
-		if (prod && prod.precio_venta) {
-			setItemPrice(String(prod.precio_venta));
+		const prodId = Number(prodIdStr);
+		const prod = productos.find((p) => p.id_producto === prodId);
+
+		if (prod) {
+			const basePrice = Number(prod.precio_venta) || 0;
+			setItemPrice(String(basePrice));
+
+			const promo = getActiveProductPromotion(prodId, basePrice);
+			setItemDiscount(promo.discountAmount);
+			setActivePromoId(promo.id_promocion);
+			setActivePromoPct(promo.porcentaje);
 		} else {
 			setItemPrice("");
+			setItemDiscount(0);
+			setActivePromoId(null);
+			setActivePromoPct(0);
 		}
 	};
 
@@ -79,11 +92,13 @@ export function AdminInvoicesPage() {
 		const pId = Number(selectedProdId);
 		const price = Number(itemPrice) || 0;
 		if (pId > 0 && itemQty > 0 && price >= 0) {
-			addLineItem(pId, itemQty, price, itemDiscount);
+			addLineItem(pId, itemQty, price, itemDiscount, activePromoId, activePromoPct);
 			setSelectedProdId("");
 			setItemQty(1);
 			setItemPrice("");
 			setItemDiscount(0);
+			setActivePromoId(null);
+			setActivePromoPct(0);
 		}
 	};
 
@@ -158,7 +173,6 @@ export function AdminInvoicesPage() {
 				<div className="lg:col-span-5 bg-brand-surface/40 border border-brand-divider rounded-2xl p-6 shadow-xl space-y-4">
 					<div className="flex items-center justify-between mb-2">
 						<h2 className="text-lg font-semibold text-brand-white">Emitir Nueva Factura SAR</h2>
-
 					</div>
 
 					<form onSubmit={onSubmit} className="space-y-4" noValidate>
@@ -282,7 +296,6 @@ export function AdminInvoicesPage() {
 							</div>
 						</div>
 
-						{/*Agregar productos en la nueva factura */}
 						<div className="pt-3 border-t border-brand-divider/70 space-y-3 bg-brand-bg/40 p-3.5 rounded-xl border">
 							<div className="flex items-center justify-between">
 								<span className="text-xs font-semibold text-brand-primary flex items-center gap-1.5 uppercase tracking-wider">
@@ -335,17 +348,27 @@ export function AdminInvoicesPage() {
 										step="0.01"
 										min="0"
 										placeholder="Desc. (L.)"
-										title="Descuento del producto en Lempiras"
+										title="Descuento (auto-detectado o manual)"
 										value={itemDiscount || ""}
 										onChange={(e) => setItemDiscount(Math.max(0, Number(e.target.value)))}
-										className="w-full bg-brand-bg border border-brand-glass rounded-lg px-2 py-1.5 text-xs font-mono text-brand-white placeholder:text-[10px]"
+										className={`w-full border rounded-lg px-2 py-1.5 text-xs font-mono transition-colors placeholder:text-[10px] ${
+											activePromoPct > 0
+												? "bg-amber-500/10 border-amber-500/40 text-amber-300"
+												: "bg-brand-bg border-brand-glass text-brand-white"
+										}`}
 									/>
 								</div>
 							</div>
 
+							{activePromoPct > 0 && (
+								<p className="text-[10px] text-amber-400 flex items-center gap-1 font-medium">
+									<Sparkles size={11} /> Oferta detectada: -{activePromoPct}% de descuento aplicado.
+								</p>
+							)}
+
 							<div className="flex items-center justify-between gap-2">
 								<span className="text-[10px] text-brand-muted">
-									Agrega productos e indica su descuento individual
+									Revisa el descuento o modifícalo antes de agregar
 								</span>
 								<button
 									type="button"

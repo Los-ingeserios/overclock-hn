@@ -11,6 +11,8 @@ import type {
 	ClienteOption,
 	DetalleFacturaItem,
 	ProductoOption,
+	PromotionOption,
+	PromotionProductOption,
 	LineItemForm,
 } from "../types/invoice";
 import { useCrudResource, type CrudMessages } from "./useCrudResource";
@@ -47,6 +49,8 @@ export function useAdminInvoices() {
 	const [clientes, setClientes] = useState<ClienteOption[]>([]);
 	const [detalles, setDetalles] = useState<DetalleFacturaItem[]>([]);
 	const [productos, setProductos] = useState<ProductoOption[]>([]);
+	const [promociones, setPromociones] = useState<PromotionOption[]>([]);
+	const [promocionesProductos, setPromocionesProductos] = useState<PromotionProductOption[]>([]);
 	const [loadingOptions, setLoadingOptions] = useState(false);
 
 	const [lineItems, setLineItems] = useState<LineItemForm[]>([]);
@@ -54,13 +58,15 @@ export function useAdminInvoices() {
 	const loadOptions = useCallback(async () => {
 		setLoadingOptions(true);
 		try {
-			const [cRes, sRes, vRes, clRes, dRes, pRes] = await Promise.all([
+			const [cRes, sRes, vRes, clRes, dRes, pRes, promoRes, promoProdRes] = await Promise.all([
 				invoiceService.getAllComprobantes(),
 				invoiceService.getAllSucursales(),
 				invoiceService.getAllVendedores(),
 				invoiceService.getAllClientes(),
 				invoiceService.getAllDetalles(),
 				invoiceService.getAllProductos(),
+				invoiceService.getAllPromociones(),
+				invoiceService.getAllPromocionesProductos(),
 			]);
 			setComprobantes(cRes);
 			setSucursales(sRes);
@@ -68,6 +74,8 @@ export function useAdminInvoices() {
 			setClientes(clRes);
 			setDetalles(dRes);
 			setProductos(pRes);
+			setPromociones(promoRes);
+			setPromocionesProductos(promoProdRes);
 		} catch (err) {
 			console.error("Error al cargar datos auxiliares de facturas:", err);
 		} finally {
@@ -138,7 +146,38 @@ export function useAdminInvoices() {
 		setValue("total", Math.max(0, calculatedTotal));
 	}, [subtotalWatch, gravadoWatch, isvWatch, descuentosWatch, setValue]);
 
-	const addLineItem = (idProd: number, cant: number, precio: number, desc: number) => {
+	const getActiveProductPromotion = (idProd: number, basePrice: number) => {
+		const today = new Date().toISOString().split("T")[0];
+		const rels = promocionesProductos.filter((rel) => Number(rel.id_producto) === idProd);
+
+		let maxDiscountPct = 0;
+		let activePromoId: number | null = null;
+
+		for (const rel of rels) {
+			const promo = promociones.find((p) => Number(p.id_promocion) === Number(rel.id_promocion));
+			if (!promo || !promo.estado) continue;
+
+			const started = !promo.fecha_inicio || promo.fecha_inicio <= today;
+			const notExpired = !promo.fecha_vencimiento || promo.fecha_vencimiento >= today;
+
+			if (started && notExpired) {
+				const pct = Number(promo.porcentaje_descuento) || 0;
+				if (pct > maxDiscountPct) {
+					maxDiscountPct = pct;
+					activePromoId = promo.id_promocion;
+				}
+			}
+		}
+
+		if (maxDiscountPct > 0) {
+			const calculatedDiscount = Number(((basePrice * maxDiscountPct) / 100).toFixed(2));
+			return { discountAmount: calculatedDiscount, id_promocion: activePromoId, porcentaje: maxDiscountPct };
+		}
+
+		return { discountAmount: 0, id_promocion: null, porcentaje: 0 };
+	};
+
+	const addLineItem = (idProd: number, cant: number, precio: number, desc: number, idPromo?: number | null, pctPromo?: number) => {
 		const prod = productos.find((p) => p.id_producto === idProd);
 		if (!prod) return;
 
@@ -151,6 +190,8 @@ export function useAdminInvoices() {
 			precio_venta: precio,
 			descuento: desc,
 			subtotal: Math.max(0, sub - desc),
+			id_promocion: idPromo ?? null,
+			porcentaje_promo: pctPromo ?? 0,
 		};
 
 		setLineItems((prev) => [...prev, newItem]);
@@ -192,6 +233,7 @@ export function useAdminInvoices() {
 						invoiceService.createDetalle({
 							id_factura: savedInvoice.id_factura,
 							id_producto: item.id_producto,
+							id_promocion: item.id_promocion ?? null,
 							precio_venta: item.precio_venta,
 							cantidad: item.cantidad,
 							subtotal: item.cantidad * item.precio_venta,
@@ -241,9 +283,12 @@ export function useAdminInvoices() {
 		clientes,
 		detalles,
 		productos,
+		promociones,
+		promocionesProductos,
 		loadingOptions,
 		lineItems,
 		addLineItem,
 		removeLineItem,
+		getActiveProductPromotion,
 	};
 }
