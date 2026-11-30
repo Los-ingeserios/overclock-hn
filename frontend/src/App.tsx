@@ -30,6 +30,8 @@ import { MyAccountPage } from "./pages/MyAccountPage";
 import { CartPage } from "./pages/CartPage";
 import { AdminSellersPage } from "./pages/admin/AdminSellersPage";
 import { AdminBranchesPage } from "./pages/admin/AdminBranchesPage";
+import { AdminTaxReceiptsPage } from "./pages/admin/AdminTaxReceiptsPage";
+import { AdminInvoicesPage } from "./pages/admin/AdminInvoicesPage";
 
 function App() {
 	return (
@@ -70,18 +72,19 @@ function App() {
 							<Route path="promociones" element={<AdminPromotionsPage />} />
 							<Route path="promociones-productos" element={<AdminPromotionProductsPage />} />
 							{/* Ventas */}
+							<Route path="comprobantes-fiscales" element={<AdminTaxReceiptsPage />} />
+							<Route path="facturas" element={<AdminInvoicesPage />} />
 							{/* Operaciones */}
 							{/* Personas */}
 							<Route path="clientes" element={<AdminClientsPage />} />
 							<Route path="direcciones-clientes" element={<AdminClientAddressesPage />} />
+							<Route path="vendedores" element={<AdminSellersPage />} />
+							<Route path="sucursales" element={<AdminBranchesPage />} />
 							{/* Ubicaciones */}
 							<Route path="paises" element={<AdminCountriesPage />} />
 							<Route path="departamentos" element={<AdminDepartmentsPage />} />
 							<Route path="ciudades" element={<AdminCitiesPage />} />
-							<Route path="direcciones" element={<AdminAddressesPage />} />
-							{/* Clientes y Empresa */}
-							<Route path="vendedores" element={<AdminSellersPage />} />
-							<Route path="sucursales" element={<AdminBranchesPage />} />
+							<Route path="direcciones" element={<AdminAddressesPage />} />	
 
 							{/* Rutas Placeholder para  modulos pendientes */}
 							{ALL_ADMIN_NAV_ITEMS.filter((item) => item.status === "pending").map((item) => (

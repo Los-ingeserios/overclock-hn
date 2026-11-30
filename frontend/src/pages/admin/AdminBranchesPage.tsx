@@ -46,7 +46,7 @@ export function AdminBranchesPage() {
 	} = useAdminBranches();
 
 	return (
-		<section className="max-w-300 mx-auto px-5 py-8">
+		<section className="max-w-full mx-auto px-5 py-8">
 			<div className="mb-8 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
 				<div>
 					<div className="flex items-center gap-2.5 text-brand-primary mb-1">

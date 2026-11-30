@@ -165,7 +165,7 @@ export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
 				icon: FileText,
 				table: "facturas + detalles_factura",
 				endpoint: "/api/v1/facturas/",
-				status: "pending",
+				status: "ready",
 				description: "Emisión legal SAR, CAI, ISV 15% y desglose de factura.",
 			},
 			{
@@ -174,7 +174,7 @@ export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
 				icon: FileSpreadsheet,
 				table: "comprobantes_fiscales",
 				endpoint: "/api/v1/comprobantes-fiscales/",
-				status: "pending",
+				status: "ready",
 				description: "Rangos correlativos autorizados y fecha límite de emisión.",
 			},
 			{
