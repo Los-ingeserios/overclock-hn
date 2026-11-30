@@ -1,11 +1,14 @@
 from rest_framework import serializers
 
+from apps.facturacion.models import DetalleFactura, Factura
+from apps.pagos.models import DetallesPagoTarjeta, MetodoPago, Pago
+from apps.pedidos.models import DetallePedido, Envio, Pedido
+
 
 class CheckoutItemSerializer(serializers.Serializer):
     id_producto = serializers.IntegerField(min_value=1)
     cantidad = serializers.IntegerField(min_value=1)
 
-# Serializer para asegurar que no haya productos duplicados en la lista de items del checkout
 
 class CheckoutItemsListSerializer(serializers.ListSerializer):
     child = CheckoutItemSerializer()
@@ -29,9 +32,6 @@ class CheckoutItemsListSerializer(serializers.ListSerializer):
 
         return attrs
 
-from apps.pagos.models import MetodoPago
-
-# Serializer para el endpoint de checkout, que valida los datos enviados por el cliente
 
 class CheckoutRequestSerializer(serializers.Serializer):
     items = CheckoutItemsListSerializer()
@@ -43,8 +43,15 @@ class CheckoutRequestSerializer(serializers.Serializer):
         allow_blank=True,
         allow_null=True,
     )
+    id_repartidor = serializers.IntegerField(min_value=1, required=False, allow_null=True)
     id_metodo_pago = serializers.IntegerField(min_value=1)
     id_tarjeta = serializers.IntegerField(min_value=1, required=False, allow_null=True)
+    codigo_autorizacion = serializers.CharField(
+        max_length=50,
+        required=False,
+        allow_blank=True,
+        allow_null=True,
+    )
     id_sucursal = serializers.IntegerField(min_value=1, required=False, allow_null=True)
     id_vendedor = serializers.IntegerField(min_value=1, required=False, allow_null=True)
 
@@ -70,55 +77,154 @@ class CheckoutRequestSerializer(serializers.Serializer):
                 "id_tarjeta": "Este campo es obligatorio para el método de pago seleccionado."
             })
 
-        attrs["_metodo_pago_obj"] = metodo_pago
         return attrs
 
-# Serializer para la respuesta del endpoint de checkout, que devuelve la informacion de la factura, pedido, pago y envio si aplica
 
-class CheckoutFacturaResponseSerializer(serializers.Serializer):
-    id_factura = serializers.IntegerField()
-    numero_factura = serializers.CharField()
-    cai = serializers.CharField(allow_null=True)
-    fecha_emision = serializers.DateTimeField()
-    subtotal = serializers.DecimalField(max_digits=19, decimal_places=4)
-    descuentos = serializers.DecimalField(max_digits=19, decimal_places=4)
-    monto_isv = serializers.DecimalField(max_digits=19, decimal_places=4)
-    total = serializers.DecimalField(max_digits=19, decimal_places=4)
+class DetalleFacturaResponseSerializer(serializers.ModelSerializer):
+    id_producto = serializers.IntegerField(source="id_producto_id", read_only=True)
+    id_promocion = serializers.IntegerField(source="id_promocion_id", read_only=True, allow_null=True)
 
-
-class CheckoutPedidoDetalleResponseSerializer(serializers.Serializer):
-    id_producto = serializers.IntegerField()
-    nombre_producto = serializers.CharField(required=False, allow_null=True)
-    cantidad = serializers.IntegerField()
-    precio_unitario = serializers.DecimalField(max_digits=19, decimal_places=4, required=False)
-    subtotal = serializers.DecimalField(max_digits=19, decimal_places=4)
-
-
-class CheckoutPedidoResponseSerializer(serializers.Serializer):
-    id_pedido = serializers.IntegerField()
-    estado = serializers.CharField()
-    entrega_domicilio = serializers.BooleanField()
-    total = serializers.DecimalField(max_digits=19, decimal_places=4)
-    detalles = CheckoutPedidoDetalleResponseSerializer(many=True)
+    class Meta:
+        model = DetalleFactura
+        fields = [
+            "id_detalles_factura",
+            "id_producto",
+            "id_promocion",
+            "precio_venta",
+            "cantidad",
+            "subtotal",
+            "descuento",
+            "monto_descuento",
+            "subtotal_descuento",
+        ]
 
 
-class CheckoutPagoResponseSerializer(serializers.Serializer):
-    id_pago = serializers.IntegerField()
-    codigo_pago = serializers.CharField()
-    metodo_pago = serializers.CharField()
-    monto_pagado = serializers.DecimalField(max_digits=19, decimal_places=4)
-    estado = serializers.CharField()
+class FacturaResponseSerializer(serializers.ModelSerializer):
+    id_cliente = serializers.IntegerField(source="id_cliente_id", read_only=True)
+    id_sucursal = serializers.IntegerField(source="id_sucursal_id", read_only=True, allow_null=True)
+    id_vendedor = serializers.IntegerField(source="id_vendedor_id", read_only=True, allow_null=True)
+
+    class Meta:
+        model = Factura
+        fields = [
+            "id_factura",
+            "id_cliente",
+            "id_sucursal",
+            "id_vendedor",
+            "numero_factura",
+            "cai",
+            "fecha_emision",
+            "importe_exonerado",
+            "importe_exento",
+            "importe_gravado",
+            "descuentos",
+            "subtotal",
+            "isv",
+            "monto_isv",
+            "total",
+        ]
 
 
-class CheckoutEnvioResponseSerializer(serializers.Serializer):
-    id_envio = serializers.IntegerField()
-    numero_guia = serializers.CharField()
-    estado = serializers.CharField()
-    id_direccion = serializers.IntegerField()
+class DetallePedidoResponseSerializer(serializers.ModelSerializer):
+    id_producto = serializers.IntegerField(source="id_producto_id", read_only=True)
+    id_promocion = serializers.IntegerField(source="id_promocion_id", read_only=True, allow_null=True)
+    nombre_producto = serializers.CharField(source="id_producto.nombre", read_only=True)
+
+    class Meta:
+        model = DetallePedido
+        fields = [
+            "id_detalles_pedido",
+            "id_producto",
+            "nombre_producto",
+            "id_promocion",
+            "precio_venta",
+            "cantidad",
+            "subtotal",
+            "descuento",
+            "monto_descuento",
+            "subtotal_descuento",
+        ]
+
+
+class PedidoResponseSerializer(serializers.ModelSerializer):
+    id_factura = serializers.IntegerField(source="id_factura_id", read_only=True)
+
+    class Meta:
+        model = Pedido
+        fields = [
+            "id_pedido",
+            "id_factura",
+            "fecha_emision",
+            "fecha_completacion",
+            "importe_exonerado",
+            "importe_exento",
+            "importe_gravado",
+            "descuentos",
+            "subtotal",
+            "isv",
+            "monto_isv",
+            "total",
+            "entrega_domicilio",
+            "estado",
+        ]
+
+
+class DetallesPagoTarjetaResponseSerializer(serializers.ModelSerializer):
+    id_tarjeta = serializers.IntegerField(source="id_tarjeta_id", read_only=True)
+    tipo_tarjeta = serializers.CharField(source="id_tarjeta.tipo_tarjeta", read_only=True)
+
+    class Meta:
+        model = DetallesPagoTarjeta
+        fields = [
+            "id_detalles_pagos_tarjetas",
+            "id_tarjeta",
+            "tipo_tarjeta",
+            "codigo_autorizacion",
+        ]
+
+
+class PagoResponseSerializer(serializers.ModelSerializer):
+    id_metodo_pago = serializers.IntegerField(source="id_metodo_pago_id", read_only=True)
+    metodo_pago = serializers.CharField(source="id_metodo_pago.nombre", read_only=True)
+    id_factura = serializers.IntegerField(source="id_factura_id", read_only=True, allow_null=True)
+
+    class Meta:
+        model = Pago
+        fields = [
+            "id_pago",
+            "id_metodo_pago",
+            "metodo_pago",
+            "id_factura",
+            "codigo_pago",
+            "fecha_emision",
+            "monto_pagado",
+            "estado",
+        ]
+
+
+class EnvioResponseSerializer(serializers.ModelSerializer):
+    id_pedido = serializers.IntegerField(source="id_pedido_id", read_only=True)
+    id_repartidor = serializers.IntegerField(source="id_repartidor_id", read_only=True)
+    id_direccion = serializers.IntegerField(source="id_direccion_id", read_only=True)
+
+    class Meta:
+        model = Envio
+        fields = [
+            "id_envio",
+            "id_pedido",
+            "id_repartidor",
+            "id_direccion",
+            "numero_guia",
+            "observaciones",
+            "estado",
+        ]
 
 
 class CheckoutResponseSerializer(serializers.Serializer):
-    factura = CheckoutFacturaResponseSerializer()
-    pedido = CheckoutPedidoResponseSerializer()
-    pago = CheckoutPagoResponseSerializer()
-    envio = CheckoutEnvioResponseSerializer(allow_null=True)
+    factura = FacturaResponseSerializer()
+    detalles_factura = DetalleFacturaResponseSerializer(many=True)
+    pedido = PedidoResponseSerializer()
+    detalles_pedido = DetallePedidoResponseSerializer(many=True)
+    pago = PagoResponseSerializer()
+    detalle_pago_tarjeta = DetallesPagoTarjetaResponseSerializer(allow_null=True)
+    envio = EnvioResponseSerializer(allow_null=True)
