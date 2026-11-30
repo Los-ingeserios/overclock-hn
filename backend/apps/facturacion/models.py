@@ -127,6 +127,7 @@ class DetalleFactura(models.Model):
     id_detalle_factura = models.AutoField(primary_key=True)
     id_factura = models.ForeignKey(
         Factura,
+        related_name='detalles_facturas',
         db_column="id_factura",
         on_delete=models.CASCADE,
         null=True,
@@ -134,6 +135,7 @@ class DetalleFactura(models.Model):
     )
     id_producto = models.ForeignKey(
         Producto,
+        related_name='detalles_facturas',
         db_column="id_producto",
         on_delete=models.RESTRICT,
         null=True,
@@ -141,6 +143,7 @@ class DetalleFactura(models.Model):
     )
     id_promocion = models.ForeignKey(
         Promocion,
+        related_name='detalles_facturas',
         db_column="id_promocion",
         on_delete=models.SET_NULL,
         null=True,
