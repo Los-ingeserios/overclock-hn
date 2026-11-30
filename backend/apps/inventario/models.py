@@ -1,9 +1,11 @@
 from django.db import models
+from django.core.validators import MinValueValidator, MaxValueValidator, MinLengthValidator
+from decimal import Decimal
 from django.db.models.functions import Now
 from apps.direcciones.models import Pais
 
-# Se agregaron manualmente los parametros on_delete, db_default
 # Create your models here.
+# Se agregaron manualmente los parametros on_delete, db_default
 class Categoria(models.Model):
     id_categoria = models.AutoField(primary_key=True)
     nombre = models.CharField(max_length=100)
@@ -32,12 +34,26 @@ class Producto(models.Model):
     id_producto = models.AutoField(primary_key=True)
     id_categoria = models.ForeignKey(Categoria, related_name='productos', db_column='id_categoria', blank=True, null=True, on_delete=models.RESTRICT)
     id_marca = models.ForeignKey(Marca, related_name='productos', db_column='id_marca', blank=True, null=True, on_delete=models.RESTRICT)
-    codigo_sku = models.CharField(unique=True, max_length=8)
+    codigo_sku = models.CharField(
+        unique=True, 
+        max_length=8,
+        validators=[MinLengthValidator(8,"El SKU debe tener 8 caracteres")]
+    )
     numero_lote = models.CharField(unique=True, max_length=20)
     modelo = models.CharField(max_length=100)
-    precio_costo = models.DecimalField(max_digits=19, decimal_places=4)
-    precio_venta = models.DecimalField(max_digits=19, decimal_places=4)
-    stock = models.IntegerField()
+    precio_costo = models.DecimalField(
+        max_digits=19, 
+        decimal_places=4,
+        validators=[MinValueValidator(Decimal("0"), "El precio de costo no puede ser negativo")]
+    )
+    precio_venta = models.DecimalField(
+        max_digits=19, 
+        decimal_places=4,
+        validators=[MinValueValidator(Decimal("0"), "El precio de venta no puede ser negativo")]    
+    )
+    stock = models.IntegerField(
+        validators=[MinValueValidator(0, "El stock no puede ser una cantidad negativa")]
+    )
     descripcion = models.CharField(max_length=200, blank=True, null=True)
     # La funcion Now() es equivalente a current_timestamp en la base de datos
     fecha_ingreso = models.DateTimeField(db_default=Now(), editable=False)
@@ -80,7 +96,14 @@ class Promocion(models.Model):
     id_tipo_promocion = models.ForeignKey(TipoPromocion, db_column='id_tipo_promocion', blank=True, null=True, on_delete=models.RESTRICT)
     fecha_inicio = models.DateField()
     fecha_vencimiento = models.DateField(blank=True, null=True)
-    porcentaje_descuento = models.DecimalField(max_digits=5, decimal_places=2)
+    porcentaje_descuento = models.DecimalField(
+        max_digits=5, 
+        decimal_places=2,
+        validators=[
+            MinValueValidator(Decimal("0"), "El porcentaje de descuento no debe ser negativo"),   
+            MaxValueValidator(Decimal("1"), "El porcentaje de descuento no puede ser mayor que 1"),
+        ]
+    )
     cantidad_requerida = models.IntegerField(db_default=1)
     cantidad_beneficio = models.IntegerField(db_default=1)
     estado = models.BooleanField(db_default=True)

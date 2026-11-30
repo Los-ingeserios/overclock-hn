@@ -20,7 +20,6 @@ from rest_framework.routers import DefaultRouter
 
 # Rutas de autentication provistas por SimpleJWT
 from rest_framework_simplejwt.views import (
-    TokenObtainPairView,
     TokenRefreshView,
     TokenVerifyView,
 )
@@ -33,7 +32,15 @@ from apps.pedidos.urls import pedidos_router
 from apps.facturacion.urls import facturacion_router
 from apps.usuarios.urls import usuarios_router
 
-from apps.usuarios.views import (CustomTokenObtainPairView, MeView, ResendVerificationView, VerifyEmailView, MiPerfilClienteView, MiDireccionListCreateView, MiDireccionDetailView)
+from apps.usuarios.views import (
+    CustomTokenObtainPairView, 
+    MeView, 
+    ResendVerificationView, 
+    VerifyEmailView, 
+    MiPerfilClienteView,
+    MiDireccionListCreateView, 
+    MiDireccionDetailView
+)
 from apps.proveedores.urls import proveedores_router
 from apps.garantias.urls import garantias_router
 from apps.pagos.urls import pagos_router

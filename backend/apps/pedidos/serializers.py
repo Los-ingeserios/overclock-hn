@@ -1,10 +1,10 @@
 from decimal import Decimal
-
+from django.db import transaction
 from django.utils import timezone
 from rest_framework import serializers
 from apps.pedidos.models import DetallePedido, EmpresaRepartidora, Envio, Pedido, Repartidor
 
-
+# -- SERIALIZERS PARA USO DE ADMINISTRADOR --
 class EmpresaRepartidoraSerializer(serializers.ModelSerializer):
     class Meta:
         model = EmpresaRepartidora
@@ -26,7 +26,6 @@ class EmpresaRepartidoraSerializer(serializers.ModelSerializer):
                 "La fecha de registro debe ser anterior a la fecha actual."
             )
         return value
-
 
 class RepartidorSerializer(serializers.ModelSerializer):
     class Meta:
@@ -56,8 +55,94 @@ class RepartidorSerializer(serializers.ModelSerializer):
             )
         return value
 
+class DetallePedidoSerializer(serializers.ModelSerializer):
+    # Se conservan solamente los campos que se quieren insertar
+    class Meta:
+        model = DetallePedido
+        fields = [
+            "id_producto",
+            "id_promocion",
+            "precio_venta",
+            "cantidad",
+            "subtotal",
+            "descuento",
+            "monto_descuento",
+            "subtotal_descuento",
+        ]
+
+    def validate(self, attrs):
+        instance = self.instance
+
+        subtotal = attrs.get(
+            "subtotal",
+            instance.subtotal if instance else None,
+        )
+
+        monto_descuento = attrs.get(
+            "monto_descuento",
+            instance.monto_descuento if instance else None,
+        )
+
+        subtotal_descuento = attrs.get(
+            "subtotal_descuento",
+            instance.subtotal_descuento if instance else None,
+        )
+        promocion = attrs.get(
+            "id_promocion",
+            instance.id_promocion if instance else None,
+        )
+
+        if (
+            subtotal is not None
+            and monto_descuento is not None
+            and monto_descuento > subtotal
+        ):
+            raise serializers.ValidationError(
+                {
+                    "monto_descuento": (
+                        "El monto de descuento no puede ser mayor que el subtotal."
+                    )
+                }
+            )
+
+        if (
+            subtotal is not None
+            and monto_descuento is not None
+            and subtotal_descuento is not None
+        ):
+            subtotal_esperado = subtotal - monto_descuento
+            if abs(subtotal_descuento - subtotal_esperado) > TOLERANCIA_DECIMAL:
+                raise serializers.ValidationError(
+                    {
+                        "subtotal_descuento": (
+                            "subtotal_descuento debe ser igual a subtotal - monto_descuento."
+                        )
+                    }
+                )
+
+        if promocion is not None and hasattr(promocion, "estado") and not promocion.estado:
+            raise serializers.ValidationError(
+                {"id_promocion": "La promoción seleccionada no está activa."}
+            )
+
+        return attrs
+    
 TOLERANCIA_DECIMAL = Decimal("0.0001")
 class PedidoSerializer(serializers.ModelSerializer):
+    # Este serializer se utilizara para crear detalles_pedidos a partir de pedidos
+    detalles_pedidos = DetallePedidoSerializer(many=True)
+
+    def create(self, validated_data):
+        detalles_pedidos_data = validated_data.pop('detalles_pedidos')
+
+        with transaction.atomic():
+            pedido = Pedido.objects.create(**validated_data)
+
+            for dt_data in detalles_pedidos_data:
+                DetallePedido.objects.create(id_pedido=pedido, **dt_data)
+
+        return pedido
+
     class Meta:
         model = Pedido
         fields = [
@@ -75,8 +160,9 @@ class PedidoSerializer(serializers.ModelSerializer):
             "total",
             "entrega_domicilio",
             "estado",
+            "detalles_pedidos",
         ]
-        read_only_fields = ["id_pedido"]
+        read_only_fields = ["id_pedido", "fecha_emision"]
 
     def validate(self, attrs):
         instance = self.instance
@@ -128,91 +214,25 @@ class PedidoSerializer(serializers.ModelSerializer):
 
         return attrs
 
+# class PedidoUpdateSerializer(serializers.ModelSerializer):
+#     class Meta:
+#         model = Pedido
+#         fields = [
+#             "estado",
+#         ]
 
-class DetallePedidoSerializer(serializers.ModelSerializer):
-    class Meta:
-        model = DetallePedido
-        fields = [
-            "id_detalles_pedido",
-            "id_pedido",
-            "id_producto",
-            "id_promocion",
-            "precio_venta",
-            "cantidad",
-            "subtotal",
-            "descuento",
-            "monto_descuento",
-            "subtotal_descuento",
-        ]
-        read_only_fields = ["id_detalles_pedido"]
+#     def update(self, validated_data):
+#         if validated_data["estado"] == "Completado":
+#             pedido = self.instance
+#             pedido.fecha_completacion = timezone.localdate()
 
-    def validate(self, attrs):
-        instance = self.instance
+#     def validate(self, attrs):
+#         if attrs["fecha_emision"] > attrs["fecha_completacion"]:
+#             raise serializers.ValidationError(
+#                 "La fecha de emision no puede ser mayor que la de completacion"
+#             )
 
-        precio_venta = attrs.get(
-            "precio_venta",
-            instance.precio_venta if instance else None,
-        )
-        cantidad = attrs.get(
-            "cantidad",
-            instance.cantidad if instance else None,
-        )
-        subtotal = attrs.get(
-            "subtotal",
-            instance.subtotal if instance else None,
-        )
-        descuento = attrs.get(
-            "descuento",
-            instance.descuento if instance else None,
-        )
-        monto_descuento = attrs.get(
-            "monto_descuento",
-            instance.monto_descuento if instance else None,
-        )
-        subtotal_descuento = attrs.get(
-            "subtotal_descuento",
-            instance.subtotal_descuento if instance else None,
-        )
-        promocion = attrs.get(
-            "id_promocion",
-            instance.id_promocion if instance else None,
-        )
-
-        if (
-            subtotal is not None
-            and monto_descuento is not None
-            and monto_descuento > subtotal
-        ):
-            raise serializers.ValidationError(
-                {
-                    "monto_descuento": (
-                        "El monto de descuento no puede ser mayor que el subtotal."
-                    )
-                }
-            )
-
-        if (
-            subtotal is not None
-            and monto_descuento is not None
-            and subtotal_descuento is not None
-        ):
-            subtotal_esperado = subtotal - monto_descuento
-            if abs(subtotal_descuento - subtotal_esperado) > TOLERANCIA_DECIMAL:
-                raise serializers.ValidationError(
-                    {
-                        "subtotal_descuento": (
-                            "subtotal_descuento debe ser igual a subtotal - monto_descuento."
-                        )
-                    }
-                )
-
-        if promocion is not None and hasattr(promocion, "estado") and not promocion.estado:
-            raise serializers.ValidationError(
-                {"id_promocion": "La promoción seleccionada no está activa."}
-            )
-
-        return attrs
-
+#         return attrs
 
 class EnvioSerializer(serializers.ModelSerializer):
     class Meta:

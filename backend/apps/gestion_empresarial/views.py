@@ -1,37 +1,40 @@
-from django.db.models.query import QuerySet
-from rest_framework import mixins, viewsets, status
+from rest_framework import viewsets, permissions
 from rest_framework.decorators import action
 from rest_framework.response import Response
-from http import HTTPMethod, HTTPStatus
+from http import HTTPMethod
+
+from core.permissions import (
+    IsAdminAndHasARole, 
+    IsEmployeeOrManagerOrSupervisor, 
+    IsManagerOrSupervisor
+)
 
 from apps.gestion_empresarial.models import (
     Cliente,
-    DireccionCliente,
     Vendedor,
     Sucursal,
 )
 from apps.gestion_empresarial.serializers import (
     ClienteSerializer,
     ClienteHistorialSerializer,
-    DireccionClienteSerializer,
     VendedorSerializer,
     SucursalSerializer,
 )
 
 # Create your views here.
-class ListRetrieveCreateUpdateViewSet(
-    mixins.ListModelMixin,
-    mixins.RetrieveModelMixin,
-    mixins.CreateModelMixin,
-    mixins.UpdateModelMixin,
-    viewsets.GenericViewSet,
-):
-    pass
-
+# -- ADMINISTRADOR --
 # Vista administrativa para visualizar todos los clientes
-class ClienteViewSet(ListRetrieveCreateUpdateViewSet):
-    queryset = Cliente.objects.all().order_by("primer_nombre", "primer_apellido", "id_cliente")
+class ClienteViewSet(viewsets.ModelViewSet):
+    queryset = (
+        Cliente.objects
+        .all()
+        .order_by("primer_nombre", "primer_apellido", "id_cliente")
+    )
+
     serializer_class = ClienteSerializer
+    permission_classes = [
+        permissions.IsAdminUser
+    ]
 
     def get_queryset(self):
         qs = super().get_queryset()
@@ -42,6 +45,15 @@ class ClienteViewSet(ListRetrieveCreateUpdateViewSet):
             return qs.prefetch_related("direcciones_clientes__direcciones", "facturas")
         return qs
 
+    def get_permissions(self):
+        if self.request.method not in permissions.SAFE_METHODS:
+            return [
+                permissions.IsAuthenticated(),
+                IsAdminAndHasARole(),
+                IsManagerOrSupervisor(),
+            ]
+        return super().get_permissions()
+
     # Se agrega un endpoint extra al de cliente, que seria /clientes/{pk}/facturas
     # Muestra un serializar distinto para dicho endpoint
     @action(detail=True, methods=[HTTPMethod.GET])
@@ -51,16 +63,49 @@ class ClienteViewSet(ListRetrieveCreateUpdateViewSet):
 
         return Response(serializer.data)
 
-class DireccionClienteViewSet(viewsets.ModelViewSet):
-    queryset = DireccionCliente.objects.all()
-    serializer_class = DireccionClienteSerializer
+# Vistas de vendedores y sucursales
+class VendedorViewSet(viewsets.ModelViewSet):
+    queryset = (
+        Vendedor.objects
+        .all()
+        .order_by("primer_nombre", "primer_apellido", "id_vendedor")
+    )
 
-
-class VendedorViewSet(ListRetrieveCreateUpdateViewSet):
-    queryset = Vendedor.objects.all()
     serializer_class = VendedorSerializer
+    permission_classes = [
+        permissions.IsAdminUser
+    ]
 
+    def get_permissions(self):
+        if self.request.method not in permissions.SAFE_METHODS:
+            return [
+                permissions.IsAuthenticated(),
+                IsAdminAndHasARole(),
+                IsManagerOrSupervisor(),
+            ]
+        return super().get_permissions()
 
-class SucursalViewSet(ListRetrieveCreateUpdateViewSet):
-    queryset = Sucursal.objects.all()
+# -- ADMINISTRADOR Y CLIENTE --
+# Los administradores pueden manejar el CRUD completo de las sucursales
+# Mientras que los clientes pueden consultar las sucursales disponibles incluso sin autenticacion
+class SucursalViewSet(viewsets.ModelViewSet):
+    queryset = (
+        Sucursal.objects
+        .all()
+        .order_by("fecha_inauguracion", "id_sucursal")
+    )
+
     serializer_class = SucursalSerializer
+    permission_classes = [
+        permissions.IsAuthenticatedOrReadOnly
+    ]
+
+    def get_permissions(self):
+        if self.request.method not in permissions.SAFE_METHODS:
+            return [
+                permissions.IsAuthenticated(),
+                IsAdminAndHasARole(),
+                IsManagerOrSupervisor(),
+            ]
+        return super().get_permissions()
+    

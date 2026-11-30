@@ -1,6 +1,11 @@
 from django.utils import timezone
 from rest_framework import serializers
-from apps.gestion_empresarial.models import Cliente, DireccionCliente, Vendedor, Sucursal
+from apps.gestion_empresarial.models import (
+    Cliente, 
+    DireccionCliente, 
+    Vendedor, 
+    Sucursal)
+
 from apps.direcciones.serializers import DireccionSerializer
 from apps.facturacion.serializers import FacturaSerializer
 
@@ -24,16 +29,24 @@ class ClienteSerializer(serializers.ModelSerializer):
         ]
         read_only_fields = ["id_cliente", "fecha_registro"]
 
-class DireccionClienteSerializer(serializers.ModelSerializer):
-    class Meta:
-        model = DireccionCliente
-        fields = [
-            "id_direccion_cliente",
-            "id_direccion",
-            "id_cliente",
-            "predeterminada",
-        ]
-        read_only_fields = ["id_direccion_cliente"]
+    def validate_fecha_nacimiento(self, value):
+        hoy = timezone.localdate()
+        edad = hoy.year - value.year - (
+            (hoy.month, hoy.day) < (value.month, value.day)
+        )
+        if edad < 18:
+            raise serializers.ValidationError(
+                "El vendedor debe tener al menos 18 años."
+            )
+        return value
+    
+     # Validacion para telefono con expresion regular
+    def validate_telefono(self, value):
+        if value not in (r'^\+\d{1}\-?\d{2,3}\s\d{8,14}$'):
+            raise serializers.ValidationError(
+                "El numero de telefono no es valido"
+            )
+        return value
 
 # Clase Serializer que hereda del serializer original para la tabla intermedia direcciones_clientes
 # Unicamente se sobreescribe el atributo fields para escoger los campos requeridos
@@ -91,6 +104,14 @@ class VendedorSerializer(serializers.ModelSerializer):
             )
         return value
 
+    # Validacion para telefono con expresion regular
+    def validate_telefono(self, value):
+        if value not in (r'^\+\d{1}\-?\d{2,3}\s\d{8,14}$'):
+            raise serializers.ValidationError(
+                "El numero de telefono no es valido"
+            )
+        return value
+
 class SucursalSerializer(serializers.ModelSerializer):
     class Meta:
         model = Sucursal
@@ -106,6 +127,14 @@ class SucursalSerializer(serializers.ModelSerializer):
             "estado",
         ]
         read_only_fields = ["id_sucursal"]
+    
+    # Validacion para telefono con expresion regular
+    def validate_telefono(self, value):
+        if value not in (r'^\+\d{1}\-?\d{2,3}\s\d{8,14}$'):
+            raise serializers.ValidationError(
+                "El numero de telefono no es valido"
+            )
+        return value
 
     def validate(self, attrs):
         hora_apertura = attrs.get(
@@ -122,3 +151,4 @@ class SucursalSerializer(serializers.ModelSerializer):
                 {"hora_cierre": "La hora de cierre debe ser mayor que la hora de apertura."}
             )
         return attrs
+    
