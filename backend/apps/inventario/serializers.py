@@ -132,6 +132,7 @@ class ProductoListSerializer(serializers.ModelSerializer):
             "id_categoria",
             "id_marca",
             "modelo",
+            "descripcion",
             "precio_venta",
             "stock",
             "url_img"
