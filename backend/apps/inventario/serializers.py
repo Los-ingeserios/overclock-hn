@@ -61,7 +61,7 @@ class ProductoAllSerializer(serializers.ModelSerializer):
 
         if precio_costo and precio_venta and (precio_costo > precio_venta):
             raise serializers.ValidationError(
-                "El precio de costo no puede ser mayor que el precio de venta"   
+                "El precio de costo no puede ser mayor que el precio de venta"
             )
 
         return attrs
@@ -116,7 +116,7 @@ class PromocionProductoSerializer(serializers.ModelSerializer):
             "id_producto",
             "rol_producto"
         ]
-        read_only_fields = "id_promocion_producto"
+        read_only_fields = ["id_promocion_producto"]
 
 # -- SERIALIZERS USADOS EN EL PANEL DE CLIENTES --
 # Esta clase esta pensada para mostrar los datos de los producto a los clientes
@@ -127,13 +127,13 @@ class ProductoListSerializer(serializers.ModelSerializer):
     class Meta:
         model = Producto
         fields = [
-            "id_producto", 
-            "codigo_sku", 
-            "id_categoria", 
-            "id_marca", 
+            "id_producto",
+            "codigo_sku",
+            "id_categoria",
+            "id_marca",
             "modelo",
             "precio_venta",
-            "stock", 
+            "stock",
             "url_img"
         ]
         read_only_fields = ["id_producto"]

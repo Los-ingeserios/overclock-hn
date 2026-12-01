@@ -29,6 +29,7 @@ import {
 	Wallet,
 	type LucideIcon,
 } from "lucide-react";
+import type { AdminRole } from "../types/auth";
 
 export type AdminModuleStatus = "ready" | "pending";
 
@@ -41,6 +42,7 @@ export interface AdminNavItem {
 	endpoint: string;
 	status: AdminModuleStatus;
 	description?: string;
+	allowedRoles?: AdminRole[];
 }
 
 export interface AdminNavGroup {
@@ -76,6 +78,7 @@ export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
 				table: "productos",
 				endpoint: "/api/v1/productos-admin/",
 				status: "ready",
+				allowedRoles: ["GEN", "SUP", "EMPL"],
 			},
 			{
 				path: "especificaciones",
@@ -110,6 +113,7 @@ export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
 				endpoint: "/api/v1/garantias/",
 				status: "pending",
 				description: "Control de garantías vigentes por cliente y producto.",
+				allowedRoles: ["GEN", "SUP", "EMPL"],
 			},
 		],
 	},
@@ -158,6 +162,7 @@ export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
 				endpoint: "/api/v1/pedidos/",
 				status: "pending",
 				description: "Órdenes de compra, detalle de ítems y estados de preparación.",
+				allowedRoles: ["GEN", "SUP", "EMPL"],
 			},
 			{
 				path: "facturas",
@@ -167,6 +172,7 @@ export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
 				endpoint: "/api/v1/facturas/",
 				status: "pending",
 				description: "Emisión legal SAR, CAI, ISV 15% y desglose de factura.",
+				allowedRoles: ["GEN", "SUP", "EMPL"],
 			},
 			{
 				path: "comprobantes-fiscales",
@@ -236,6 +242,7 @@ export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
 				endpoint: "/api/v1/envios/",
 				status: "pending",
 				description: "Seguimiento de guías, repartidores asignados y estado de entrega.",
+				allowedRoles: ["GEN", "SUP", "EMPL"],
 			},
 			{
 				path: "empresas-repartidoras",
@@ -268,6 +275,7 @@ export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
 				table: "clientes",
 				endpoint: "/api/v1/clientes/",
 				status: "ready",
+				allowedRoles: ["GEN", "SUP", "EMPL"],
 			},
 			{
 				path: "direcciones-clientes",
@@ -276,6 +284,7 @@ export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
 				table: "direcciones_clientes",
 				endpoint: "/api/v1/direcciones-clientes/",
 				status: "ready",
+				allowedRoles: ["GEN", "SUP", "EMPL"],
 			},
 			{
 				path: "usuarios",
@@ -285,6 +294,7 @@ export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
 				endpoint: "/api/v1/usuarios/",
 				status: "pending",
 				description: "Cuentas de acceso, permisos de administrador y vínculo con clientes.",
+				allowedRoles: ["GEN"],
 			},
 			{
 				path: "vendedores",

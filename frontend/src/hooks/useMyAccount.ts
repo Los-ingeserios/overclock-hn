@@ -12,6 +12,8 @@ import {
 } from "../schemas/account.schema";
 import { accountService } from "../services/accountService";
 import { useAuthStore } from "../store/useAuthStore";
+import { confirmDialog } from "../store/useConfirmStore";
+import { toast } from "../store/useToastStore";
 import { parseApiError } from "../lib/apiError";
 import type { ClientProfile, MyAddress } from "../types/account";
 import type { CityOption } from "../types/address";
@@ -38,13 +40,15 @@ export function useMyAccount() {
 	const [deletingAddressId, setDeletingAddressId] = useState<number | null>(null);
 	const [settingDefaultId, setSettingDefaultId] = useState<number | null>(null);
 
-	const [error, setError] = useState<string | null>(null);
-	const [successMsg, setSuccessMsg] = useState<string | null>(null);
-
-	const clearMessages = useCallback(() => {
-		setError(null);
-		setSuccessMsg(null);
+	const setError = useCallback((msg: string | null) => {
+		if (msg) toast.error(msg);
 	}, []);
+
+	const setSuccessMsg = useCallback((msg: string | null) => {
+		if (msg) toast.success(msg);
+	}, []);
+
+	const clearMessages = useCallback(() => {}, []);
 
 	const profileForm = useForm<MyProfileFormInput, unknown, MyProfilePayload>({
 		resolver: zodResolver(myProfileSchema),
@@ -103,7 +107,6 @@ export function useMyAccount() {
 
 	const loadAll = useCallback(async () => {
 		setLoading(true);
-		setError(null);
 
 		try {
 			const [profileRes, addressList, cityList] = await Promise.all([
@@ -122,7 +125,7 @@ export function useMyAccount() {
 		} finally {
 			setLoading(false);
 		}
-	}, [updateUser, syncProfileToForm]);
+	}, [updateUser, syncProfileToForm, setError]);
 
 	useEffect(() => {
 		let active = true;
@@ -131,7 +134,6 @@ export function useMyAccount() {
 			.then(() => {
 				if (!active) return null;
 				setLoading(true);
-				setError(null);
 				return Promise.all([
 					accountService.getProfile(),
 					accountService.getAddresses(),
@@ -158,11 +160,9 @@ export function useMyAccount() {
 		return () => {
 			active = false;
 		};
-	}, [updateUser, syncProfileToForm]);
+	}, [updateUser, syncProfileToForm, setError]);
 
 	const onSaveProfile = profileForm.handleSubmit(async (payload) => {
-		clearMessages();
-
 		try {
 			const res = profile
 				? await accountService.updateProfile(payload)
@@ -188,7 +188,6 @@ export function useMyAccount() {
 	}, [addressForm]);
 
 	const handleEditAddress = (item: MyAddress) => {
-		clearMessages();
 		setEditingAddressId(item.id_direccion_cliente);
 		addressForm.reset({
 			id_ciudad: String(item.id_ciudad),
@@ -199,8 +198,6 @@ export function useMyAccount() {
 	};
 
 	const onSaveAddress = addressForm.handleSubmit(async (payload) => {
-		clearMessages();
-
 		try {
 			if (editingAddressId !== null) {
 				await accountService.updateAddress(editingAddressId, payload);
@@ -219,7 +216,6 @@ export function useMyAccount() {
 	});
 
 	const handleSetDefaultAddress = async (id: number) => {
-		clearMessages();
 		setSettingDefaultId(id);
 
 		try {
@@ -235,9 +231,15 @@ export function useMyAccount() {
 	};
 
 	const handleDeleteAddress = async (id: number) => {
-		if (!window.confirm("¿Seguro que deseas eliminar esta dirección de envío?")) return;
+		const confirmed = await confirmDialog({
+			title: "Eliminar dirección",
+			message: "¿Seguro que deseas eliminar esta dirección de envío?",
+			confirmText: "Sí, eliminar",
+			cancelText: "Cancelar",
+			variant: "danger",
+		});
+		if (!confirmed) return;
 
-		clearMessages();
 		setDeletingAddressId(id);
 
 		try {
@@ -261,8 +263,8 @@ export function useMyAccount() {
 		addresses,
 		cities,
 		loading,
-		error,
-		successMsg,
+		error: null as string | null,
+		successMsg: null as string | null,
 		clearMessages,
 		recargar: loadAll,
 		// Formulario de perfil

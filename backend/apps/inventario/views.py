@@ -1,6 +1,6 @@
 from rest_framework import viewsets, permissions
 
-from core.permissions import IsAdminAndHasARole, IsManagerOrSupervisor
+from core.permissions import IsAdminAndHasARole, IsManagerOrSupervisor, IsManagerOrSupervisorOrReadOnly
 
 from apps.inventario.models import (
     Categoria, Marca, Producto, Especificacion,
@@ -23,18 +23,7 @@ class CategoriaViewSet(viewsets.ModelViewSet):
         .order_by("nombre", "id_categoria")
     )
     serializer_class = CategoriaSerializer
-    permission_classes = [
-        permissions.IsAuthenticatedOrReadOnly
-    ]
-
-    def get_permissions(self):
-        if self.request.method not in permissions.SAFE_METHODS:
-            return [
-                permissions.IsAuthenticated(),
-                IsAdminAndHasARole(),
-                IsManagerOrSupervisor(),
-            ]
-        return super().get_permissions()
+    permission_classes = [IsManagerOrSupervisorOrReadOnly]
 
 class MarcaViewSet(viewsets.ModelViewSet):
     queryset = (
@@ -44,18 +33,7 @@ class MarcaViewSet(viewsets.ModelViewSet):
     )
 
     serializer_class = MarcaSerializer
-    permission_classes = [
-        permissions.IsAuthenticatedOrReadOnly
-    ]
-
-    def get_permissions(self):
-        if self.request.method not in permissions.SAFE_METHODS:
-            return [
-                permissions.IsAuthenticated(),
-                IsAdminAndHasARole(),
-                IsManagerOrSupervisor(),
-            ]
-        return super().get_permissions()
+    permission_classes = [IsManagerOrSupervisorOrReadOnly]
 
 class ProductoAdminViewSet(viewsets.ModelViewSet):
     queryset = (
@@ -85,18 +63,9 @@ class EspecificacionViewSet(viewsets.ModelViewSet):
     )
 
     serializer_class = EspecificacionSerializer
-    permission_classes = [
-        permissions.IsAuthenticatedOrReadOnly
-    ]
+    permission_classes = [IsManagerOrSupervisorOrReadOnly]
 
-    def get_permissions(self):
-        if self.request.method not in permissions.SAFE_METHODS:
-            return [
-                permissions.IsAuthenticated(),
-                IsAdminAndHasARole(),
-                IsManagerOrSupervisor(),
-            ]
-        return super().get_permissions()
+
 
 class TipoPromocionViewSet(viewsets.ModelViewSet):
     queryset = (
@@ -105,18 +74,8 @@ class TipoPromocionViewSet(viewsets.ModelViewSet):
         .order_by("nombre", "id_tipo_promocion")
     )
     serializer_class = TipoPromocionSerializer
-    permission_classes = [
-        permissions.IsAuthenticatedOrReadOnly
-    ]
+    permission_classes = [IsManagerOrSupervisorOrReadOnly]
 
-    def get_permissions(self):
-        if self.request.method not in permissions.SAFE_METHODS:
-            return [
-                permissions.IsAuthenticated(),
-                IsAdminAndHasARole(),
-                IsManagerOrSupervisor(),
-            ]
-        return super().get_permissions()
 
 class PromocionViewSet(viewsets.ModelViewSet):
     queryset = (
@@ -126,18 +85,7 @@ class PromocionViewSet(viewsets.ModelViewSet):
     )
 
     serializer_class = PromocionSerializer
-    permission_classes = [
-        permissions.IsAuthenticatedOrReadOnly
-    ]
-
-    def get_permissions(self):
-        if self.request.method not in permissions.SAFE_METHODS:
-            return [
-                permissions.IsAuthenticated(),
-                IsAdminAndHasARole(),
-                IsManagerOrSupervisor(),
-            ]
-        return super().get_permissions()
+    permission_classes = [IsManagerOrSupervisorOrReadOnly]
 
 class PromocionProductoViewSet(viewsets.ModelViewSet):
     queryset = (
@@ -147,7 +95,7 @@ class PromocionProductoViewSet(viewsets.ModelViewSet):
     )
 
     serializer_class = PromocionProductoSerializer
-    permission_classes = [permissions.IsAdminUser]
+    permission_classes = [IsManagerOrSupervisorOrReadOnly]
 
 # -- CLIENTES --
 # Vista publica para la tienda (solo productos activos y solo lectura)

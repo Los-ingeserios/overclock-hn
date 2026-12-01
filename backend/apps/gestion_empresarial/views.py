@@ -4,9 +4,10 @@ from rest_framework.response import Response
 from http import HTTPMethod
 
 from core.permissions import (
-    IsAdminAndHasARole, 
-    IsEmployeeOrManagerOrSupervisor, 
-    IsManagerOrSupervisor
+    IsAdminAndHasARole,
+    IsEmployeeOrManagerOrSupervisor,
+    IsManagerOrSupervisor,
+    IsManagerOrSupervisorOrReadOnly
 )
 
 from apps.gestion_empresarial.models import (
@@ -17,8 +18,10 @@ from apps.gestion_empresarial.models import (
 from apps.gestion_empresarial.serializers import (
     ClienteSerializer,
     ClienteHistorialSerializer,
+    DireccionClienteSerializer,
     VendedorSerializer,
     SucursalSerializer,
+    DireccionCliente
 )
 
 # Create your views here.
@@ -32,27 +35,25 @@ class ClienteViewSet(viewsets.ModelViewSet):
     )
 
     serializer_class = ClienteSerializer
-    permission_classes = [
-        permissions.IsAdminUser
-    ]
 
     def get_queryset(self):
         qs = super().get_queryset()
-
-        # Si el endpoint termina por historial-pedidos, entonces utiliza la funcion prefetch_related
-        # debido a que solo en este endpoint se realizan JOINS para traer datos de otras tablas
-        if self.action == "historial-pedidos":
-            return qs.prefetch_related("direcciones_clientes__direcciones", "facturas")
+        if self.action == "facturas":
+            return qs.prefetch_related("direcciones_clientes__id_direccion", "facturas")
         return qs
 
     def get_permissions(self):
-        if self.request.method not in permissions.SAFE_METHODS:
+        if self.request.method in permissions.SAFE_METHODS or self.request.method == "POST":
             return [
                 permissions.IsAuthenticated(),
                 IsAdminAndHasARole(),
-                IsManagerOrSupervisor(),
+                IsEmployeeOrManagerOrSupervisor(),
             ]
-        return super().get_permissions()
+        return [
+            permissions.IsAuthenticated(),
+            IsAdminAndHasARole(),
+            IsManagerOrSupervisor(),
+        ]
 
     # Se agrega un endpoint extra al de cliente, que seria /clientes/{pk}/facturas
     # Muestra un serializar distinto para dicho endpoint
@@ -96,9 +97,16 @@ class SucursalViewSet(viewsets.ModelViewSet):
     )
 
     serializer_class = SucursalSerializer
-    permission_classes = [
-        permissions.IsAuthenticatedOrReadOnly
-    ]
+    permission_classes = [IsManagerOrSupervisorOrReadOnly]
+
+class DireccionClienteViewSet(viewsets.ModelViewSet):
+    queryset = (
+        DireccionCliente.objects
+        .select_related("id_direccion", "id_cliente")
+        .order_by("id_direccion_cliente")
+    )
+    serializer_class = DireccionClienteSerializer
+    permission_classes = [permissions.IsAdminUser]
 
     def get_permissions(self):
         if self.request.method not in permissions.SAFE_METHODS:
@@ -108,4 +116,3 @@ class SucursalViewSet(viewsets.ModelViewSet):
                 IsManagerOrSupervisor(),
             ]
         return super().get_permissions()
-    

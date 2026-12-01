@@ -1,23 +1,16 @@
-import {
-	Users,
-	Pencil,
-	Trash2,
-	Search,
-	Plus,
-	X,
-	CheckCircle2,
-	XCircle,
-	ChevronLeft,
-	ChevronRight,
-	AlertCircle,
-	Loader2,
-	RefreshCw,
-} from "lucide-react";
+import { CheckCircle2, Loader2, Plus, RefreshCw, Search, Users, X, XCircle } from "lucide-react";
 import { useAdminClients } from "../../hooks/useAdminClients";
+import { useAdminRole } from "../../hooks/useAdminRole";
 import { MAX_BIRTH_DATE } from "../../schemas/client.schema";
 import { formatClientName } from "../../lib/format";
+import { CrudAlerts } from "../../components/admin/CrudAlerts";
+import { CrudPagination } from "../../components/admin/CrudPagination";
+import { CrudRowActions } from "../../components/admin/CrudRowActions";
 
 export function AdminClientsPage() {
+	const { isManagerOrSupervisor } = useAdminRole();
+	const canEditOrDelete = isManagerOrSupervisor;
+
 	const {
 		register,
 		fieldErrors,
@@ -53,7 +46,9 @@ export function AdminClientsPage() {
 					</div>
 					<h1 className="text-3xl font-bold text-brand-white">Gestión de Clientes</h1>
 					<p className="text-brand-muted text-sm mt-1">
-						Registra y administra los clientes naturales y corporativos (RTN / SAR).
+						{canEditOrDelete
+							? "Registra y administra los clientes naturales y corporativos (RTN / SAR)."
+							: "Consulta clientes existentes y registra nuevos clientes para facturación."}
 					</p>
 				</div>
 
@@ -68,41 +63,10 @@ export function AdminClientsPage() {
 				</button>
 			</div>
 
-			{/* Alertas de Feedback */}
-			{error && (
-				<div className="mb-6 p-4 rounded-xl bg-red-500/10 border border-red-500/30 flex items-center justify-between gap-3 text-sm text-red-300">
-					<div className="flex items-center gap-2.5">
-						<AlertCircle size={18} className="shrink-0 text-red-400" />
-						<span>{error}</span>
-					</div>
-					<button
-						type="button"
-						onClick={clearMessages}
-						className="text-red-300/80 hover:text-red-200 cursor-pointer"
-					>
-						<X size={16} />
-					</button>
-				</div>
-			)}
-
-			{successMsg && (
-				<div className="mb-6 p-4 rounded-xl bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-between gap-3 text-sm text-emerald-300">
-					<div className="flex items-center gap-2.5">
-						<CheckCircle2 size={18} className="shrink-0 text-emerald-400" />
-						<span>{successMsg}</span>
-					</div>
-					<button
-						type="button"
-						onClick={clearMessages}
-						className="text-emerald-300/80 hover:text-emerald-200 cursor-pointer"
-					>
-						<X size={16} />
-					</button>
-				</div>
-			)}
+			<CrudAlerts error={error} successMsg={successMsg} onClear={clearMessages} />
 
 			<div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-				{/* Formulario */}
+				{/* Formulario (disponible también para Vendedor para crear nuevos clientes) */}
 				<div className="lg:col-span-5 bg-brand-surface/40 border border-brand-divider rounded-2xl p-6 shadow-xl">
 					<div className="flex items-center justify-between mb-5">
 						<h2 className="text-lg font-semibold text-brand-white">
@@ -120,7 +84,7 @@ export function AdminClientsPage() {
 						)}
 					</div>
 
-					<form onSubmit={onSubmit} className="space-y-4">
+					<form onSubmit={onSubmit} className="space-y-4" noValidate>
 						{/* DNI y RTN */}
 						<div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
 							<div>
@@ -378,13 +342,16 @@ export function AdminClientsPage() {
 									<th className="py-3 px-3">DNI / RTN</th>
 									<th className="py-3 px-3">Contacto</th>
 									<th className="py-3 px-3">Estado</th>
-									<th className="py-3 px-3 text-right">Acciones</th>
+									{canEditOrDelete && <th className="py-3 px-3 text-right">Acciones</th>}
 								</tr>
 							</thead>
 							<tbody className="divide-y divide-brand-divider/60 text-sm">
 								{loading ? (
 									<tr>
-										<td colSpan={6} className="py-12 text-center text-brand-muted">
+										<td
+											colSpan={canEditOrDelete ? 6 : 5}
+											className="py-12 text-center text-brand-muted"
+										>
 											<div className="inline-flex items-center justify-center gap-2">
 												<Loader2 size={18} className="animate-spin text-brand-primary" />
 												<span>Cargando clientes...</span>
@@ -424,36 +391,23 @@ export function AdminClientsPage() {
 													</span>
 												)}
 											</td>
-											<td className="py-3.5 px-3 align-top">
-												<div className="flex items-center justify-end gap-2">
-													<button
-														type="button"
-														onClick={() => handleEdit(item)}
-														className="p-2 rounded-lg text-brand-muted hover:text-brand-primary hover:bg-brand-primary/10 transition-colors cursor-pointer"
-														title="Editar"
-													>
-														<Pencil size={16} />
-													</button>
-													<button
-														type="button"
-														onClick={() => handleDelete(item.id_cliente)}
-														disabled={deletingId === item.id_cliente}
-														className="p-2 rounded-lg text-brand-muted hover:text-red-400 hover:bg-red-500/10 transition-colors cursor-pointer disabled:opacity-50"
-														title="Eliminar"
-													>
-														{deletingId === item.id_cliente ? (
-															<Loader2 size={16} className="animate-spin text-red-400" />
-														) : (
-															<Trash2 size={16} />
-														)}
-													</button>
-												</div>
-											</td>
+											{canEditOrDelete && (
+												<td className="py-3.5 px-3 align-top">
+													<CrudRowActions
+														onEdit={() => handleEdit(item)}
+														onDelete={() => handleDelete(item.id_cliente)}
+														deleting={deletingId === item.id_cliente}
+													/>
+												</td>
+											)}
 										</tr>
 									))
 								) : (
 									<tr>
-										<td colSpan={6} className="py-10 text-center text-brand-muted">
+										<td
+											colSpan={canEditOrDelete ? 6 : 5}
+											className="py-10 text-center text-brand-muted"
+										>
 											No hay clientes registrados.
 										</td>
 									</tr>
@@ -462,28 +416,14 @@ export function AdminClientsPage() {
 						</table>
 					</div>
 
-					{/* Paginación */}
-					<div className="flex items-center justify-between pt-5 mt-4 border-t border-brand-divider text-sm">
-						<span className="text-xs text-brand-muted">Página {page}</span>
-						<div className="flex gap-2">
-							<button
-								type="button"
-								disabled={!hasPrevious}
-								onClick={() => setPage((p) => Math.max(1, p - 1))}
-								className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full border border-brand-divider text-xs text-brand-white hover:border-brand-primary disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
-							>
-								<ChevronLeft size={14} /> Anterior
-							</button>
-							<button
-								type="button"
-								disabled={!hasNext}
-								onClick={() => setPage((p) => p + 1)}
-								className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full border border-brand-divider text-xs text-brand-white hover:border-brand-primary disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
-							>
-								Siguiente <ChevronRight size={14} />
-							</button>
-						</div>
-					</div>
+					<CrudPagination
+						page={page}
+						hasPrevious={hasPrevious}
+						hasNext={hasNext}
+						loading={loading}
+						onPrevious={() => setPage((p) => Math.max(1, p - 1))}
+						onNext={() => setPage((p) => p + 1)}
+					/>
 				</div>
 			</div>
 		</section>

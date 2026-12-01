@@ -2,6 +2,7 @@ from django.db import models
 from django.core.validators import MinLengthValidator
 from apps.direcciones.models import Direccion
 from django.db.models.functions import Now
+from datetime import date
 # Create your models here.
 
 class Cliente(models.Model):
@@ -32,11 +33,11 @@ class Cliente(models.Model):
     class Meta:
         managed = False
         db_table = 'clientes'
-        
+
     def get_nombre_completo(self):
-        return f"{self.primer_nombre} {self.segundo_nombre or ''} {self.primer_apellido} {self.segundo_apellido or ''}".strip()        
-    
-    def __str__(self):  
+        return f"{self.primer_nombre} {self.segundo_nombre or ''} {self.primer_apellido} {self.segundo_apellido or ''}".strip()
+
+    def __str__(self):
         return self.get_nombre_completo()
 
 class DireccionCliente(models.Model):
@@ -70,7 +71,7 @@ class Vendedor(models.Model):
     segundo_nombre = models.CharField(max_length=100, blank=True, null=True)
     primer_apellido = models.CharField(max_length=100)
     segundo_apellido = models.CharField(max_length=100, blank=True, null=True)
-    fecha_contratacion = models.DateField()
+    fecha_contratacion = models.DateField(default=date.today)
     fecha_nacimiento = models.DateField()
     telefono = models.CharField(max_length=20, unique=True)
     estado = models.BooleanField(db_default=True)

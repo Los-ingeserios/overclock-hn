@@ -4,10 +4,12 @@ from apps.gestion_empresarial.views import (
     ClienteViewSet,
     VendedorViewSet,
     SucursalViewSet,
+    DireccionClienteViewSet
 )
 
 gestion_empresarial_router = SimpleRouter()
 gestion_empresarial_router.register(r'clientes', ClienteViewSet)
+gestion_empresarial_router.register(r'direcciones-clientes', DireccionClienteViewSet)
 gestion_empresarial_router.register(r'vendedores', VendedorViewSet)
 gestion_empresarial_router.register(r'sucursales', SucursalViewSet)
 

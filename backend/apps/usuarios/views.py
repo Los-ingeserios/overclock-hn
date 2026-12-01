@@ -19,6 +19,7 @@ from apps.usuarios.serializers import (
     MiPerfilClienteSerializer,
     serialize_mi_direccion
 )
+from core.permissions import IsManagerOnly
 
 CustomUser = get_user_model()
 
@@ -152,7 +153,8 @@ class MeView(APIView):
 class UsuarioViewSet(viewsets.ModelViewSet):
     queryset = CustomUser.objects.order_by("username", "id")
     serializer_class = UsuarioAllSerializer
-    permission_classes = [permissions.IsAdminUser]
+    # Permiso para que solo el GEN pueda crear o modificar cuentas de staff y asignar vendedor + sucursal
+    permission_classes = [permissions.IsAuthenticated, IsManagerOnly]
 
 class MiPerfilClienteView(APIView):
     permission_classes = [permissions.IsAuthenticated]
