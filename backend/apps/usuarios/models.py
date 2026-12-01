@@ -22,6 +22,7 @@ class CustomUsuarioManager(BaseUserManager):
     def create_superuser(self, username, password, **extra_fields):
         extra_fields.setdefault("is_admin", True)
         extra_fields.setdefault("is_active", True)
+        extra_fields.setdefault("rol_admin", Usuario.GERENTE)
         return self.create_user(username=username, password=password, **extra_fields)
 
 class Usuario(AbstractBaseUser):
@@ -51,6 +52,22 @@ class Usuario(AbstractBaseUser):
         on_delete=models.SET_NULL,
         related_name="usuario",
     )
+
+    vendedor = models.OneToOneField(
+		"gestion_empresarial.Vendedor",
+		null=True,
+		blank=True,
+		on_delete=models.SET_NULL,
+		related_name="usuario",
+	)
+
+    sucursal = models.ForeignKey(
+		"gestion_empresarial.Sucursal",
+		null=True,
+		blank=True,
+		on_delete=models.SET_NULL,
+		related_name="usuarios",
+	)
 
     objects = CustomUsuarioManager()
 

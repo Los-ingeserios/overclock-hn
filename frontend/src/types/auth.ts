@@ -10,6 +10,8 @@ export interface AuthUser {
 	rol_admin: AdminRole | null;
 	is_active: boolean;
 	id_cliente: number | null;
+	id_vendedor: number | null;
+	id_sucursal: number | null;
 }
 
 export interface AuthTokens {

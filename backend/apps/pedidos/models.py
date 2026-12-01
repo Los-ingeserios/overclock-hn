@@ -12,6 +12,7 @@ class EmpresaRepartidora(models.Model):
     id_empresa = models.AutoField(primary_key=True)
     id_direccion = models.ForeignKey(
         Direccion,
+        related_name='empresas_repartidoras',
         db_column="id_direccion",
         on_delete=models.RESTRICT,
         blank=True,
@@ -40,6 +41,7 @@ class Repartidor(models.Model):
     id_repartidor = models.AutoField(primary_key=True)
     id_empresa = models.ForeignKey(
         EmpresaRepartidora,
+        related_name='repartidores',
         db_column="id_empresa",
         on_delete=models.CASCADE,
         blank=True,
@@ -82,6 +84,7 @@ class Pedido(models.Model):
         db_column="id_factura",
         on_delete=models.CASCADE,
     )
+
     fecha_emision = models.DateTimeField(db_default=Now(), blank=True)
     fecha_completacion = models.DateTimeField(blank=True, null=True)
     importe_exonerado = models.DecimalField(
@@ -147,16 +150,19 @@ class DetallePedido(models.Model):
     id_detalles_pedido = models.AutoField(primary_key=True)
     id_pedido = models.ForeignKey(
         Pedido,
+        related_name='detalles_pedidos',
         db_column="id_pedido",
         on_delete=models.CASCADE,
     )
     id_producto = models.ForeignKey(
         Producto,
+        related_name='detalles_pedidos',
         db_column="id_producto",
         on_delete=models.RESTRICT,
     )
     id_promocion = models.ForeignKey(
         Promocion,
+        related_name='detalles_pedidos',
         db_column="id_promocion",
         on_delete=models.RESTRICT,
         blank=True,
@@ -210,16 +216,19 @@ class Envio(models.Model):
     id_envio = models.AutoField(primary_key=True)
     id_pedido = models.ForeignKey(
         Pedido,
+        related_name='envios',
         db_column="id_pedido",
         on_delete=models.CASCADE,
     )
     id_repartidor = models.ForeignKey(
         Repartidor,
+        related_name='envios',
         db_column="id_repartidor",
         on_delete=models.RESTRICT,
     )
     id_direccion = models.ForeignKey(
         Direccion,
+        related_name='envios',
         db_column="id_direccion",
         on_delete=models.RESTRICT,
     )

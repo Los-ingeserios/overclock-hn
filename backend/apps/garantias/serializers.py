@@ -1,10 +1,19 @@
 from rest_framework import serializers
+from django.utils import timezone
+
 from apps.garantias.models import Garantia
 
 class GarantiasSerializer(serializers.ModelSerializer):
     class Meta:
         model = Garantia
-        fields = ["id_garantia", "id_cliente","id_producto", "fecha_inicio", "fecha_vencimiento", "estado"]
+        fields = [
+            "id_garantia", 
+            "id_cliente",
+            "id_producto", 
+            "fecha_inicio", 
+            "fecha_vencimiento", 
+            "estado"
+        ]
         read_only_fields = ["id_garantia", "fecha_inicio"]
 
     def validate(self, attrs):
@@ -30,4 +39,12 @@ class GarantiasSerializer(serializers.ModelSerializer):
             )
 
         return attrs
-        
+
+# Esta clase esta destinada solamente a la actualizar de los campos necesarios de una garantia
+class GarantiaUpdateSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Garantia
+        fields = [
+            "fecha_vencimiento",
+            "estado"
+        ]

@@ -2,7 +2,6 @@ from rest_framework.routers import SimpleRouter
 
 from apps.facturacion.views import (
     ComprobanteFiscalViewSet,
-    DetalleFacturaViewSet,
     FacturaViewSet,
 )
 
@@ -16,9 +15,4 @@ facturacion_router.register(
     r"facturas",
     FacturaViewSet,
     basename="factura",
-)
-facturacion_router.register(
-    r"detalles-factura",
-    DetalleFacturaViewSet,
-    basename="detalle-factura",
 )
