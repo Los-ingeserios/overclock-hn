@@ -15,6 +15,8 @@ class IsManagerOrSupervisorOrReadOnly(BasePermission):
 def _is_auth(request) -> bool:
     return bool(request.user and request.user.is_authenticated)
 
+def _is_admin_role(request):
+    return request.user.is_admin and request.user.rol_admin
 
 class IsAdminOrHasAClient(BasePermission):
     def has_permission(self, request, view):
@@ -47,3 +49,14 @@ class IsManagerOrSupervisor(BasePermission):
 class IsManagerOnly(BasePermission):
     def has_permission(self, request, view):
         return _is_auth(request) and request.user.is_admin and request.user.rol_admin == "GEN"
+
+
+class IsAdminOrRegisteredUser(BasePermission):
+    def has_permission(self, request, view):
+        if not _is_auth(request):
+            return False
+
+        if _is_admin_role(request):
+            return True
+
+        return request.user.cliente or request.user.vendedor or request.user.sucursal

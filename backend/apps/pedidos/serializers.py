@@ -126,7 +126,8 @@ class DetallePedidoSerializer(serializers.ModelSerializer):
             )
 
         return attrs
-    
+
+# -- SERIALIZAR DESTINADO A LA CREACION DE PEDIDOS 
 TOLERANCIA_DECIMAL = Decimal("0.0001")
 class PedidoSerializer(serializers.ModelSerializer):
     # Este serializer se utilizara para crear detalles_pedidos a partir de pedidos
@@ -213,27 +214,7 @@ class PedidoSerializer(serializers.ModelSerializer):
             )
 
         return attrs
-
-# class PedidoUpdateSerializer(serializers.ModelSerializer):
-#     class Meta:
-#         model = Pedido
-#         fields = [
-#             "estado",
-#         ]
-
-#     def update(self, validated_data):
-#         if validated_data["estado"] == "Completado":
-#             pedido = self.instance
-#             pedido.fecha_completacion = timezone.localdate()
-
-#     def validate(self, attrs):
-#         if attrs["fecha_emision"] > attrs["fecha_completacion"]:
-#             raise serializers.ValidationError(
-#                 "La fecha de emision no puede ser mayor que la de completacion"
-#             )
-
-#         return attrs
-
+    
 class EnvioSerializer(serializers.ModelSerializer):
     class Meta:
         model = Envio
@@ -291,3 +272,53 @@ class EnvioSerializer(serializers.ModelSerializer):
             attrs["numero_guia"] = guia_limpia
 
         return attrs
+
+# SERIALIZERS BASICOS SOLO PARA MOSTRAR DATOS
+class EnvioHistorialSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Envio
+        fields = [
+            "id_repartidor",
+            "id_direccion",
+            "numero_guia",
+            "observaciones",
+            "estado"
+        ]
+
+class PedidoHistorialSerializer(serializers.ModelSerializer):
+    envios = EnvioHistorialSerializer(many=True, read_only=True)
+
+    class Meta:
+        model = Pedido
+        fields = [
+            "id_factura",
+            "fecha_emision",
+            "fecha_completacion",
+            "importe_exonerado",
+            "importe_exento",
+            "importe_gravado",
+            "descuentos",
+            "subtotal",
+            "isv",
+            "monto_isv",
+            "total",
+            "entrega_domicilio",
+            "estado",
+            "envios",
+        ]
+        read_only_fields = [
+            "id_factura",
+            "fecha_emision",
+            "fecha_completacion",
+            "importe_exonerado",
+            "importe_exento",
+            "importe_gravado",
+            "descuentos",
+            "subtotal",
+            "isv",
+            "monto_isv",
+            "total",
+            "entrega_domicilio",
+            "estado",
+            "envios",
+        ]

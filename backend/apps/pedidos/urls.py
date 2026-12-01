@@ -4,7 +4,8 @@ from apps.pedidos.views import (
     EmpresaRepartidoraViewSet, 
     EnvioViewSet, 
     PedidoViewSet, 
-    RepartidorViewSet
+    RepartidorViewSet,
+    HistorialPedidoViewSet
 )
 
 pedidos_router = SimpleRouter()
@@ -29,6 +30,12 @@ pedidos_router.register(
     r"envios",
     EnvioViewSet,
     basename="envio",
+)
+
+pedidos_router.register(
+    r"mis-pedidos",
+    HistorialPedidoViewSet,
+    basename="mis-pedidos",
 )
 
 urlpatterns = [
