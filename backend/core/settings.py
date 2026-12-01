@@ -56,6 +56,7 @@ INSTALLED_APPS = [
     'corsheaders',
     'rest_framework_simplejwt',
     'django_filters',
+    'drf_spectacular',
     # Custom Apps for the project
     'apps.usuarios',
     'apps.compras',
@@ -184,17 +185,21 @@ REST_FRAMEWORK = {
 
     'EXCEPTION_HANDLER': 'core.exceptions.custom_exception_handler',
 
-    # Definicion del tipo de autentication requerido.
-    # Al aplicarlo en este archivo, se requiere autentication para toda la API
-    # Con el fin de proteger todos los endpoints, y seleccionar unicamente los que se quieren mostrar sin permisos
-    # 'DEFAULT_PERMISSION_CLASSES': [
-    #    'rest_framework.permissions.IsAuthenticated',
-    #],
+    # Configuracion de schemas con drf-spectacular
+    'DEFAULT_SCHEMA_CLASS': 'drf_spectacular.openapi.AutoSchema',
 }
 
 SIMPLE_JWT = {
     'ACCESS_TOKEN_LIFETIME': timedelta(minutes=30),
     'REFRESH_TOKEN_LIFETIME': timedelta(days=1),
+}
+
+# Configuracion iniciales de spectacular
+SPECTACULAR_SETTINGS = {
+    'TITLE': 'Overclock-hn API',
+    'DESCRIPCION': 'Si el ingeniero lee esto que nos preste la play para jugar GTA VI',
+    'VERSION': '1.0.0',
+    'SERVE_INCLUDE_SCHEMA': False,
 }
 
 # Configuracion para habilitar el usuario personalizado
