@@ -21,12 +21,14 @@ export interface InvoiceOption {
 	isv?: number | string;
 	monto_isv?: number | string;
 	total?: number | string;
+	estado?: string;
+	detalles_facturas?: InvoiceDetail[];
 }
 
 
 export interface InvoiceDetail {
-	id_detalle_factura: number;
-	id_factura: number;
+	id_detalle_factura?: number;
+	id_factura?: number;
 	id_producto: number;
 	id_promocion?: number | null;
 	precio_venta: number | string;
@@ -36,7 +38,6 @@ export interface InvoiceDetail {
 	monto_descuento?: number | string;
 	subtotal_descuento?: number | string;
 }
-
 
 export interface InvoiceItemDisplay {
 	id_detalle_factura?: number;
@@ -55,4 +56,17 @@ export interface ProductOptionRef {
 	modelo?: string;
 	precio_venta?: number | string;
 	precio?: number | string;
+}
+
+
+export interface OrderDetailItem {
+	id_detalles_pedido?: number;
+	id_pedido?: number;
+	id_producto: number;
+	producto_nombre?: string;
+	id_promocion?: number | null;
+	promocion_nombre?: string | null;
+	cantidad: number;
+	precio_unitario: number | string;
+	subtotal_linea: number | string;
 }

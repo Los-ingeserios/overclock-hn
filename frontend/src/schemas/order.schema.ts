@@ -1,6 +1,11 @@
 import { z } from "zod";
 
-export const ESTADOS_PEDIDO = ["Pendiente","Atrasado", "Completado","Cancelado",] as const;
+export const ESTADOS_PEDIDO = [
+	"Pendiente",
+	"Atrasado",
+	"Completado",
+	"Cancelado",
+] as const;
 
 export type EstadoPedido = (typeof ESTADOS_PEDIDO)[number];
 
@@ -16,6 +21,18 @@ const decimalField = (label: string, minVal = 0) =>
 			`${label} debe ser un número válido mayor o igual a ${minVal}`,
 		)
 		.transform((val) => Number(Number(val).toFixed(4)));
+
+
+export const detallePedidoSchema = z.object({
+	id_producto: z.number().int().positive("El producto es obligatorio"),
+	id_promocion: z.number().int().nullable().optional(),
+	precio_venta: z.union([z.number(), z.string()]),
+	cantidad: z.number().int().positive("La cantidad debe ser mayor a 0"),
+	subtotal: z.union([z.number(), z.string()]),
+	descuento: z.union([z.number(), z.string()]).default(0),
+	monto_descuento: z.union([z.number(), z.string()]).default(0),
+	subtotal_descuento: z.union([z.number(), z.string()]),
+});
 
 
 export const orderSchema = z
@@ -41,7 +58,7 @@ export const orderSchema = z
 			.trim()
 			.nullable()
 			.optional()
-			.transform((val) => (val && val.length > 0 ? val : null)),
+			.transform((val) => (val && val.trim().length > 0 ? val.trim() : null)),
 
 		importe_exonerado: decimalField("El importe exonerado", 0),
 		importe_exento: decimalField("El importe exento", 0),
@@ -55,7 +72,31 @@ export const orderSchema = z
 		entrega_domicilio: z.boolean().default(false),
 
 		estado: z.enum(ESTADOS_PEDIDO).default("Pendiente"),
+
+		detalles_pedidos: z.array(detallePedidoSchema).optional().default([]),
 	})
+	.transform((data) => {
+
+		if (data.estado !== "Completado") {
+			return {
+				...data,
+				fecha_completacion: null,
+			};
+		}
+		return data;
+	})
+	.refine(
+		(data) => {
+			if (data.estado === "Completado" && !data.fecha_completacion) {
+				return false;
+			}
+			return true;
+		},
+		{
+			message: "Debe indicar la fecha de completación cuando el pedido está completado",
+			path: ["fecha_completacion"],
+		},
+	)
 	.refine(
 		(data) => {
 			if (!data.fecha_completacion || !data.fecha_emision) return true;
@@ -71,18 +112,6 @@ export const orderSchema = z
 		{
 			message: "El monto de descuentos no puede superar el subtotal",
 			path: ["descuentos"],
-		},
-	)
-	.refine(
-		(data) => {
-			if (data.estado === "Completado" && !data.fecha_completacion) {
-				return false;
-			}
-			return true;
-		},
-		{
-			message: "Debe indicar la fecha de completación cuando el pedido está completado",
-			path: ["fecha_completacion"],
 		},
 	);
 

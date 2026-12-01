@@ -47,12 +47,12 @@ const DEFAULT_VALUES: OrderFormInput = {
 	total: "0.0000",
 	entrega_domicilio: false,
 	estado: "Pendiente",
+	detalles_pedidos: [],
 };
 
 export function useAdminOrders() {
 	// Opciones auxiliares
 	const [invoices, setInvoices] = useState<InvoiceOption[]>([]);
-	const [invoiceDetails, setInvoiceDetails] = useState<InvoiceDetail[]>([]);
 	const [products, setProducts] = useState<ProductOptionRef[]>([]);
 	const [loadingOptions, setLoadingOptions] = useState(true);
 
@@ -138,26 +138,24 @@ export function useAdminOrders() {
 		messages: ORDER_MESSAGES,
 	});
 
-	const { setError } = crud;
+	const { setError: setCrudError } = crud;
 
-	// Carga de opciones auxiliares (facturas, detalles y catálogo)
+	// Carga de opciones auxiliares (facturas y catálogo de productos)
 	useEffect(() => {
 		let active = true;
 
 		Promise.all([
 			orderService.getInvoicesOptions().catch(() => []),
-			orderService.getInvoiceDetailsOptions().catch(() => []),
 			orderService.getProductsOptions().catch(() => []),
 		])
-			.then(([invList, detList, prodList]) => {
+			.then(([invList, prodList]) => {
 				if (!active) return;
 				if (invList) setInvoices(invList);
-				if (detList) setInvoiceDetails(detList);
 				if (prodList) setProducts(prodList);
 			})
 			.catch((err) => {
 				if (active) {
-					setError(
+					setCrudError(
 						parseApiError(
 							err,
 							"No se pudieron cargar los datos auxiliares de facturas.",
@@ -172,7 +170,7 @@ export function useAdminOrders() {
 		return () => {
 			active = false;
 		};
-	}, [setError]);
+	}, [setCrudError]);
 
 	// Configuración de React Hook Form
 	const {
@@ -181,6 +179,7 @@ export function useAdminOrders() {
 		handleSubmit,
 		reset,
 		setValue,
+		setError: setFieldError,
 		formState: { errors: fieldErrors, isSubmitting },
 	} = useForm<OrderFormInput, unknown, OrderPayload>({
 		resolver: zodResolver(orderSchema),
@@ -190,17 +189,44 @@ export function useAdminOrders() {
 	const estadoForm = useWatch({ control, name: "estado" });
 	const entregaForm = useWatch({ control, name: "entrega_domicilio" });
 	const selectedInvoiceId = useWatch({ control, name: "id_factura" });
+	const fechaCompletacionForm = useWatch({ control, name: "fecha_completacion" });
 
-	// Función para cargar los ítems de detalle de una factura específica
+	// Filtrado de Facturas Disponibles:
+	// Un pedido representa la orden única amparada por 1 Factura (Relación 1:1 comercial).
+	// Por ello, en el selector sólo se muestran facturas que NO tengan ya un pedido asignado.
+	const availableInvoices = useMemo(() => {
+		const usedInvoiceIds = new Set(
+			crud.filtered
+				.filter((order) => order.id_pedido !== crud.editingId)
+				.map((order) => Number(order.id_factura)),
+		);
+
+		return invoices.filter((inv) => !usedInvoiceIds.has(inv.id_factura));
+	}, [invoices, crud.filtered, crud.editingId]);
+
+	// Efecto para gestionar de forma estricta la fecha de completación según el estado seleccionado
+	useEffect(() => {
+		if (estadoForm === "Completado") {
+			if (!fechaCompletacionForm || fechaCompletacionForm.trim() === "") {
+				setValue("fecha_completacion", TODAY_DATE, { shouldValidate: true });
+			}
+		} else {
+			if (fechaCompletacionForm !== "") {
+				setValue("fecha_completacion", "", { shouldValidate: true });
+			}
+		}
+	}, [estadoForm, fechaCompletacionForm, setValue]);
+
+	// Función para cargar los ítems de detalle de la factura seleccionada
 	const loadInvoiceItems = useCallback(
 		(facturaId: number) => {
 			if (!facturaId) {
 				setInvoiceItems([]);
 				return;
 			}
-			const matchedDetails = invoiceDetails.filter(
-				(d) => Number(d.id_factura) === facturaId,
-			);
+
+			const inv = invoiceObjectMap.get(facturaId);
+			const matchedDetails: InvoiceDetail[] = inv?.detalles_facturas || [];
 
 			const displayList: InvoiceItemDisplay[] = matchedDetails.map((d) => {
 				const prodName = productMap.get(Number(d.id_producto)) || `Producto #${d.id_producto}`;
@@ -222,7 +248,7 @@ export function useAdminOrders() {
 
 			setInvoiceItems(displayList);
 		},
-		[invoiceDetails, productMap],
+		[invoiceObjectMap, productMap],
 	);
 
 	// Evento al seleccionar una Factura en el desplegable
@@ -235,6 +261,31 @@ export function useAdminOrders() {
 			}
 
 			const inv = invoiceObjectMap.get(fId);
+
+			// 1. Validar si la factura ya tiene un pedido asociado
+			const isAlreadyAssigned = crud.filtered.some(
+				(o) => Number(o.id_factura) === fId && o.id_pedido !== crud.editingId,
+			);
+
+			if (isAlreadyAssigned) {
+				setFieldError("id_factura", {
+					type: "manual",
+					message: "Esta factura ya tiene un pedido asignado. Selecciona una factura disponible.",
+				});
+				setInvoiceItems([]);
+				return;
+			}
+
+			// 2. Validación por si la factura está cancelada o anulada
+			if (inv?.estado === "Cancelada" || inv?.estado === "Anulada") {
+				setFieldError("id_factura", {
+					type: "manual",
+					message: "No se puede seleccionar una factura que está cancelada o anulada.",
+				});
+				setInvoiceItems([]);
+				return;
+			}
+
 			if (inv) {
 				setValue("subtotal", String(inv.subtotal ?? "0.0000"));
 				setValue("descuentos", String(inv.descuentos ?? "0.0000"));
@@ -250,10 +301,10 @@ export function useAdminOrders() {
 
 			loadInvoiceItems(fId);
 		},
-		[invoiceObjectMap, setValue, loadInvoiceItems],
+		[invoiceObjectMap, setValue, loadInvoiceItems, setFieldError, crud.filtered, crud.editingId],
 	);
 
-	// Actualizar ítems si cambia la factura seleccionada o terminan de cargar los detalles
+	// Actualizar ítems si cambia la factura seleccionada
 	useEffect(() => {
 		if (selectedInvoiceId) {
 			loadInvoiceItems(Number(selectedInvoiceId));
@@ -283,12 +334,54 @@ export function useAdminOrders() {
 			total: String(item.total),
 			entrega_domicilio: item.entrega_domicilio,
 			estado: item.estado as EstadoPedido,
+			detalles_pedidos: [],
 		});
 		loadInvoiceItems(item.id_factura);
 	};
 
 	const onSubmit = handleSubmit(async (payload) => {
-		const saved = await crud.saveItem(payload);
+		// Validación previa de fecha_completacion
+		if (payload.estado === "Completado" && !payload.fecha_completacion) {
+			setFieldError("fecha_completacion", {
+				type: "manual",
+				message: "Debe indicar la fecha de completación cuando el pedido está completado.",
+			});
+			return;
+		}
+
+		// Extraer los detalles de la factura seleccionada
+		const inv = invoiceObjectMap.get(payload.id_factura);
+		const rawDetails = inv?.detalles_facturas || [];
+
+		// Mapear los detalles de la factura al formato que exige Django en detalles_pedidos
+		const detalles_pedidos = rawDetails.map((d) => ({
+			id_producto: Number(d.id_producto),
+			id_promocion: d.id_promocion ? Number(d.id_promocion) : null,
+			precio_venta: Number(d.precio_venta),
+			cantidad: Number(d.cantidad),
+			subtotal: Number(d.subtotal),
+			descuento: Number(d.descuento ?? 0),
+			monto_descuento: Number(d.monto_descuento ?? 0),
+			subtotal_descuento: Number(d.subtotal_descuento ?? d.subtotal),
+		}));
+
+		if (detalles_pedidos.length === 0) {
+			setFieldError("id_factura", {
+				type: "manual",
+				message: "La factura seleccionada no contiene productos para asociar al pedido.",
+			});
+			return;
+		}
+
+		const payloadToSend =
+			crud.editingId !== null
+				? payload
+				: {
+						...payload,
+						detalles_pedidos,
+				  };
+
+		const saved = await crud.saveItem(payloadToSend as any);
 		if (saved) resetForm();
 	});
 
@@ -319,7 +412,8 @@ export function useAdminOrders() {
 		handleSelectInvoice,
 
 		// Opciones Auxiliares y Mapeos
-		invoices,
+		invoices: availableInvoices, // Se envían sólo las facturas disponibles (no asignadas a otros pedidos)
+		allInvoices: invoices,
 		loadingOptions,
 		getInvoiceLabel,
 
