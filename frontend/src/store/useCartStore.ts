@@ -1,6 +1,7 @@
 import { create } from "zustand";
-import type { CatalogProduct } from "../types/products";
 import { createJSONStorage, persist } from "zustand/middleware";
+import type { CatalogProduct } from "../types/products";
+import { toast } from "./useToastStore";
 
 export interface CartItem {
 	id_producto: number;
@@ -39,14 +40,23 @@ export const useCartStore = create<CartState>()(
 			items: [],
 
 			addItem: (product, quantity = 1) => {
-				if (product.stock <= 0 || quantity <= 0) return false;
+				if (product.stock <= 0 || quantity <= 0) {
+					toast.warning("Este producto no tiene existencias disponibles.");
+					return false;
+				}
 
 				const existing = get().items.find((i) => i.id_producto === product.id_producto);
 				const price = Number(product.precio_venta);
 
 				if (existing) {
 					const nextQty = Math.min(product.stock, existing.quantity + quantity);
-					if (nextQty === existing.quantity) return false;
+					if (nextQty === existing.quantity) {
+						toast.warning(
+							`Ya tienes el máximo disponible (${product.stock} uds.) de este producto.`,
+							"Límite de inventario",
+						);
+						return false;
+					}
 
 					set((state) => ({
 						items: state.items.map((item) =>
@@ -55,9 +65,11 @@ export const useCartStore = create<CartState>()(
 								: item,
 						),
 					}));
+					toast.success(`${product.modelo} (${nextQty} uds. en carrito)`, "Agregado al carrito");
 					return true;
 				}
 
+				const addedQty = Math.min(product.stock, quantity);
 				const newItem: CartItem = {
 					id_producto: product.id_producto,
 					codigo_sku: product.codigo_sku,
@@ -67,10 +79,16 @@ export const useCartStore = create<CartState>()(
 					precio_venta: price,
 					stock: product.stock,
 					url_img: product.url_img,
-					quantity: Math.min(product.stock, quantity),
+					quantity: addedQty,
 				};
 
 				set((state) => ({ items: [...state.items, newItem] }));
+				toast.success(
+					addedQty > 1
+						? `${addedQty}x ${product.modelo} agregados al carrito.`
+						: `${product.modelo} agregado al carrito.`,
+					"Agregado al carrito",
+				);
 				return true;
 			},
 

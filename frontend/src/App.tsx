@@ -32,10 +32,14 @@ import { AdminDeliveryCompaniesPage } from "./pages/admin/AdminDeliveryCompanies
 import { AdminDeliveryDriversPage } from "./pages/admin/AdminDeliveryDriversPage";
 import { AdminShipmentsPage } from "./pages/admin/AdminShipmentsPage";
 import { AdminOrdersPage } from "./pages/admin/AdminOrdersPage";
+import { ConfirmModal } from "./components/ui/ConfirmModal";
+import { ToastContainer } from "./components/ui/ToastContainer";
 
 function App() {
 	return (
 		<BrowserRouter>
+			<ConfirmModal />
+			<ToastContainer />
 			<Routes>
 				<Route element={<ClientLayout />}>
 					{/* Public routes */}

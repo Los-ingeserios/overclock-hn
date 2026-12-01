@@ -3,6 +3,8 @@ import { Link, useNavigate } from "react-router-dom";
 import { AlertCircle, ArrowLeft, ArrowRight, Minus, Plus, ShoppingBag, ShoppingCart, Trash2 } from "lucide-react";
 import { calculateCartTotals, useCartStore } from "../store/useCartStore";
 import { useAuthStore } from "../store/useAuthStore";
+import { confirmDialog } from "../store/useConfirmStore";
+import { toast } from "../store/useToastStore";
 import { formatLempira, getProductImage } from "../lib/format";
 
 export function CartPage() {
@@ -15,9 +17,17 @@ export function CartPage() {
 	const { isAuthenticated, user } = useAuthStore();
 	const { totalUnits, subtotal, isv, total } = useMemo(() => calculateCartTotals(items), [items]);
 
-	const handleClear = () => {
-		if (window.confirm("¿Seguro que deseas vaciar todos los productos del carrito?")) {
+	const handleClear = async () => {
+		const confirmed = await confirmDialog({
+			title: "Vaciar carrito",
+			message: "¿Seguro que deseas quitar todos los productos del carrito?",
+			confirmText: "Sí, vaciar",
+			cancelText: "Cancelar",
+			variant: "danger",
+		});
+		if (confirmed) {
 			clearCart();
+			toast.info("Tu carrito ha sido vaciado.");
 		}
 	};
 

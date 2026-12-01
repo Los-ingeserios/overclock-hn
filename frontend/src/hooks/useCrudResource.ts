@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { parseApiError } from "../lib/apiError";
 import type { CrudService } from "../services/createCrudService";
+import { confirmDialog } from "../store/useConfirmStore";
+import { toast } from "../store/useToastStore";
 
 export interface CrudMessages {
 	loadError: string;
@@ -54,11 +56,19 @@ export function useCrudResource<TItem, TPayload>({
 	const [hasNext, setHasNext] = useState(false);
 	const [hasPrevious, setHasPrevious] = useState(false);
 
-	// Estados de red y feedback
+	// Estados de red
 	const [loading, setLoading] = useState(true);
 	const [deletingId, setDeletingId] = useState<number | null>(null);
-	const [error, setError] = useState<string | null>(null);
-	const [successMsg, setSuccessMsg] = useState<string | null>(null);
+
+	const setError = useCallback((msg: string | null) => {
+		if (msg) toast.error(msg);
+	}, []);
+
+	const setSuccessMsg = useCallback((msg: string | null) => {
+		if (msg) toast.success(msg);
+	}, []);
+
+	const clearMessages = useCallback(() => {}, []);
 
 	const applyPageData = useCallback((data: PageData<TItem>) => {
 		setItems(data.items);
@@ -70,7 +80,6 @@ export function useCrudResource<TItem, TPayload>({
 	const fetchPage = useCallback(
 		async (targetPage: number) => {
 			setLoading(true);
-			setError(null);
 
 			try {
 				const data = await requestPage(service, targetPage);
@@ -81,7 +90,7 @@ export function useCrudResource<TItem, TPayload>({
 				setLoading(false);
 			}
 		},
-		[service, messages.loadError, applyPageData],
+		[service, messages.loadError, applyPageData, setError],
 	);
 
 	useEffect(() => {
@@ -91,7 +100,6 @@ export function useCrudResource<TItem, TPayload>({
 			.then(() => {
 				if (!active) return null;
 				setLoading(true);
-				setError(null);
 				return requestPage(service, page);
 			})
 			.then((data) => {
@@ -109,7 +117,7 @@ export function useCrudResource<TItem, TPayload>({
 		return () => {
 			active = false;
 		};
-	}, [page, service, messages.loadError, applyPageData]);
+	}, [page, service, messages.loadError, applyPageData, setError]);
 
 	const filtered = useMemo(() => {
 		const q = search.trim().toLowerCase();
@@ -117,15 +125,8 @@ export function useCrudResource<TItem, TPayload>({
 		return items.filter((item) => filterItem(item, q));
 	}, [items, search, filterItem]);
 
-	const clearMessages = useCallback(() => {
-		setError(null);
-		setSuccessMsg(null);
-	}, []);
-
 	const saveItem = useCallback(
 		async (payload: TPayload): Promise<boolean> => {
-			clearMessages();
-
 			try {
 				if (editingId !== null) {
 					await service.update(editingId, payload);
@@ -142,15 +143,21 @@ export function useCrudResource<TItem, TPayload>({
 				return false;
 			}
 		},
-		[clearMessages, editingId, service, messages, fetchPage, page],
+		[editingId, service, messages, fetchPage, page, setSuccessMsg, setError],
 	);
 
 	const deleteItem = useCallback(
 		async (id: number, onDeletedEditing?: () => void) => {
-			if (!window.confirm(messages.deleteConfirm(id))) return;
+			const confirmed = await confirmDialog({
+				title: "Confirmar eliminación",
+				message: messages.deleteConfirm(id),
+				confirmText: "Sí, eliminar",
+				cancelText: "Cancelar",
+				variant: "danger",
+			});
+			if (!confirmed) return;
 
 			setDeletingId(id);
-			clearMessages();
 
 			try {
 				await service.remove(id);
@@ -171,7 +178,7 @@ export function useCrudResource<TItem, TPayload>({
 				setDeletingId(null);
 			}
 		},
-		[messages, clearMessages, service, editingId, items.length, page, fetchPage],
+		[messages, service, editingId, items.length, page, fetchPage, setSuccessMsg, setError],
 	);
 
 	return {
@@ -188,9 +195,9 @@ export function useCrudResource<TItem, TPayload>({
 		hasPrevious,
 		loading,
 		deletingId,
-		error,
+		error: null as string | null,
 		setError,
-		successMsg,
+		successMsg: null as string | null,
 		clearMessages,
 		saveItem,
 		deleteItem,

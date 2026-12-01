@@ -5,8 +5,22 @@ from apps.inventario.models import Producto
 
 class Garantia(models.Model): 
     id_garantia = models.AutoField(primary_key= True)
-    id_cliente = models.ForeignKey(Cliente,db_column='id_cliente', blank=True, null=True, on_delete= models.RESTRICT)
-    id_producto = models.ForeignKey(Producto,db_column='id_producto', blank= True, null=True, on_delete= models.RESTRICT)
+    id_cliente = models.ForeignKey(
+        Cliente,
+        related_name='garantias',
+        db_column='id_cliente', 
+        blank=True, 
+        null=True, 
+        on_delete=models.RESTRICT
+    )
+    id_producto = models.ForeignKey(
+        Producto,
+        related_name='garantias',
+        db_column='id_producto', 
+        blank= True, 
+        null=True, 
+        on_delete= models.RESTRICT
+    )
     fecha_inicio = models.DateField(db_default=True)
     fecha_vencimiento = models.DateField()
     estado = models.BooleanField()

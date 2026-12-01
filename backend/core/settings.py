@@ -64,7 +64,7 @@ INSTALLED_APPS = [
     'apps.inventario',
     'apps.pagos',
     'apps.pedidos',
-    'apps.proveedores', 
+    'apps.proveedores',
     'apps.garantias',
 ]
 
@@ -180,6 +180,8 @@ REST_FRAMEWORK = {
     'DEFAULT_AUTHENTICATION_CLASSES': [
         'rest_framework_simplejwt.authentication.JWTAuthentication',
     ],
+
+    'EXCEPTION_HANDLER': 'core.exceptions.custom_exception_handler',
 
     # Definicion del tipo de autentication requerido.
     # Al aplicarlo en este archivo, se requiere autentication para toda la API

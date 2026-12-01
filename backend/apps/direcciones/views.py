@@ -1,29 +1,65 @@
-from django.shortcuts import render
-from rest_framework import viewsets, mixins
-from apps.direcciones.models import Pais, Departamento, Ciudad, Direccion
-from apps.direcciones.serializers import PaisSerializer, DepartamentoSerializer, CiudadSerializer, DireccionSerializer
+from rest_framework import viewsets, permissions
+from core.permissions import IsAdminAndHasARole, IsManagerOrSupervisor, IsManagerOrSupervisorOrReadOnly
+from apps.direcciones.models import (
+    Pais,
+    Departamento,
+    Ciudad,
+    Direccion
+)
 
-# Se definen unicamente los metodos list (GET), retrieve (GET por id), create (POST) y update (PUT)
-class ListRetrieveCreateUpdateViewSet(mixins.ListModelMixin,
-                                      mixins.RetrieveModelMixin,
-                                      mixins.CreateModelMixin,
-                                      mixins.UpdateModelMixin,
-                                      viewsets.GenericViewSet):
-    pass
+from apps.direcciones.serializers import (
+    PaisSerializer,
+    DepartamentoSerializer,
+    CiudadSerializer,
+    DireccionSerializer
+)
 
-class PaisViewSet(ListRetrieveCreateUpdateViewSet):
-    queryset = Pais.objects.all()
+# -- ADMINISTRADOR --
+# Para las direcciones, paises, departamentos y ciudades se usan todos los metodos del CRUD
+class PaisViewSet(viewsets.ModelViewSet):
+    queryset = (
+        Pais.objects
+        .all()
+        .order_by("nombre", "id_pais")
+    )
+
     serializer_class = PaisSerializer
+    permission_classes = [IsManagerOrSupervisorOrReadOnly]
 
-class DepartamentoViewSet(ListRetrieveCreateUpdateViewSet):
-    queryset = Departamento.objects.all()
+class DepartamentoViewSet(viewsets.ModelViewSet):
+    queryset = (
+        Departamento.objects
+        .select_related("id_pais")
+        .order_by("nombre", "id_departamento")
+    )
     serializer_class = DepartamentoSerializer
+    permission_classes = [IsManagerOrSupervisorOrReadOnly]
 
-class CiudadViewSet(ListRetrieveCreateUpdateViewSet):
-    queryset = Ciudad.objects.all()
+class CiudadViewSet(viewsets.ModelViewSet):
+    queryset = (
+        Ciudad.objects
+        .select_related("id_departamento")
+        .order_by("nombre", "id_ciudad")
+    )
+
     serializer_class = CiudadSerializer
+    permission_classes = [IsManagerOrSupervisorOrReadOnly]
 
-# Para las direcciones se usan todos los metodos del CRUD
 class DireccionViewSet(viewsets.ModelViewSet):
-    queryset = Direccion.objects.all()
+    queryset = (
+        Direccion.objects
+        .select_related("id_ciudad")
+        .order_by("calle", "id_direccion")
+    )
+
     serializer_class = DireccionSerializer
+    permission_classes = [permissions.IsAdminUser]
+
+    def get_permissions(self):
+        if self.request.method not in permissions.SAFE_METHODS:
+            return [
+                permissions.IsAuthenticated(),
+                IsAdminAndHasARole(),
+                IsManagerOrSupervisor(),
+            ]
+        return super().get_permissions()

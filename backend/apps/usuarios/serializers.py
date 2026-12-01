@@ -14,10 +14,12 @@ CustomUsuario = get_user_model()
 
 class UsuarioPerfilSerializer(serializers.ModelSerializer):
     id_cliente = serializers.IntegerField(source="cliente_id", read_only=True)
+    id_vendedor = serializers.IntegerField(source="vendedor_id", read_only=True)
+    id_sucursal = serializers.IntegerField(source="sucursal_id", read_only=True)
 
     class Meta:
         model = CustomUsuario
-        fields = ["id", "username", "email", "date_joined", "url_img", "is_admin", "rol_admin", "is_active", "id_cliente"]
+        fields = ["id", "username", "email", "date_joined", "url_img", "is_admin", "rol_admin", "is_active", "id_cliente", "id_vendedor", "id_sucursal"]
         read_only_fields = fields
 
 class CustomTokenObtainPairSerializer(TokenObtainPairSerializer):
@@ -75,6 +77,20 @@ class RegistroSerializer(serializers.ModelSerializer):
 class UsuarioAllSerializer(serializers.ModelSerializer):
     password = serializers.CharField(write_only=True, required=False, min_length=8)
 
+    def validate(self, attrs):
+        is_admin = attrs.get("is_admin", getattr(self.instance, "is_admin", False))
+        rol_admin = attrs.get("rol_admin", getattr(self.instance, "rol_admin", None))
+
+        if not is_admin:
+            attrs["rol_admin"] = None
+            attrs["vendedor"] = None
+            attrs["sucursal"] = None
+        elif not rol_admin:
+            raise serializers.ValidationError(
+                {"rol_admin": "Todo usuario administrativo debe tener un rol asignado (EMPL, SUP o GEN)."}
+            )
+        return attrs
+
     def create(self, validated_data):
         password = validated_data.pop("password", None)
         if not password:
@@ -91,6 +107,8 @@ class UsuarioAllSerializer(serializers.ModelSerializer):
         instance.url_img = validated_data.get("url_img", instance.url_img)
         instance.is_admin = validated_data.get("is_admin", instance.is_admin)
         instance.rol_admin = validated_data.get("rol_admin", instance.rol_admin)
+        instance.vendedor = validated_data.get("vendedor", instance.vendedor)
+        instance.sucursal = validated_data.get("sucursal", instance.sucursal)
         instance.is_active = validated_data.get("is_active", instance.is_active)
 
         if validated_data.get("password"):
@@ -112,10 +130,13 @@ class UsuarioAllSerializer(serializers.ModelSerializer):
             "is_admin",
             "rol_admin",
             "is_active",
+            "vendedor",
+            "sucursal"
         ]
         extra_kwargs = {
             "password": {"write_only": True},
             "date_joined": {"read_only": True},
+            "cliente": {"read_only": True},
         }
 
 class MiPerfilClienteSerializer(serializers.ModelSerializer):
