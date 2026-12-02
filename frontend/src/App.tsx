@@ -31,7 +31,7 @@ import { CartPage } from "./pages/CartPage";
 import { AdminSellersPage } from "./pages/admin/AdminSellersPage";
 import { AdminBranchesPage } from "./pages/admin/AdminBranchesPage";
 import { AdminTaxReceiptsPage } from "./pages/admin/AdminTaxReceiptsPage";
-import { AdminInvoicesPage } from "./pages/admin/AdminInvoicesPage";
+import { AdminSuppliersPage } from "./pages/admin/AdminSuppliersPage";
 import { ConfirmModal } from "./components/ui/ConfirmModal";
 import { ToastContainer } from "./components/ui/ToastContainer";
 
@@ -77,8 +77,8 @@ function App() {
 							<Route path="promociones-productos" element={<AdminPromotionProductsPage />} />
 							{/* Ventas */}
 							<Route path="comprobantes-fiscales" element={<AdminTaxReceiptsPage />} />
-							<Route path="facturas" element={<AdminInvoicesPage />} />
 							{/* Operaciones */}
+							<Route path="proveedores" element={<AdminSuppliersPage />} />
 							{/* Personas */}
 							<Route path="clientes" element={<AdminClientsPage />} />
 							<Route path="direcciones-clientes" element={<AdminClientAddressesPage />} />

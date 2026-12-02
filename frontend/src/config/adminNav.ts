@@ -170,7 +170,7 @@ export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
 				icon: FileText,
 				table: "facturas + detalles_factura",
 				endpoint: "/api/v1/facturas/",
-				status: "ready",
+				status: "pending",
 				description: "Emisión legal SAR, CAI, ISV 15% y desglose de factura.",
 				allowedRoles: ["GEN", "SUP", "EMPL"],
 			},
@@ -222,7 +222,7 @@ export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
 				icon: Building,
 				table: "proveedores",
 				endpoint: "/api/v1/proveedores/",
-				status: "pending",
+				status: "ready",
 				description: "Directorio de proveedores de hardware con RTN y dirección.",
 			},
 			{
