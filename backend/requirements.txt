@@ -24,6 +24,7 @@ oauthlib==4.0.1
 psycopg2-binary==2.9.13
 pycparser==3.12
 PyJWT==2.15.1
+pytz==2026.6
 PyYAML==6.0.4
 referencing==0.37.0
 requests==2.34.2
