@@ -231,7 +231,7 @@ export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
 				icon: ShoppingCart,
 				table: "compras + detalles_compras",
 				endpoint: "/api/v1/compras/",
-				status: "pending",
+				status: "ready",
 				description: "Órdenes de abastecimiento a proveedores e ingreso de inventario.",
 			},
 			{

@@ -5,9 +5,9 @@ import {
 	ChevronLeft,
 	ChevronRight,
 	Edit2,
-	Info,
 	Loader2,
 	Package,
+	Plus,
 	Printer,
 	RefreshCw,
 	Save,
@@ -36,19 +36,21 @@ export function AdminWarrantiesPage() {
 		hasPrevious,
 		loading,
 		editingId,
-		selectedWarranty,
 		error,
 		successMsg,
 		clearMessages,
 		resetForm,
 		handleEdit,
 		recargar,
+		clients,
+		products,
+		loadingLookups,
 		getClientLabel,
 		getProductLabel,
 	} = useAdminWarranties();
 
 	const [printingWarranty, setPrintingWarranty] = useState<Warranty | null>(null);
-	const isEditing = editingId !== null && selectedWarranty !== null;
+	const isEditing = editingId !== null;
 
 	const handlePrint = (item: Warranty) => {
 		setPrintingWarranty(item);
@@ -58,7 +60,7 @@ export function AdminWarrantiesPage() {
 	};
 
 	return (
-		<section className="max-w-300 mx-auto px-5 py-8">
+		<section className="max-w-full mx-auto px-5 py-8">
 			{/* Encabezado */}
 			<div className="mb-8 flex flex-col sm:flex-row sm:items-end justify-between gap-4 print:hidden">
 				<div>
@@ -68,7 +70,7 @@ export function AdminWarrantiesPage() {
 					</div>
 					<h1 className="text-3xl font-bold text-brand-white">Garantías de Productos</h1>
 					<p className="text-brand-muted text-sm mt-1">
-						Auditoría de pólizas emitidas, extensión de fechas de vencimiento e impresión de certificados.
+						Registro y administración de pólizas de cobertura técnica, fechas de vencimiento e impresión de certificados.
 					</p>
 				</div>
 
@@ -117,120 +119,124 @@ export function AdminWarrantiesPage() {
 			)}
 
 			<div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start print:hidden">
-				{/* Panel de Edición / Estado */}
+				{/* Formulario de Creación / Edición */}
 				<div className="lg:col-span-5 bg-brand-surface/40 border border-brand-divider rounded-2xl p-6 shadow-xl space-y-4">
-					{isEditing && selectedWarranty ? (
-						<>
-							<div className="flex items-center justify-between mb-2 pb-3 border-b border-brand-divider">
-								<div>
-									<h2 className="text-lg font-semibold text-brand-white">
-										Editar Garantía #{selectedWarranty.id_garantia}
-									</h2>
-									<p className="text-xs text-brand-muted mt-0.5">
-										Modifica la fecha límite o ajusta la vigencia de la póliza.
-									</p>
-								</div>
-								<button
-									type="button"
-									onClick={resetForm}
-									className="text-xs text-brand-muted hover:text-brand-white flex items-center gap-1 transition-colors cursor-pointer"
-								>
-									<X size={14} /> Cancelar
-								</button>
-							</div>
+					<div className="flex items-center justify-between mb-2">
+						<h2 className="text-lg font-semibold text-brand-white">
+							{isEditing ? `Editar Garantía #${editingId}` : "Registrar Nueva Garantía"}
+						</h2>
+						{isEditing && (
+							<button
+								type="button"
+								onClick={resetForm}
+								className="text-xs text-brand-muted hover:text-brand-white flex items-center gap-1 transition-colors cursor-pointer"
+							>
+								<X size={14} /> Cancelar
+							</button>
+						)}
+					</div>
 
-							{/* Información del Cliente y Producto (Solo Lectura) */}
-							<div className="bg-brand-bg/60 border border-brand-glass rounded-xl p-3.5 space-y-2 text-xs">
-								<div>
-									<span className="text-brand-muted block font-medium">Cliente Asignado:</span>
-									<span className="text-brand-white font-semibold flex items-center gap-1 mt-0.5">
-										<User size={13} className="text-brand-primary shrink-0" />
-										{getClientLabel(selectedWarranty.id_cliente)}
-									</span>
-								</div>
-								<div className="pt-1.5 border-t border-brand-divider/40">
-									<span className="text-brand-muted block font-medium">Producto Amparado:</span>
-									<span className="text-brand-white font-semibold flex items-center gap-1 mt-0.5">
-										<Package size={13} className="text-brand-primary shrink-0" />
-										{getProductLabel(selectedWarranty.id_producto)}
-									</span>
-								</div>
-								<div className="pt-1.5 border-t border-brand-divider/40 flex justify-between text-[11px]">
-									<span className="text-brand-muted">Fecha de Inicio:</span>
-									<span className="text-brand-white font-mono">{selectedWarranty.fecha_inicio}</span>
-								</div>
-							</div>
-
-							<form onSubmit={onSubmit} className="space-y-4 pt-1" noValidate>
-								{/* Fecha de Vencimiento */}
-								<div>
-									<label htmlFor="fecha-vencimiento" className="block text-sm font-medium text-brand-white mb-1.5">
-										Nueva Fecha de Vencimiento *
-									</label>
-									<input
-										id="fecha-vencimiento"
-										type="date"
-										disabled={isSubmitting}
-										{...register("fecha_vencimiento")}
-										className="w-full bg-brand-bg border border-brand-glass rounded-xl px-4 py-2.5 text-xs text-brand-white focus:outline-none focus:border-brand-primary transition-colors disabled:opacity-60"
-									/>
-									{fieldErrors.fecha_vencimiento && (
-										<p className="text-xs text-red-400 mt-1.5">{fieldErrors.fecha_vencimiento.message}</p>
-									)}
-								</div>
-
-								{/* Estado Toggle */}
-								<div className="flex items-center justify-between bg-brand-bg/60 border border-brand-divider rounded-xl px-4 py-3">
-									<div>
-										<span className="block text-sm font-medium text-brand-white">Estado de la Póliza</span>
-										<span className="text-xs text-brand-muted">
-											Vigente / Activa para reclamación
-										</span>
-									</div>
-									<label className="relative inline-flex items-center cursor-pointer">
-										<input
-											type="checkbox"
-											disabled={isSubmitting}
-											{...register("estado")}
-											className="sr-only peer"
-										/>
-										<div className="w-11 h-6 bg-brand-divider peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-brand-primary"></div>
-									</label>
-								</div>
-
-								{/* Botón enviar */}
-								<div className="pt-2">
-									<button
-										type="submit"
-										disabled={isSubmitting}
-										className="w-full inline-flex items-center justify-center gap-2 bg-brand-primary hover:bg-brand-primary-hover text-brand-white text-sm font-semibold py-2.5 px-5 rounded-full transition-colors disabled:opacity-60 cursor-pointer"
-									>
-										{isSubmitting ? (
-											<Loader2 size={16} className="animate-spin" />
-										) : (
-											<Save size={16} />
-										)}
-										<span>{isSubmitting ? "Guardando..." : "Guardar Cambios"}</span>
-									</button>
-								</div>
-							</form>
-						</>
-					) : (
-						<div className="py-8 px-4 text-center space-y-3">
-							<div className="w-12 h-12 rounded-2xl bg-brand-primary/10 border border-brand-primary/20 flex items-center justify-center mx-auto text-brand-primary">
-								<Info size={24} />
-							</div>
-							<h3 className="text-base font-semibold text-brand-white">Auditoría de Garantías</h3>
-							<p className="text-xs text-brand-muted leading-relaxed max-w-xs mx-auto">
-								Las garantías son generadas automáticamente por el sistema con cada compra realizada.
-							</p>
-							<div className="p-3 bg-brand-bg/60 border border-brand-divider rounded-xl text-left text-[11px] text-brand-muted space-y-1.5 mt-2">
-								<p className="font-semibold text-brand-white">¿Qué puedes hacer desde esta pantalla?</p>
-								<p>• ✏️ Presiona el icono de lápiz en la tabla para actualizar la fecha límite o vigencia.</p>
-								<p>• 🖨️ Presiona el icono de impresora para emitir el certificado oficial de garantía.</p>
-							</div>
+					<form onSubmit={onSubmit} className="space-y-4" noValidate>
+						{/* Cliente */}
+						<div>
+							<label htmlFor="garantia-cliente" className="block text-sm font-medium text-brand-white mb-1.5">
+								Cliente Titular *
+							</label>
+							<select
+								id="garantia-cliente"
+								disabled={isSubmitting || loadingLookups || isEditing}
+								{...register("id_cliente")}
+								className="w-full bg-brand-bg border border-brand-glass rounded-xl px-4 py-2.5 text-xs text-brand-white focus:outline-none focus:border-brand-primary transition-colors disabled:opacity-60"
+							>
+								<option value="">-- Selecciona un cliente --</option>
+								{clients.map((c) => (
+									<option key={c.id_cliente} value={c.id_cliente}>
+										{c.primer_nombre} {c.primer_apellido} — DNI: {c.dni}
+									</option>
+								))}
+							</select>
+							{fieldErrors.id_cliente && (
+								<p className="text-xs text-red-400 mt-1.5">{fieldErrors.id_cliente.message}</p>
+							)}
 						</div>
-					)}
+
+						{/* Producto */}
+						<div>
+							<label htmlFor="garantia-producto" className="block text-sm font-medium text-brand-white mb-1.5">
+								Producto Amparado *
+							</label>
+							<select
+								id="garantia-producto"
+								disabled={isSubmitting || loadingLookups || isEditing}
+								{...register("id_producto")}
+								className="w-full bg-brand-bg border border-brand-glass rounded-xl px-4 py-2.5 text-xs text-brand-white focus:outline-none focus:border-brand-primary transition-colors disabled:opacity-60"
+							>
+								<option value="">-- Selecciona un producto --</option>
+								{products.map((p) => (
+									<option key={p.id_producto} value={p.id_producto}>
+										{p.modelo} (SKU: {p.codigo_sku})
+									</option>
+								))}
+							</select>
+							{fieldErrors.id_producto && (
+								<p className="text-xs text-red-400 mt-1.5">{fieldErrors.id_producto.message}</p>
+							)}
+						</div>
+
+						{/* Fecha de Vencimiento */}
+						<div>
+							<label htmlFor="fecha-vencimiento" className="block text-sm font-medium text-brand-white mb-1.5">
+								Fecha de Vencimiento de Cobertura *
+							</label>
+							<input
+								id="fecha-vencimiento"
+								type="date"
+								disabled={isSubmitting}
+								{...register("fecha_vencimiento")}
+								className="w-full bg-brand-bg border border-brand-glass rounded-xl px-4 py-2.5 text-xs text-brand-white focus:outline-none focus:border-brand-primary transition-colors disabled:opacity-60"
+							/>
+							{fieldErrors.fecha_vencimiento && (
+								<p className="text-xs text-red-400 mt-1.5">{fieldErrors.fecha_vencimiento.message}</p>
+							)}
+						</div>
+
+						{/* Estado Toggle */}
+						<div className="flex items-center justify-between bg-brand-bg/60 border border-brand-divider rounded-xl px-4 py-3">
+							<div>
+								<span className="block text-sm font-medium text-brand-white">Estado de la Póliza</span>
+								<span className="text-xs text-brand-muted">
+									Vigente / Activa para reclamación
+								</span>
+							</div>
+							<label className="relative inline-flex items-center cursor-pointer">
+								<input
+									type="checkbox"
+									disabled={isSubmitting}
+									{...register("estado")}
+									className="sr-only peer"
+								/>
+								<div className="w-11 h-6 bg-brand-divider peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-brand-primary"></div>
+							</label>
+						</div>
+
+						{/* Botón enviar */}
+						<div className="pt-3">
+							<button
+								type="submit"
+								disabled={isSubmitting}
+								className="w-full inline-flex items-center justify-center gap-2 bg-brand-primary hover:bg-brand-primary-hover text-brand-white text-sm font-semibold py-2.5 px-5 rounded-full transition-colors disabled:opacity-60 cursor-pointer"
+							>
+								{isSubmitting ? (
+									<Loader2 size={16} className="animate-spin" />
+								) : isEditing ? (
+									<Save size={16} />
+								) : (
+									<Plus size={16} />
+								)}
+								<span>{isSubmitting ? "Guardando..." : isEditing ? "Guardar Cambios" : "Crear Garantía"}</span>
+							</button>
+						</div>
+					</form>
 				</div>
 
 				{/* Tabla de Registros */}
@@ -353,7 +359,7 @@ export function AdminWarrantiesPage() {
 				</div>
 			</div>
 
-			{/* CERTIFICADO IMPRIMIBLE (Solución 100% Tailwind CSS nativa) */}
+			{/* Certificado imprimir */}
 			{printingWarranty && (
 				<div className="hidden print:block print:fixed print:inset-0 print:z-[9999] print:bg-white print:text-black print:p-8 font-sans">
 					<div className="border-2 border-black p-6 rounded-lg max-w-2xl mx-auto space-y-6 bg-white text-black">

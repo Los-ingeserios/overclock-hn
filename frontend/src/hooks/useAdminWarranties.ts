@@ -11,8 +11,8 @@ import { parseApiError } from "../lib/apiError";
 
 const WARRANTY_MESSAGES: CrudMessages = {
 	loadError: "No se pudieron cargar las garantías.",
-	createSuccess: "",
-	createError: "",
+	createSuccess: "Póliza de garantía registrada correctamente.",
+	createError: "No se pudo crear la garantía.",
 	updateSuccess: (id) => `Garantía #${id} actualizada correctamente.`,
 	updateError: "No se pudo actualizar la garantía.",
 	deleteConfirm: () => "",
@@ -24,7 +24,6 @@ export function useAdminWarranties() {
 	const [clients, setClients] = useState<Client[]>([]);
 	const [products, setProducts] = useState<AdminProduct[]>([]);
 	const [loadingLookups, setLoadingLookups] = useState(false);
-	const [selectedWarranty, setSelectedWarranty] = useState<Warranty | null>(null);
 
 	const clientMap = useMemo(() => {
 		const map = new Map<number, Client>();
@@ -102,6 +101,8 @@ export function useAdminWarranties() {
 	} = useForm<WarrantyFormInput, unknown, WarrantyPayload>({
 		resolver: zodResolver(warrantySchema),
 		defaultValues: {
+			id_cliente: "",
+			id_producto: "",
 			fecha_vencimiento: "",
 			estado: true,
 		},
@@ -111,8 +112,9 @@ export function useAdminWarranties() {
 
 	const resetForm = useCallback(() => {
 		crud.setEditingId(null);
-		setSelectedWarranty(null);
 		reset({
+			id_cliente: "",
+			id_producto: "",
 			fecha_vencimiento: "",
 			estado: true,
 		});
@@ -121,15 +123,15 @@ export function useAdminWarranties() {
 	const handleEdit = (item: Warranty) => {
 		crud.clearMessages();
 		crud.setEditingId(item.id_garantia);
-		setSelectedWarranty(item);
 		reset({
+			id_cliente: String(item.id_cliente),
+			id_producto: String(item.id_producto),
 			fecha_vencimiento: item.fecha_vencimiento,
 			estado: item.estado,
 		});
 	};
 
 	const onSubmit = handleSubmit(async (payload) => {
-		if (crud.editingId === null) return;
 		const saved = await crud.saveItem(payload);
 		if (saved) resetForm();
 	});
@@ -145,7 +147,6 @@ export function useAdminWarranties() {
 		search: crud.search,
 		setSearch: crud.setSearch,
 		editingId: crud.editingId,
-		selectedWarranty,
 		page: crud.page,
 		setPage: crud.setPage,
 		hasNext: crud.hasNext,
