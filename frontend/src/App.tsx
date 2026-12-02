@@ -32,6 +32,13 @@ import { AdminDeliveryCompaniesPage } from "./pages/admin/AdminDeliveryCompanies
 import { AdminDeliveryDriversPage } from "./pages/admin/AdminDeliveryDriversPage";
 import { AdminShipmentsPage } from "./pages/admin/AdminShipmentsPage";
 import { AdminOrdersPage } from "./pages/admin/AdminOrdersPage";
+import { AdminSellersPage } from "./pages/admin/AdminSellersPage";
+import { AdminBranchesPage } from "./pages/admin/AdminBranchesPage";
+import { AdminTaxReceiptsPage } from "./pages/admin/AdminTaxReceiptsPage";
+import { AdminSuppliersPage } from "./pages/admin/AdminSuppliersPage";
+import { AdminWarrantiesPage } from "./pages/admin/AdminWarrantiesPage";
+import { AdminPurchasesPage } from "./pages/admin/AdminPurchasesPage";
+import { AdminUsersPage } from "./pages/admin/AdminUsersPage";
 import { ConfirmModal } from "./components/ui/ConfirmModal";
 import { ToastContainer } from "./components/ui/ToastContainer";
 import { AdminPaymentMethodsPage } from "./pages/admin/AdminPaymentMethodsPage";
@@ -74,12 +81,12 @@ function App() {
 							<Route path="especificaciones" element={<AdminSpecificationsPage />} />
 							<Route path="categorias" element={<AdminCategoriesPage />} />
 							<Route path="marcas" element={<AdminBrandsPage />} />
+							<Route path="garantias" element={<AdminWarrantiesPage />} />
 							{/* Promociones */}
 							<Route path="tipos-promocion" element={<AdminPromotionTypesPage />} />
 							<Route path="promociones" element={<AdminPromotionsPage />} />
 							<Route path="promociones-productos" element={<AdminPromotionProductsPage />} />
 							{/* Ventas */}
-							
 							<Route path="/admin/pedidos" element={<AdminOrdersPage />} />
 							<Route path="metodos-pago" element={<AdminPaymentMethodsPage />} />
 							<Route path="pagos" element={<AdminPaymentsPage />} />
@@ -88,14 +95,20 @@ function App() {
 							<Route path="/admin/envios" element={<AdminShipmentsPage />} />
 							<Route path="empresas-repartidoras" element={<AdminDeliveryCompaniesPage />} />
 							<Route path="repartidores" element={<AdminDeliveryDriversPage />} />
+							<Route path="comprobantes-fiscales" element={<AdminTaxReceiptsPage />} />
+							<Route path="proveedores" element={<AdminSuppliersPage />} />
+							<Route path="compras" element={<AdminPurchasesPage />} />
 							{/* Personas */}
 							<Route path="clientes" element={<AdminClientsPage />} />
 							<Route path="direcciones-clientes" element={<AdminClientAddressesPage />} />
+							<Route path="vendedores" element={<AdminSellersPage />} />
+							<Route path="sucursales" element={<AdminBranchesPage />} />
+							<Route path="usuarios" element={<AdminUsersPage />} />
 							{/* Ubicaciones */}
 							<Route path="paises" element={<AdminCountriesPage />} />
 							<Route path="departamentos" element={<AdminDepartmentsPage />} />
 							<Route path="ciudades" element={<AdminCitiesPage />} />
-							<Route path="direcciones" element={<AdminAddressesPage />} />
+							<Route path="direcciones" element={<AdminAddressesPage />} />	
 
 							{/* Rutas Placeholder para  modulos pendientes */}
 							{ALL_ADMIN_NAV_ITEMS.filter((item) => item.status === "pending").map((item) => (
