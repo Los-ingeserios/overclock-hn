@@ -80,6 +80,9 @@ urlpatterns = [
     path('api/v1/mi-perfil-cliente/', MiPerfilClienteView.as_view(), name='my_client_profile'),
     path('api/v1/mis-direcciones/', MiDireccionListCreateView.as_view(), name='my_addresses'),
     path('api/v1/mis-direcciones/<int:pk>/', MiDireccionDetailView.as_view(), name='my_address_detail'),
+    
+    # Ruta de checkout para procesar pagos y finalizar compras
+    path('api/v1/', include('apps.checkout.urls')),
 
     # URL para documentacion y schemas
     path('api/schema/', SpectacularAPIView.as_view(), name='schema'),

@@ -1,3 +1,5 @@
+from decimal import Decimal
+
 from django.core.exceptions import ValidationError
 from django.core.validators import MinValueValidator
 from django.db import models
@@ -109,8 +111,8 @@ class Pago(models.Model):
     estado = models.CharField(max_length=20, choices=ESTADOS_PAGO_CHOICES, default=PENDIENTE)   
 
     class Meta:
-       managed = False
-       db_table = 'pagos'
+        managed = False
+        db_table = "pagos"
 
     def __str__(self):
         return f"Pago #{self.id_pago} - {self.codigo_pago}"

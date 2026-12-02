@@ -68,6 +68,7 @@ INSTALLED_APPS = [
     'apps.pedidos',
     'apps.proveedores',
     'apps.garantias',
+    'apps.checkout',
 ]
 
 MIDDLEWARE = [
@@ -205,3 +206,6 @@ SPECTACULAR_SETTINGS = {
 # Configuracion para habilitar el usuario personalizado
 # Por defecto apunta a la clase User de Django, y se debe escribir para apuntar a la clase personalizada de Usuario
 AUTH_USER_MODEL = 'usuarios.Usuario'
+
+# CAI para la emsion de facturas electrónicas, por ahora se mantiene un valor por defecto, pero se tendria que manejar en la tabla de comprobantes fiscales.
+SAR_CAI_ACTIVO = env("SAR_CAI_ACTIVO", default="7F3A9C-2B41E8-D05A6F-91C47E-38B2D0-5A")
