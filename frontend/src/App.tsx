@@ -34,6 +34,7 @@ import { AdminTaxReceiptsPage } from "./pages/admin/AdminTaxReceiptsPage";
 import { AdminSuppliersPage } from "./pages/admin/AdminSuppliersPage";
 import { AdminWarrantiesPage } from "./pages/admin/AdminWarrantiesPage";
 import { AdminPurchasesPage } from "./pages/admin/AdminPurchasesPage";
+import { AdminUsersPage } from "./pages/admin/AdminUsersPage";
 import { ConfirmModal } from "./components/ui/ConfirmModal";
 import { ToastContainer } from "./components/ui/ToastContainer";
 
@@ -88,6 +89,7 @@ function App() {
 							<Route path="direcciones-clientes" element={<AdminClientAddressesPage />} />
 							<Route path="vendedores" element={<AdminSellersPage />} />
 							<Route path="sucursales" element={<AdminBranchesPage />} />
+							<Route path="usuarios" element={<AdminUsersPage />} />
 							{/* Ubicaciones */}
 							<Route path="paises" element={<AdminCountriesPage />} />
 							<Route path="departamentos" element={<AdminDepartmentsPage />} />

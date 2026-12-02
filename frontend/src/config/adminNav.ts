@@ -292,7 +292,7 @@ export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
 				icon: UserCog,
 				table: "usuarios + usuarios_clientes",
 				endpoint: "/api/v1/usuarios/",
-				status: "pending",
+				status: "ready",
 				description: "Cuentas de acceso, permisos de administrador y vínculo con clientes.",
 				allowedRoles: ["GEN"],
 			},
