@@ -9,16 +9,6 @@ BEGIN
 END $$;
 
 -- Creacion de las tablas requeridas
-CREATE TABLE usuarios(
-    id_usuario integer GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    nombre varchar(20) UNIQUE NOT NULL,
-    contrasena varchar(100) NOT NULL,
-    fecha_creacion timestamp DEFAULT(current_timestamp) NOT NULL,
-    url_foto varchar(255) NULL,
-    -- Valor para determinar los permisos del usuario
-    administrador boolean DEFAULT(FALSE) NOT NULL
-);
-
 CREATE TABLE clientes(
     id_cliente integer GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     dni varchar(13) UNIQUE NOT NULL
@@ -37,14 +27,6 @@ CREATE TABLE clientes(
     fecha_registro timestamp DEFAULT(current_timestamp) NOT NULL,
     razon_social varchar(50),
     estado boolean DEFAULT(TRUE) NOT NULL
-);
-
-CREATE TABLE usuarios_clientes(
-    id_usuario_cliente integer GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    -- El usuario solo puede estar presente una vez en la tabla, para un cliente
-    id_usuario integer UNIQUE REFERENCES usuarios(id_usuario) ON DELETE CASCADE,
-    id_cliente integer REFERENCES clientes(id_cliente) ON DELETE RESTRICT,
-    ultimo_acceso timestamp
 );
 
 CREATE TABLE paises(
@@ -175,13 +157,10 @@ CREATE TABLE compras(
     id_proveedor integer REFERENCES proveedores(id_proveedor) ON DELETE RESTRICT,
     numero_compra varchar(20) UNIQUE NOT NULL,
     fecha_compra timestamp DEFAULT(current_timestamp) NOT NULL, --Eliminacion del UNIQUE, ya que las compras si pueden compartir fecha_compra, mas no los demas detalles
-    subtotal decimal(19, 4) NOT NULL 
-        CHECK(subtotal > 0),
-    isv decimal (3, 2) DEFAULT(0.15) NOT NULL 
-        CHECK (isv >= 0 AND isv <= 1),
-    monto_isv decimal(19, 4) NOT NULL 
-        CHECK(monto_isv >= 0),
-    total decimal(19, 4) NOT NULL CHECK (total > 0)
+    subtotal decimal(19, 4) NOT NULL,
+    isv decimal (5, 2) DEFAULT(0.15) NOT NULL,
+    monto_isv decimal(19, 4) NOT NULL,
+    total decimal(19, 4) NOT NULL
 );
 
 CREATE TABLE detalles_compras(
@@ -275,7 +254,7 @@ CREATE TABLE facturas(
     importe_gravado decimal(19, 4) NOT NULL CHECK (importe_gravado >= 0), -- Monto que si aplica a impuestos
     descuentos decimal(19, 4) NOT NULL CHECK (descuentos >= 0), -- Suma de los descuentos individuales aplicables en cada producto
     subtotal decimal(19, 4) NOT NULL CHECK (subtotal > 0), -- Suma de los importes previos
-    isv decimal(3, 2) DEFAULT(0.15) NOT NULL CHECK (isv >= 0 AND isv <= 1), -- Porcentaje de impuesto aplicado a la factura
+    isv decimal(5, 2) DEFAULT(0.15) NOT NULL CHECK (isv >= 0 AND isv <= 1), -- Porcentaje de impuesto aplicado a la factura
     monto_isv decimal(19, 4) NOT NULL CHECK (monto_isv >= 0), -- Porcentaje y calculo de impuestos, si aplica
     total decimal(19, 4) NOT NULL CHECK (total > 0) -- Total final a pagar
 );
@@ -290,7 +269,7 @@ CREATE TABLE detalles_factura(
     cantidad integer NOT NULL CHECK (cantidad > 0),
     subtotal decimal(19, 4) NOT NULL
         CHECK(subtotal > 0),
-    descuento decimal(3, 2) NOT NULL CHECK (descuento >= 0 AND descuento <= 1), -- Porcentaje del descuento
+    descuento decimal(5, 2) NOT NULL CHECK (descuento >= 0 AND descuento <= 1), -- Porcentaje del descuento
     monto_descuento decimal(19, 4) NOT NULL CHECK (monto_descuento >= 0 AND monto_descuento <= subtotal), -- Monto que resulta de dicho descuento
     subtotal_descuento decimal (19, 4) NOT NULL CHECK (subtotal_descuento >= 0)
 );
@@ -346,7 +325,7 @@ CREATE TABLE pedidos(
     importe_gravado DECIMAL(19, 4) NOT NULL CHECK (importe_gravado >= 0),
     descuentos decimal(19, 4) NOT NULL CHECK (descuentos >= 0),
     subtotal decimal(19, 4) NOT NULL CHECK (subtotal > 0),
-    isv decimal(3, 2) DEFAULT(0.15) NOT NULL CHECK (isv >= 0 AND isv <= 1),
+    isv decimal(5, 2) DEFAULT(0.15) NOT NULL CHECK (isv >= 0 AND isv <= 1),
     monto_isv decimal(19, 4) NOT NULL CHECK (monto_isv >= 0),
     total decimal(19, 4) NOT NULL CHECK (total > 0),
     entrega_domicilio boolean DEFAULT(FALSE) NOT NULL,
@@ -364,7 +343,7 @@ CREATE TABLE detalles_pedidos(
     cantidad integer NOT NULL CHECK (cantidad > 0),
     subtotal decimal(19, 4) NOT NULL
         CHECK(subtotal > 0),
-    descuento decimal(3, 2) NOT NULL CHECK (descuento >= 0 AND descuento <= 1),
+    descuento decimal(5, 2) NOT NULL CHECK (descuento >= 0 AND descuento <= 1),
     monto_descuento decimal(19, 4) NOT NULL CHECK (monto_descuento >= 0 AND monto_descuento <= subtotal),
     subtotal_descuento decimal(19, 4) NOT NULL
         CHECK (subtotal_descuento >= 0)

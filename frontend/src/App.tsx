@@ -28,10 +28,14 @@ import { AdminPromotionProductsPage } from "./pages/admin/AdminPromotionProducts
 import { LoginPage } from "./pages/LoginPage";
 import { MyAccountPage } from "./pages/MyAccountPage";
 import { CartPage } from "./pages/CartPage";
+import { ConfirmModal } from "./components/ui/ConfirmModal";
+import { ToastContainer } from "./components/ui/ToastContainer";
 
 function App() {
 	return (
 		<BrowserRouter>
+			<ConfirmModal />
+			<ToastContainer />
 			<Routes>
 				<Route element={<ClientLayout />}>
 					{/* Public routes */}

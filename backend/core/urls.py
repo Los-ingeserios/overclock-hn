@@ -20,9 +20,14 @@ from rest_framework.routers import DefaultRouter
 
 # Rutas de autentication provistas por SimpleJWT
 from rest_framework_simplejwt.views import (
-    TokenObtainPairView,
     TokenRefreshView,
     TokenVerifyView,
+)
+
+from drf_spectacular.views import (
+    SpectacularAPIView,
+    SpectacularRedocView,
+    SpectacularSwaggerView,
 )
 
 # Se importan los routers individuales de cada aplicacion
@@ -33,7 +38,15 @@ from apps.pedidos.urls import pedidos_router
 from apps.facturacion.urls import facturacion_router
 from apps.usuarios.urls import usuarios_router
 
-from apps.usuarios.views import (CustomTokenObtainPairView, MeView, ResendVerificationView, VerifyEmailView, MiPerfilClienteView, MiDireccionListCreateView, MiDireccionDetailView)
+from apps.usuarios.views import (
+    CustomTokenObtainPairView, 
+    MeView, 
+    ResendVerificationView, 
+    VerifyEmailView, 
+    MiPerfilClienteView,
+    MiDireccionListCreateView, 
+    MiDireccionDetailView
+)
 from apps.proveedores.urls import proveedores_router
 from apps.garantias.urls import garantias_router
 from apps.pagos.urls import pagos_router
@@ -70,6 +83,11 @@ urlpatterns = [
     
     # Ruta de checkout para procesar pagos y finalizar compras
     path('api/v1/', include('apps.checkout.urls')),
+
+    # URL para documentacion y schemas
+    path('api/schema/', SpectacularAPIView.as_view(), name='schema'),
+    path('api/schema/swagger-ui/', SpectacularSwaggerView.as_view(url_name='schema'), name='swagger-ui'),
+    path('api/schema/redoc/', SpectacularRedocView.as_view(url_name='schema'), name='redoc'),
 
     # Se incluye unicamente las urls del router de la api
     # El atributo namespace debe ser unico, y cada nuevo registro debe corresponder a una nueva version 'v2', 'v3'...

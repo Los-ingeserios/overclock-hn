@@ -1,13 +1,13 @@
 from django.utils import timezone
 from rest_framework import serializers
-
+from django.db import transaction
 from apps.facturacion.models import (
     ComprobanteFiscal,
     DetalleFactura,
     Factura,
 )
 
-
+# -- SERIALIZERS USADOS PARA LA ADMINISTRACION --
 class ComprobanteFiscalSerializer(serializers.ModelSerializer):
     class Meta:
         model = ComprobanteFiscal
@@ -41,55 +41,10 @@ class ComprobanteFiscalSerializer(serializers.ModelSerializer):
             )
         return attrs
 
-
-class FacturaSerializer(serializers.ModelSerializer):
-    class Meta:
-        model = Factura
-        fields = [
-            "id_factura",
-            "id_comprobante_fiscal",
-            "cai",
-            "id_sucursal",
-            "id_vendedor",
-            "id_cliente",
-            "numero_factura",
-            "fecha_emision",
-            "importe_exonerado",
-            "importe_exento",
-            "importe_gravado",
-            "descuentos",
-            "subtotal",
-            "isv",
-            "monto_isv",
-            "total",
-        ]
-        read_only_fields = ["id_factura"]
-
-    def validate_cai(self, value):
-        if len(value) != 37:
-            raise serializers.ValidationError(
-                "El CAI debe tener exactamente 37 caracteres."
-            )
-        return value
-
-    def validate(self, attrs):
-        comprobante = attrs.get(
-            "id_comprobante_fiscal",
-            self.instance.id_comprobante_fiscal if self.instance else None,
-        )
-        if comprobante and comprobante.fecha_limite < timezone.localdate():
-            raise serializers.ValidationError(
-                {"id_comprobante_fiscal": "El comprobante fiscal asociado está vencido."}
-            )
-        return attrs
-
-
 class DetalleFacturaSerializer(serializers.ModelSerializer):
     class Meta:
         model = DetalleFactura
         fields = [
-            "id_detalle_factura",
-            "id_factura",
             "id_producto",
             "id_promocion",
             "precio_venta",
@@ -99,7 +54,6 @@ class DetalleFacturaSerializer(serializers.ModelSerializer):
             "monto_descuento",
             "subtotal_descuento",
         ]
-        read_only_fields = ["id_detalle_factura"]
 
     def validate(self, attrs):
         subtotal = attrs.get(
@@ -125,4 +79,62 @@ class DetalleFacturaSerializer(serializers.ModelSerializer):
                 {"subtotal_descuento": "El subtotal con descuento no puede ser negativo."}
             )
 
+        return attrs
+
+class FacturaSerializer(serializers.ModelSerializer):
+    # El campo no se establece como read_only=False y se mantiene la sobreescritura del metodo create()
+    # En el caso de que se reutilice este serializer para crear facturas en /api/v1/checkout/
+    # En /api/v1/facturas/ solo se aceptan metodos GET, HEAD y OPTIONS
+    detalles_facturas = DetalleFacturaSerializer(many=True)
+
+    def create(self, validated_data):
+        detalles_facturas_data = validated_data.pop('detalles_facturas')
+
+        with transaction.atomic():
+            factura = Factura.objects.create(**validated_data)
+
+            for dtd in detalles_facturas_data:
+                DetalleFactura.objects.create(id_factura=factura, **dtd)
+
+            return factura
+
+    class Meta:
+        model = Factura
+        fields = [
+            "id_factura",
+            "id_comprobante_fiscal",
+            "cai",
+            "id_sucursal",
+            "id_vendedor",
+            "id_cliente",
+            "numero_factura",
+            "fecha_emision",
+            "importe_exonerado",
+            "importe_exento",
+            "importe_gravado",
+            "descuentos",
+            "subtotal",
+            "isv",
+            "monto_isv",
+            "total",
+            "detalles_facturas",
+        ]
+        read_only_fields = ["id_factura", "fecha_emision"]
+
+    def validate_cai(self, value):
+        if len(value) != 37:
+            raise serializers.ValidationError(
+                "El CAI debe tener exactamente 37 caracteres."
+            )
+        return value
+
+    def validate(self, attrs):
+        comprobante = attrs.get(
+            "id_comprobante_fiscal",
+            self.instance.id_comprobante_fiscal if self.instance else None,
+        )
+        if comprobante and comprobante.fecha_limite < timezone.localdate():
+            raise serializers.ValidationError(
+                {"id_comprobante_fiscal": "El comprobante fiscal asociado está vencido."}
+            )
         return attrs

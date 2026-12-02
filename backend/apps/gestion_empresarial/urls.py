@@ -2,9 +2,9 @@ from django.urls import include, path
 from rest_framework.routers import SimpleRouter
 from apps.gestion_empresarial.views import (
     ClienteViewSet,
-    DireccionClienteViewSet,
     VendedorViewSet,
     SucursalViewSet,
+    DireccionClienteViewSet
 )
 
 gestion_empresarial_router = SimpleRouter()

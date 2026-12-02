@@ -1,12 +1,17 @@
-from django.db.models.query import QuerySet
-from rest_framework import mixins, viewsets, status
+from rest_framework import viewsets, permissions
 from rest_framework.decorators import action
 from rest_framework.response import Response
-from http import HTTPMethod, HTTPStatus
+from http import HTTPMethod
+
+from core.permissions import (
+    IsAdminAndHasARole,
+    IsEmployeeOrManagerOrSupervisor,
+    IsManagerOrSupervisor,
+    IsManagerOrSupervisorOrReadOnly
+)
 
 from apps.gestion_empresarial.models import (
     Cliente,
-    DireccionCliente,
     Vendedor,
     Sucursal,
 )
@@ -16,31 +21,32 @@ from apps.gestion_empresarial.serializers import (
     DireccionClienteSerializer,
     VendedorSerializer,
     SucursalSerializer,
+    DireccionCliente
 )
 
 # Create your views here.
-class ListRetrieveCreateUpdateViewSet(
-    mixins.ListModelMixin,
-    mixins.RetrieveModelMixin,
-    mixins.CreateModelMixin,
-    mixins.UpdateModelMixin,
-    viewsets.GenericViewSet,
-):
-    pass
-
+# -- ADMINISTRADOR --
 # Vista administrativa para visualizar todos los clientes
-class ClienteViewSet(ListRetrieveCreateUpdateViewSet):
-    queryset = Cliente.objects.all().order_by("primer_nombre", "primer_apellido", "id_cliente")
+class ClienteViewSet(viewsets.ModelViewSet):
+    queryset = (
+        Cliente.objects
+        .all()
+        .order_by("primer_nombre", "primer_apellido", "id_cliente")
+    )
+
     serializer_class = ClienteSerializer
+    permission_classes = [IsEmployeeOrManagerOrSupervisor]
 
     def get_queryset(self):
         qs = super().get_queryset()
-
-        # Si el endpoint termina por historial-pedidos, entonces utiliza la funcion prefetch_related
-        # debido a que solo en este endpoint se realizan JOINS para traer datos de otras tablas
-        if self.action == "historial-pedidos":
-            return qs.prefetch_related("direcciones_clientes__direcciones", "facturas")
+        if self.action == "facturas":
+            return qs.prefetch_related("direcciones_clientes__id_direccion", "facturas")
         return qs
+
+    def get_permissions(self):
+        if self.action == "update" or self.action == "partial_update" or self.action == "destroy":
+            return [IsManagerOrSupervisor()]
+        return super().get_permissions()
 
     # Se agrega un endpoint extra al de cliente, que seria /clientes/{pk}/facturas
     # Muestra un serializar distinto para dicho endpoint
@@ -51,16 +57,45 @@ class ClienteViewSet(ListRetrieveCreateUpdateViewSet):
 
         return Response(serializer.data)
 
-class DireccionClienteViewSet(viewsets.ModelViewSet):
-    queryset = DireccionCliente.objects.all()
-    serializer_class = DireccionClienteSerializer
+# Vistas de vendedores y sucursales
+class VendedorViewSet(viewsets.ModelViewSet):
+    queryset = (
+        Vendedor.objects
+        .all()
+        .order_by("primer_nombre", "primer_apellido", "id_vendedor")
+    )
 
-
-class VendedorViewSet(ListRetrieveCreateUpdateViewSet):
-    queryset = Vendedor.objects.all()
     serializer_class = VendedorSerializer
+    permission_classes = [IsEmployeeOrManagerOrSupervisor]
 
+    def get_permissions(self):
+        if self.request.method not in permissions.SAFE_METHODS:
+            return [IsManagerOrSupervisor()]
+        return super().get_permissions()
 
-class SucursalViewSet(ListRetrieveCreateUpdateViewSet):
-    queryset = Sucursal.objects.all()
+# -- ADMINISTRADOR Y CLIENTE --
+# Los administradores pueden manejar el CRUD completo de las sucursales
+# Mientras que los clientes pueden consultar las sucursales disponibles incluso sin autenticacion
+class SucursalViewSet(viewsets.ModelViewSet):
+    queryset = (
+        Sucursal.objects
+        .all()
+        .order_by("fecha_inauguracion", "id_sucursal")
+    )
+
     serializer_class = SucursalSerializer
+    permission_classes = [IsManagerOrSupervisorOrReadOnly]
+
+class DireccionClienteViewSet(viewsets.ModelViewSet):
+    queryset = (
+        DireccionCliente.objects
+        .select_related("id_direccion", "id_cliente")
+        .order_by("id_direccion_cliente")
+    )
+    serializer_class = DireccionClienteSerializer
+    permission_classes = [IsEmployeeOrManagerOrSupervisor]
+
+    def get_permissions(self):
+        if self.request.method not in permissions.SAFE_METHODS:
+            return [IsManagerOrSupervisor()]
+        return super().get_permissions()

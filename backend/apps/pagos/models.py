@@ -4,6 +4,7 @@ from django.core.exceptions import ValidationError
 from django.core.validators import MinValueValidator
 from django.db import models
 from django.utils import timezone
+from decimal import Decimal
 from apps.gestion_empresarial.models import Cliente
 from apps.facturacion.models import Factura
 
@@ -17,7 +18,14 @@ class Tarjeta(models.Model):
     ]
 
     id_tarjeta = models.AutoField(primary_key=True)   
-    id_cliente = models.ForeignKey(Cliente, db_column='id_cliente', blank=True, null=True, on_delete=models.RESTRICT)
+    id_cliente = models.ForeignKey(
+        Cliente, 
+        related_name='tarjetas',
+        db_column='id_cliente', 
+        blank=True, 
+        null=True, 
+        on_delete=models.RESTRICT
+    )
     nombre_titular = models.CharField(max_length=30)
     numero_tarjeta = models.CharField(max_length=30)
     fecha_vencimiento = models.DateField()
@@ -82,30 +90,25 @@ class Pago(models.Model):
     ]
 
     id_pago = models.AutoField(primary_key=True)
-    id_metodo_pago = models.ForeignKey(
-        MetodoPago,
-        db_column="id_metodo_pago",
-        on_delete=models.RESTRICT,
-    )
     id_factura = models.ForeignKey(
         Factura,
-        db_column="id_factura",
+        related_name='pagos',
+        db_column='id_factura',
         on_delete=models.CASCADE,
-        null=True,
-        blank=True,
     )
-    codigo_pago = models.CharField(max_length=20, unique=True)
+    id_metodo_pago = models.ForeignKey(
+        MetodoPago, 
+        related_name='pagos',
+        db_column='id_metodo_pago', 
+        on_delete=models.RESTRICT
+    )
+    codigo_pago = models.CharField(max_length=50, unique=True)
     fecha_emision = models.DateTimeField(auto_now_add=True)
     monto_pagado = models.DecimalField(
-        max_digits=19,
-        decimal_places=4,
-        validators=[MinValueValidator(Decimal("0.0001"))],
-    )
-    estado = models.CharField(
-        max_length=20,
-        choices=ESTADOS_PAGO_CHOICES,
-        default=PENDIENTE,
-    )
+        max_digits=19, 
+        decimal_places=2, 
+        validators=[MinValueValidator(Decimal("0.01"))])
+    estado = models.CharField(max_length=20, choices=ESTADOS_PAGO_CHOICES, default=PENDIENTE)   
 
     class Meta:
         managed = False
@@ -116,8 +119,18 @@ class Pago(models.Model):
 
 class DetallesPagoTarjeta(models.Model):
     id_detalles_pagos_tarjetas = models.AutoField(primary_key=True)
-    id_pago = models.ForeignKey(Pago, db_column='id_pago', on_delete=models.RESTRICT)
-    id_tarjeta = models.ForeignKey(Tarjeta, db_column='id_tarjeta', on_delete=models.RESTRICT)
+    id_pago = models.ForeignKey(
+        Pago, 
+        related_name='detalles_pagos_tarjetas',
+        db_column='id_pago', 
+        on_delete=models.CASCADE
+    )
+    id_tarjeta = models.ForeignKey(
+        Tarjeta,
+        related_name='detalles_pagos_tarjetas', 
+        db_column='id_tarjeta', 
+        on_delete=models.RESTRICT
+    )
     codigo_autorizacion = models.CharField(unique=True, max_length=50)
 
     class Meta: 

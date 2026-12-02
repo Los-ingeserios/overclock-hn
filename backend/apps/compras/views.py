@@ -1,29 +1,24 @@
-from rest_framework import viewsets, mixins
-
-from apps.compras.models import Compra, DetallesCompra
-from apps.compras.serializers import CompraSerializer, DetalleCompraSerializer
+from rest_framework import permissions
+from core.permissions import IsEmployeeOrManagerOrSupervisor, IsManagerOrSupervisor
+from core.viewsets import ListRetrieveCreateViewSet
+from apps.compras.models import Compra
+from apps.compras.serializers import CompraSerializer
 
 # Create your views here.
-
-# Vista de soporte
-class ListRetrieveCreateViewSet(mixins.ListModelMixin,
-                         mixins.RetrieveModelMixin,
-                         mixins.CreateModelMixin,
-                         viewsets.GenericViewSet):
-    pass
-
-# Solamente se pueden consultar y crear compra, mas no modificar ni eliminar
+# -- ADMINISTRADOR --
+# Debido a que las compras son a los proveedores, todas seran para el panel administrativo
 class CompraViewSet(ListRetrieveCreateViewSet):
-    queryset = Compra.objects.all()
-
-    serializer_class = CompraSerializer
-
-class DetallesCompraViewSet(ListRetrieveCreateViewSet):
     queryset = (
-        DetallesCompra.objects
+        Compra.objects
         .all()
-        .select_related("id_compra", "id_producto")
-        .order_by("id_detalles_compras")
+        .select_related("id_proveedor")
+        .order_by("fecha_compra", "id_compra")
     )
 
-    serializer_class = DetalleCompraSerializer
+    serializer_class = CompraSerializer
+    permission_classes = [IsEmployeeOrManagerOrSupervisor]
+
+    def get_permissions(self):
+        if self.action == "create":
+            return [IsManagerOrSupervisor()]
+        return super().get_permissions()

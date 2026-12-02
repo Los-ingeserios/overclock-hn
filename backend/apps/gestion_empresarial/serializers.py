@@ -1,6 +1,12 @@
+from core.validators import validar_telefono
 from django.utils import timezone
 from rest_framework import serializers
-from apps.gestion_empresarial.models import Cliente, DireccionCliente, Vendedor, Sucursal
+from apps.gestion_empresarial.models import (
+    Cliente,
+    DireccionCliente,
+    Vendedor,
+    Sucursal)
+
 from apps.direcciones.serializers import DireccionSerializer
 from apps.facturacion.serializers import FacturaSerializer
 
@@ -24,6 +30,17 @@ class ClienteSerializer(serializers.ModelSerializer):
         ]
         read_only_fields = ["id_cliente", "fecha_registro"]
 
+    def validate_fecha_nacimiento(self, value):
+        hoy = timezone.localdate()
+        edad = hoy.year - value.year - ((hoy.month, hoy.day) < (value.month, value.day))
+        if edad < 18:
+            raise serializers.ValidationError("El cliente debe tener al menos 18 años.")
+        return value
+
+     # Validacion para telefono con expresion regular
+    def validate_telefono(self, value):
+        return validar_telefono(value)
+
 class DireccionClienteSerializer(serializers.ModelSerializer):
     class Meta:
         model = DireccionCliente
@@ -35,8 +52,6 @@ class DireccionClienteSerializer(serializers.ModelSerializer):
         ]
         read_only_fields = ["id_direccion_cliente"]
 
-# Clase Serializer que hereda del serializer original para la tabla intermedia direcciones_clientes
-# Unicamente se sobreescribe el atributo fields para escoger los campos requeridos
 class SoloDireccionClienteSerializer(serializers.ModelSerializer):
     id_direccion = DireccionSerializer(read_only=True)
 
@@ -82,14 +97,14 @@ class VendedorSerializer(serializers.ModelSerializer):
 
     def validate_fecha_nacimiento(self, value):
         hoy = timezone.localdate()
-        edad = hoy.year - value.year - (
-            (hoy.month, hoy.day) < (value.month, value.day)
-        )
+        edad = hoy.year - value.year - ((hoy.month, hoy.day) < (value.month, value.day))
         if edad < 18:
-            raise serializers.ValidationError(
-                "El vendedor debe tener al menos 18 años."
-            )
+            raise serializers.ValidationError("El vendedor debe tener al menos 18 años.")
         return value
+
+    # Validacion para telefono con expresion regular
+    def validate_telefono(self, value):
+        return validar_telefono(value)
 
 class SucursalSerializer(serializers.ModelSerializer):
     class Meta:
@@ -106,6 +121,10 @@ class SucursalSerializer(serializers.ModelSerializer):
             "estado",
         ]
         read_only_fields = ["id_sucursal"]
+
+    # Validacion para telefono con expresion regular
+    def validate_telefono(self, value):
+        return validar_telefono(value)
 
     def validate(self, attrs):
         hora_apertura = attrs.get(

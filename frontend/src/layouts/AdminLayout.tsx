@@ -1,7 +1,9 @@
 import { useMemo, useState } from "react";
-import { NavLink, Outlet, useLocation } from "react-router-dom";
+import { Navigate, NavLink, Outlet, useLocation } from "react-router-dom";
 import { ChevronDown, ChevronRight, Menu, PanelLeftClose, PanelLeftOpen, Search, Shield, X } from "lucide-react";
 import { ADMIN_NAV_GROUPS, ALL_ADMIN_NAV_ITEMS } from "../config/adminNav";
+import { useAdminRole } from "../hooks/useAdminRole";
+import type { AdminRole } from "../types/auth";
 
 export function AdminLayout() {
 	const location = useLocation();
@@ -9,6 +11,7 @@ export function AdminLayout() {
 	const [mobileOpen, setMobileOpen] = useState(false);
 	const [search, setSearch] = useState("");
 	const [toggledGroups, setToggledGroups] = useState<Record<string, boolean>>({});
+	const { role: userRole } = useAdminRole();
 
 	const activeItem = useMemo(
 		() => ALL_ADMIN_NAV_ITEMS.find((item) => location.pathname.startsWith(`/admin/${item.path}`)),
@@ -23,20 +26,44 @@ export function AdminLayout() {
 		[location.pathname],
 	);
 
-	const filteredGroups = useMemo(() => {
-		const q = search.trim().toLowerCase();
-		if (!q) return ADMIN_NAV_GROUPS;
-
+	const visibleGroups = useMemo(() => {
 		return ADMIN_NAV_GROUPS.map((group) => ({
 			...group,
-			items: group.items.filter(
-				(item) =>
-					item.label.toLowerCase().includes(q) ||
-					item.table.toLowerCase().includes(q) ||
-					group.title.toLowerCase().includes(q),
-			),
+			items: group.items.filter((item) => {
+				if (!userRole) return false;
+				const allowed: AdminRole[] = item.allowedRoles ?? ["GEN", "SUP"];
+				return allowed.includes(userRole);
+			}),
 		})).filter((group) => group.items.length > 0);
-	}, [search]);
+	}, [userRole]);
+
+	const filteredGroups = useMemo(() => {
+		const q = search.trim().toLowerCase();
+		if (!q) return visibleGroups;
+
+		return visibleGroups
+			.map((group) => ({
+				...group,
+				items: group.items.filter(
+					(item) =>
+						item.label.toLowerCase().includes(q) ||
+						item.table.toLowerCase().includes(q) ||
+						group.title.toLowerCase().includes(q),
+				),
+			}))
+			.filter((group) => group.items.length > 0);
+	}, [search, visibleGroups]);
+
+	const activeAllowedRoles: AdminRole[] = activeItem?.allowedRoles ?? ["GEN", "SUP"];
+	const canAccessActive = Boolean(userRole && (!activeItem || activeAllowedRoles.includes(userRole)));
+
+	if (!userRole) {
+		return <Navigate to="/" replace />;
+	}
+
+	if (!canAccessActive && activeItem?.path !== "productos") {
+		return <Navigate to="/admin/productos" replace />;
+	}
 
 	const isGroupOpen = (groupId: string) => {
 		if (search.trim().length > 0) return true;
