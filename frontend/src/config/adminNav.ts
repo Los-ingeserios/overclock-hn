@@ -111,7 +111,7 @@ export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
 				icon: ShieldCheck,
 				table: "garantias",
 				endpoint: "/api/v1/garantias/",
-				status: "pending",
+				status: "ready",
 				description: "Control de garantías vigentes por cliente y producto.",
 				allowedRoles: ["GEN", "SUP", "EMPL"],
 			},
