@@ -3,7 +3,8 @@ from core.viewsets import ListRetrieveCreateDestroyViewSet, ListRetrieveCreateVi
 from core.permissions import (
     IsAdminOrHasAClient, 
     IsEmployeeOrManagerOrSupervisor, 
-    IsManagerOrSupervisor
+    IsManagerOrSupervisor,
+    IsAdminOrRegisteredUser,
 )
 from apps.pagos.models import (
     Tarjeta, 
@@ -28,7 +29,7 @@ class TarjetaViewSet(ListRetrieveCreateDestroyViewSet):
 
     serializer_class = TarjetaSerializer
     permission_classes = [permissions.IsAuthenticated, IsAdminOrHasAClient]
-
+    pagination_class = None
     # Filtra las tarjetas de los usuarios no administradores por su cliente asignado
     def get_queryset(self):
         qs = super().get_queryset()
@@ -61,7 +62,7 @@ class MetodosPagoViewSet(ListRetrieveCreateViewSet):
         .order_by("nombre", "id_metodo_pago")
     )
     serializer_class = MetodosPagoSerializer
-    permission_classes = [IsEmployeeOrManagerOrSupervisor]
+    permission_classes = [IsAdminOrRegisteredUser]
 
     def get_permission(self):
         if self.action == "create":

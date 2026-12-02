@@ -1,10 +1,10 @@
-from rest_framework import viewsets, permissions
+from rest_framework import viewsets, permissions, exceptions
 from core.permissions import (
     IsEmployeeOrManagerOrSupervisor, 
     IsManagerOrSupervisor,
     IsAdminOrRegisteredUser
 )
-from core.viewsets import ListRetrieveUpdateViewSet
+from core.viewsets import ListRetrieveUpdateViewSet, ListRetrieveCreateUpdateViewSet
 from apps.pedidos.models import (
     EmpresaRepartidora, 
     Envio, 
@@ -70,7 +70,7 @@ class PedidoViewSet(ListRetrieveUpdateViewSet):
             return PedidoUpdateSerializer
         return super().get_serializer_class()
 
-class EnvioViewSet(ListRetrieveUpdateViewSet):
+class EnvioViewSet(ListRetrieveCreateUpdateViewSet):
     queryset = (
         Envio.objects
         .select_related("id_pedido", "id_repartidor", "id_direccion")
@@ -105,14 +105,19 @@ class HistorialPedidoViewSet(viewsets.ReadOnlyModelViewSet):
         qs = super().get_queryset()
         user = self.request.user
 
-        if user.cliente:
-            qs = qs.filter(id_factura__id_cliente=user.cliente)
-        if user.vendedor:
-            qs = qs.filter(id_factura__id_vendedor=user.vendedor)
-        if user.vendedor and user.sucursal:
-            qs = qs.filter(id_factura__id_vendedor=user.vendedor,
-                           id_factura__id_sucursal=user.sucursal)
-        if user.sucursal:
-            qs = qs.filter(id_factura__id_sucursal=user.sucursal)
+        if user.is_authenticated:
+            if user.cliente:
+                qs = qs.filter(id_factura__id_cliente=user.cliente)
+            if user.vendedor:
+                qs = qs.filter(id_factura__id_vendedor=user.vendedor)
+            if user.vendedor and user.sucursal:
+                qs = qs.filter(id_factura__id_vendedor=user.vendedor,
+                               id_factura__id_sucursal=user.sucursal)
+            if user.sucursal:
+                qs = qs.filter(id_factura__id_sucursal=user.sucursal)
+        else:
+            raise exceptions.NotAuthenticated(
+                "El usuario no esta autorizado"
+            )
 
         return qs

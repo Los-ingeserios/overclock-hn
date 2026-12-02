@@ -45,6 +45,10 @@ class CompraSerializer(serializers.ModelSerializer):
             for dc_data in detalles_compras_data:
                 DetallesCompra.objects.create(id_compra=compra, **dc_data)
 
+                producto = dc_data['id_producto']
+                producto.stock += dc_data['cantidad']
+                producto.save()
+
         return compra
 
     class Meta:

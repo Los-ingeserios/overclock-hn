@@ -44,6 +44,9 @@ import { ToastContainer } from "./components/ui/ToastContainer";
 import { AdminPaymentMethodsPage } from "./pages/admin/AdminPaymentMethodsPage";
 import { AdminPaymentsPage } from "./pages/admin/AdminPaymentsPage";
 import { AdminCardsPage } from "./pages/admin/AdminCardsPage";
+import { AdminDashboardPage } from "./pages/admin/AdminDashboardPage";
+import { OrderConfirmationPage } from "./pages/OrderConfirmationPage";
+import { CheckoutPage } from "./pages/CheckoutPage";
 
 function App() {
 	return (
@@ -68,6 +71,8 @@ function App() {
 					{/* Protected routes (require a session) */}
 					<Route element={<ProtectedRoute />}>
 						<Route path="/mi-cuenta" element={<MyAccountPage />} />
+						<Route path="/checkout" element={<CheckoutPage />} />
+   						<Route path="/checkout/confirmacion" element={<OrderConfirmationPage />} />
 					</Route>
 
 					{/* Administrator-only routes */}
@@ -109,7 +114,9 @@ function App() {
 							<Route path="departamentos" element={<AdminDepartmentsPage />} />
 							<Route path="ciudades" element={<AdminCitiesPage />} />
 							<Route path="direcciones" element={<AdminAddressesPage />} />	
-
+							{/*Resumen*/}
+							<Route path="dashboard" element={< AdminDashboardPage/>}/>
+							
 							{/* Rutas Placeholder para  modulos pendientes */}
 							{ALL_ADMIN_NAV_ITEMS.filter((item) => item.status === "pending").map((item) => (
 								<Route

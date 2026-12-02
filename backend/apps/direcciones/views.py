@@ -3,7 +3,7 @@ from core.permissions import (
     IsAdminAndHasARole, 
     IsManagerOrSupervisor, 
     IsManagerOrSupervisorOrReadOnly,
-    IsEmployeeOrManagerOrSupervisor
+    IsAdminOrRegisteredUser
 )
 
 from apps.direcciones.models import (
@@ -59,7 +59,7 @@ class DireccionViewSet(viewsets.ModelViewSet):
     )
 
     serializer_class = DireccionSerializer
-    permission_classes = [IsEmployeeOrManagerOrSupervisor]
+    permission_classes = [IsAdminOrRegisteredUser]
 
     def get_permissions(self):
         if self.request.method not in permissions.SAFE_METHODS:

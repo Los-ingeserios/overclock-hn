@@ -226,6 +226,7 @@ class PedidoUpdateSerializer(serializers.ModelSerializer):
             "id_factura",
             "fecha_emision",
             "fecha_completacion",
+            "entrega_domicilio",
             "estado"
         ]
         read_only_fields=["id_pedido", "id_factura", "fecha_emision"]

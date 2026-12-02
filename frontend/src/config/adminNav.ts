@@ -62,7 +62,7 @@ export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
 				icon: LayoutDashboard,
 				table: "v_clientes_top / vistas SQL",
 				endpoint: "/api/v1/dashboard/",
-				status: "pending",
+				status: "ready",
 				description: "Indicadores gerenciales, rotación por marca y vista v_clientes_top.",
 			},
 		],
