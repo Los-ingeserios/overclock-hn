@@ -198,8 +198,9 @@ export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
 				icon: Wallet,
 				table: "metodos_pago",
 				endpoint: "/api/v1/metodos-pago/",
-				status: "pending",
+				status: "ready",
 				description: "Catálogo de formas y condiciones de pago (Contado / Crédito).",
+				allowedRoles: ["GEN", "SUP", "EMPL"],
 			},
 			{
 				path: "tarjetas",

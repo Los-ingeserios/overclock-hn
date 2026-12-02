@@ -34,6 +34,7 @@ import { AdminShipmentsPage } from "./pages/admin/AdminShipmentsPage";
 import { AdminOrdersPage } from "./pages/admin/AdminOrdersPage";
 import { ConfirmModal } from "./components/ui/ConfirmModal";
 import { ToastContainer } from "./components/ui/ToastContainer";
+import { AdminPaymentMethodsPage } from "./pages/admin/AdminPaymentMethodsPage";
 
 function App() {
 	return (
@@ -78,6 +79,7 @@ function App() {
 							{/* Ventas */}
 							
 							<Route path="/admin/pedidos" element={<AdminOrdersPage />} />
+							<Route path="metodos-pago" element={<AdminPaymentMethodsPage />} />
 							{/* Operaciones */}
 							<Route path="/admin/envios" element={<AdminShipmentsPage />} />
 							<Route path="empresas-repartidoras" element={<AdminDeliveryCompaniesPage />} />

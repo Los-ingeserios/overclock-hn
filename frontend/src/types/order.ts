@@ -2,10 +2,23 @@ import type { OrderFormInput, OrderPayload, EstadoPedido } from "../schemas/orde
 
 export type { OrderFormInput, OrderPayload, EstadoPedido };
 
-export interface Order extends OrderPayload {
-	id_pedido: number;
-}
 
+export interface Order {
+	id_pedido: number;
+	id_factura: number;
+	fecha_emision?: string;
+	fecha_completacion?: string | null;
+	importe_exonerado?: number | string;
+	importe_exento?: number | string;
+	importe_gravado?: number | string;
+	descuentos?: number | string;
+	subtotal?: number | string;
+	isv?: number | string;
+	monto_isv?: number | string;
+	total?: number | string;
+	entrega_domicilio: boolean;
+	estado: EstadoPedido;
+}
 
 export interface InvoiceOption {
 	id_factura: number;
@@ -24,7 +37,6 @@ export interface InvoiceOption {
 	estado?: string;
 	detalles_facturas?: InvoiceDetail[];
 }
-
 
 export interface InvoiceDetail {
 	id_detalle_factura?: number;
@@ -49,7 +61,6 @@ export interface InvoiceItemDisplay {
 	subtotal_final: number;
 }
 
-
 export interface ProductOptionRef {
 	id_producto: number;
 	codigo_sku?: string;
@@ -57,7 +68,6 @@ export interface ProductOptionRef {
 	precio_venta?: number | string;
 	precio?: number | string;
 }
-
 
 export interface OrderDetailItem {
 	id_detalles_pedido?: number;
