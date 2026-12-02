@@ -106,6 +106,7 @@ class PromocionSerializer(serializers.ModelSerializer):
             raise serializers.ValidationError(
                 {"error": "No puede establecer una fecha de inicio posterior a la fecha de vencimiento"}
             )
+        return attrs
 
 class PromocionProductoSerializer(serializers.ModelSerializer):
     class Meta:

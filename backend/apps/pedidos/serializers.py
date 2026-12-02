@@ -1,5 +1,7 @@
-from decimal import Decimal
+import datetime
+import pytz
 from django.db import transaction
+from decimal import Decimal
 from django.utils import timezone
 from rest_framework import serializers
 from apps.pedidos.models import DetallePedido, EmpresaRepartidora, Envio, Pedido, Repartidor
@@ -127,10 +129,10 @@ class DetallePedidoSerializer(serializers.ModelSerializer):
 
         return attrs
 
-# -- SERIALIZAR DESTINADO A LA CREACION DE PEDIDOS 
+# -- SERIALIZAR DESTINADO PARA LA LECTURA DE PEDIDOS EN EL PANEL ADMINISTRATIVO --
 TOLERANCIA_DECIMAL = Decimal("0.0001")
 class PedidoSerializer(serializers.ModelSerializer):
-    # Este serializer se utilizara para crear detalles_pedidos a partir de pedidos
+    # Este serializer se utilizara para visualizar detalles_pedidos a partir de pedidos
     detalles_pedidos = DetallePedidoSerializer(many=True)
 
     def create(self, validated_data):
@@ -170,22 +172,36 @@ class PedidoSerializer(serializers.ModelSerializer):
 
         fecha_emision = attrs.get(
             "fecha_emision",
-            instance.fecha_emision if instance else None,
-        )
-        fecha_completacion = attrs.get(
-            "fecha_completacion",
-            instance.fecha_completacion if instance else None,
+            instance.fecha_emision if instance else None
         )
 
-        if fecha_emision and fecha_completacion and fecha_completacion < fecha_emision:
+        fecha_completacion = attrs.get(
+            "fecha_completacion",
+            instance.fecha_completacion if instance else None
+        )
+
+        # Se le agrega una zona horaria a la fecha de emision, para poder ser comparada correctamente
+        fecha_emision = pytz.UTC.localize(fecha_emision)
+
+        if fecha_emision and fecha_completacion and fecha_emision > fecha_completacion:
+            raise serializers.ValidationError(
+                {"error": "La fecha de completacion no puede ser anterior a la fecha de emision"}
+            )
+
+        estado = attrs.get(
+            "estado",
+            instance.estado if instance else Pedido.EstadoPedido.PENDIENTE,
+        )
+
+        if estado == Pedido.EstadoPedido.COMPLETADO and not fecha_completacion:
             raise serializers.ValidationError(
                 {
                     "fecha_completacion": (
-                        "La fecha de completación no puede ser anterior a la fecha de emisión."
+                        "Debe indicar fecha_completacion cuando el pedido está Completado."
                     )
                 }
             )
-
+        
         subtotal = attrs.get(
             "subtotal",
             instance.subtotal if instance else None,
@@ -198,6 +214,41 @@ class PedidoSerializer(serializers.ModelSerializer):
         if subtotal is not None and descuentos is not None and descuentos > subtotal:
             raise serializers.ValidationError(
                 {"descuentos": "El monto de descuentos no puede superar el subtotal."}
+            )
+
+        return attrs
+
+class PedidoUpdateSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Pedido
+        fields = [
+            "id_pedido",
+            "id_factura",
+            "fecha_emision",
+            "fecha_completacion",
+            "estado"
+        ]
+        read_only_fields=["id_pedido", "id_factura", "fecha_emision"]
+
+    def validate(self, attrs):
+        instance = self.instance
+        
+        fecha_emision = attrs.get(
+            "fecha_emision",
+            instance.fecha_emision if instance else None
+        )
+
+        fecha_completacion = attrs.get(
+            "fecha_completacion",
+            instance.fecha_completacion if instance else None
+        )
+
+        # Se le agrega una zona horaria a la fecha de emision, para poder ser comparada correctamente
+        fecha_emision = pytz.UTC.localize(fecha_emision)
+
+        if fecha_emision and fecha_completacion and fecha_emision > fecha_completacion:
+            raise serializers.ValidationError(
+                {"error": "La fecha de completacion no puede ser anterior a la fecha de emision"}
             )
 
         estado = attrs.get(
@@ -244,6 +295,10 @@ class EnvioSerializer(serializers.ModelSerializer):
             "numero_guia",
             instance.numero_guia if instance else None,
         )
+        estado = attrs.get(
+            "estado",
+            instance.estado if instance else None
+        )
 
         if pedido is not None and not pedido.entrega_domicilio:
             raise serializers.ValidationError(
@@ -251,6 +306,13 @@ class EnvioSerializer(serializers.ModelSerializer):
                     "id_pedido": (
                         "No se puede crear o asociar un envío a un pedido sin entrega a domicilio."
                     )
+                }
+            )
+
+        if estado and estado == Envio.EstadoEnvio.ENTREGADO and not Pedido.EstadoPedido.COMPLETADO == "Completado":
+            raise serializers.ValidationError(
+                {
+                    "estado": "El estado del envio no puede ser entregado mientras el pedido no este completado"
                 }
             )
 
@@ -273,6 +335,52 @@ class EnvioSerializer(serializers.ModelSerializer):
 
         return attrs
 
+class EnvioUpdateSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Envio
+        # Se pueden cambiar tanto el repartidor asignado, las observaciones y el estado del envio
+        fields = [
+            "id_envio",
+            "id_pedido",
+            "id_repartidor",
+            "observaciones",
+            "estado",
+        ]
+        read_only_fields = ["id_envio", "id_pedido"]
+
+    def validate(self, attrs):
+        instance = self.instance
+
+        repartidor = attrs.get(
+            "id_repartidor",
+            instance.id_repartidor if instance else None
+        )
+        estado = attrs.get(
+            "estado",
+            instance.estado if instance else None
+        )
+        id_pedido = attrs.get(
+            "id_pedido",
+            instance.id_pedido if instance else None
+        )
+
+        if (
+            repartidor is not None
+            and hasattr(repartidor, "estado")
+            and not repartidor.estado
+        ):
+            raise serializers.ValidationError(
+                {"id_repartidor": "El repartidor seleccionado no está activo."}
+            )
+
+        if estado and id_pedido and estado == Envio.EstadoEnvio.ENTREGADO and not id_pedido.estado == "Completado":
+            raise serializers.ValidationError(
+                {
+                    "estado": "El estado del envio no puede ser entregado mientras el pedido no este completado"
+                }
+            )
+        return attrs
+
 # SERIALIZERS BASICOS SOLO PARA MOSTRAR DATOS
 class EnvioHistorialSerializer(serializers.ModelSerializer):
     class Meta:
@@ -284,6 +392,7 @@ class EnvioHistorialSerializer(serializers.ModelSerializer):
             "observaciones",
             "estado"
         ]
+        read_only_fields = fields
 
 class PedidoHistorialSerializer(serializers.ModelSerializer):
     envios = EnvioHistorialSerializer(many=True, read_only=True)
@@ -291,6 +400,7 @@ class PedidoHistorialSerializer(serializers.ModelSerializer):
     class Meta:
         model = Pedido
         fields = [
+            "id_pedido",
             "id_factura",
             "fecha_emision",
             "fecha_completacion",
@@ -306,19 +416,4 @@ class PedidoHistorialSerializer(serializers.ModelSerializer):
             "estado",
             "envios",
         ]
-        read_only_fields = [
-            "id_factura",
-            "fecha_emision",
-            "fecha_completacion",
-            "importe_exonerado",
-            "importe_exento",
-            "importe_gravado",
-            "descuentos",
-            "subtotal",
-            "isv",
-            "monto_isv",
-            "total",
-            "entrega_domicilio",
-            "estado",
-            "envios",
-        ]
+        read_only_fields = fields

@@ -11,13 +11,14 @@ from apps.pedidos.models import (
     Pedido, 
     Repartidor
 )
-
 from apps.pedidos.serializers import (
     EmpresaRepartidoraSerializer,
     EnvioSerializer,
     PedidoSerializer,
     RepartidorSerializer,
-    PedidoHistorialSerializer
+    PedidoHistorialSerializer,
+    PedidoUpdateSerializer,
+    EnvioUpdateSerializer
 )
 
 # Create your views here.
@@ -63,11 +64,11 @@ class PedidoViewSet(ListRetrieveUpdateViewSet):
 
     serializer_class = PedidoSerializer
     permission_classes = [IsEmployeeOrManagerOrSupervisor]
-
-    def get_permissions(self):
+    
+    def get_serializer_class(self):
         if self.action == "update" or self.action == "partial_update":
-            return [IsManagerOrSupervisor()]
-        return super().get_permissions()
+            return PedidoUpdateSerializer
+        return super().get_serializer_class()
 
 class EnvioViewSet(ListRetrieveUpdateViewSet):
     queryset = (
@@ -78,10 +79,10 @@ class EnvioViewSet(ListRetrieveUpdateViewSet):
     serializer_class = EnvioSerializer
     permission_classes = [IsEmployeeOrManagerOrSupervisor]
 
-    def get_permissions(self):
+    def get_serializer_class(self):
         if self.action == "update" or self.action == "partial_update":
-            return [IsManagerOrSupervisor()]
-        return super().get_permissions()
+            return EnvioUpdateSerializer
+        return super().get_serializer_class()
 
 # -- ADMINISTRADOR Y CLIENTE --
 class HistorialPedidoViewSet(viewsets.ReadOnlyModelViewSet):
