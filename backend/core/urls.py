@@ -31,6 +31,19 @@ from apps.gestion_empresarial.urls import gestion_empresarial_router
 from apps.pedidos.urls import pedidos_router
 from apps.facturacion.urls import facturacion_router
 from apps.usuarios.urls import usuarios_router
+from apps.dashboard.urls import dashboard_router
+
+from apps.dashboard.views import VentasDiaApiView
+from apps.dashboard.views import VentasMesApiView
+from apps.dashboard.views import obtenerEstadoPedidosApiView
+from apps.dashboard.views import obtener_clientes_registrados_desde_fechaApiView
+from apps.dashboard.views import obtenerProductosMasVendidosApiView
+from apps.dashboard.views import obtenerClientesTopApiView
+from apps.dashboard.views import obtenerVentasPorSucursalApiView
+from apps.dashboard.views import DashboardGeneralApiView
+from apps.dashboard.views import obtenerVentasPorVendedorApiView
+from apps.dashboard.views import obtenerAlertasStockBajoApiView
+from apps.dashboard.views import obtenerHistorialComprasProveedoresApiView  
 
 from apps.usuarios.views import (
     CustomTokenObtainPairView, 
@@ -58,6 +71,7 @@ api_v1_router.registry.extend(proveedores_router.registry)
 api_v1_router.registry.extend(garantias_router.registry)
 api_v1_router.registry.extend(pagos_router.registry)
 api_v1_router.registry.extend(compras_router.registry)
+api_v1_router.registry.extend(dashboard_router.registry)
 
 urlpatterns = [
     # path('admin/', admin.site.urls),
@@ -75,6 +89,18 @@ urlpatterns = [
     path('api/v1/mis-direcciones/', MiDireccionListCreateView.as_view(), name='my_addresses'),
     path('api/v1/mis-direcciones/<int:pk>/', MiDireccionDetailView.as_view(), name='my_address_detail'),
 
+    path('api/v1/dashboard/ventas-dia/', VentasDiaApiView.as_view(), name='ventas-dia'),
+    path('api/v1/dashboard/ventas-mes/', VentasMesApiView.as_view(), name='ventas-mes'),
+    path('api/v1/dashboard/estado-pedidos/', obtenerEstadoPedidosApiView.as_view(), name='estado-pedidos'),
+    path('api/v1/dashboard/clientes-registrados-desde-fecha/', obtener_clientes_registrados_desde_fechaApiView.as_view(), name='clientes-registrados-desde-fecha'),
+    path('api/v1/dashboard/productos-mas-vendidos/', obtenerProductosMasVendidosApiView.as_view(), name='productos-mas-vendidos'),
+    path('api/v1/dashboard/clientes-top/', obtenerClientesTopApiView.as_view(), name='clientes-top'),
+    path('api/v1/dashboard/ventas-por-sucursal/', obtenerVentasPorSucursalApiView.as_view(), name='ventas-por-sucursal'),
+    path('api/v1/dashboard/general/', DashboardGeneralApiView.as_view(), name='dashboard-general'),
+    path('api/v1/dashboard/ventas-por-vendedor/', obtenerVentasPorVendedorApiView.as_view(), name='ventas-por-vendedor'),
+    path('api/v1/dashboard/alertas-stock-bajo/', obtenerAlertasStockBajoApiView.as_view(), name='alertas-stock-bajo'),
+    path('api/v1/dashboard/historial-compras-proveedores/', obtenerHistorialComprasProveedoresApiView.as_view(), name='historial-compras-proveedores'),
+   
     # Se incluye unicamente las urls del router de la api
     # El atributo namespace debe ser unico, y cada nuevo registro debe corresponder a una nueva version 'v2', 'v3'...
     re_path(r'^api/v1/', include((api_v1_router.urls, 'api_v1'), namespace='v1')),
