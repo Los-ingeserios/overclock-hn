@@ -1,6 +1,6 @@
 from rest_framework import permissions
-from core.viewsets import ListRetrieveUpdateViewSet
-from core.permissions import IsAdminAndHasARole, IsManagerOrSupervisor
+from core.viewsets import ListRetrieveCreateUpdateViewSet
+from core.permissions import IsManagerOrSupervisor, IsAdminOrRegisteredUser
 from apps.garantias.models import Garantia
 from apps.garantias.serializers import GarantiasSerializer, GarantiaUpdateSerializer
 
@@ -8,7 +8,7 @@ from apps.garantias.serializers import GarantiasSerializer, GarantiaUpdateSerial
 # -- ADMINISTRADOR Y CLIENTE--
 # En esta vista el administrador es capaz de ver las garantias de todos los clientes, asi como editar su estado
 # Los clientes solo pueden consultar sus garantias
-class GarantiasViewSet(ListRetrieveUpdateViewSet):
+class GarantiasViewSet(ListRetrieveCreateUpdateViewSet):
     queryset = (
         Garantia.objects
         .select_related("id_cliente", "id_producto")
@@ -16,7 +16,7 @@ class GarantiasViewSet(ListRetrieveUpdateViewSet):
     )
 
     serializer_class = GarantiasSerializer
-    permission_classes = [permissions.IsAuthenticated]
+    permission_classes = [IsAdminOrRegisteredUser]
 
     # Para los usuarios no administradores filtra solamente sus garantias
     def get_queryset(self):
@@ -33,10 +33,6 @@ class GarantiasViewSet(ListRetrieveUpdateViewSet):
         return super().get_serializer_class()
 
     def get_permissions(self):
-        if self.action == "update" or self.action == "partial_update":
-            return [
-                permissions.IsAuthenticated(),
-                IsAdminAndHasARole(),
-                IsManagerOrSupervisor(),
-            ]
+        if self.request.method not in permissions.SAFE_METHODS:
+            return [IsManagerOrSupervisor()]
         return super().get_permissions()

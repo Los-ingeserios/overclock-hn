@@ -1,5 +1,4 @@
-import re
-
+from core.validators import validar_telefono
 from django.utils import timezone
 from rest_framework import serializers
 from apps.gestion_empresarial.models import (
@@ -10,17 +9,6 @@ from apps.gestion_empresarial.models import (
 
 from apps.direcciones.serializers import DireccionSerializer
 from apps.facturacion.serializers import FacturaSerializer
-
-PHONE_REGEX = re.compile(r"^\+?[\d\s\-()]{8,20}$")
-
-def validar_telefono(value: str) -> str:
-    clean = value.strip()
-    digits = re.sub(r"\D", "", clean)
-    if not PHONE_REGEX.fullmatch(clean) or not (8 <= len(digits) <= 15):
-        raise serializers.ValidationError(
-            "El número de teléfono no es válido (usa entre 8 y 15 dígitos, ej. +504 9812-3456)."
-        )
-    return clean
 
 class ClienteSerializer(serializers.ModelSerializer):
     class Meta:
@@ -64,8 +52,6 @@ class DireccionClienteSerializer(serializers.ModelSerializer):
         ]
         read_only_fields = ["id_direccion_cliente"]
 
-# Clase Serializer que hereda del serializer original para la tabla intermedia direcciones_clientes
-# Unicamente se sobreescribe el atributo fields para escoger los campos requeridos
 class SoloDireccionClienteSerializer(serializers.ModelSerializer):
     id_direccion = DireccionSerializer(read_only=True)
 

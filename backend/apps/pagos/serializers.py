@@ -73,24 +73,9 @@ class DetallesPagosTarjetasSerializer(serializers.ModelSerializer):
             "codigo_autorizacion"
         ]
 
-# Este serializer esta dedicado a unificar la creacion de pagos para la administrador
-# Inserta todos los datos respectivos a detalles_pagos_tarjetas y metodos_pago
+# Este serializer esta destinado a visualizar los pagos generados
 class PagoSerializer(serializers.ModelSerializer):  
-    detalles_pagos_tarjetas = DetallesPagosTarjetasSerializer(many=True)
-
-    def create(self, validated_data):
-        detalles_pagos_tarjetas_data = validated_data.pop('detalles_pagos_tarjetas')
-
-        # Con este metodo la creacion de los objetos se realiza en una transaccion
-        # Si sucede un error hace rollback y evita aplicar cambios parciales
-        # Por ejemplo, evitar que se cree un pago si hubo un error en los detalles_pagos_tarjetas
-        with transaction.atomic():
-            pago = Pago.objects.create(**validated_data)
-
-            for dpt_data in detalles_pagos_tarjetas_data:
-                DetallesPagoTarjeta.objects.create(id_pago=pago, **dpt_data)
-
-        return pago
+    detalles_pagos_tarjetas = DetallesPagosTarjetasSerializer(many=True, read_only=True)
 
     class Meta:
         model = Pago
@@ -104,4 +89,4 @@ class PagoSerializer(serializers.ModelSerializer):
             "estado",
             "detalles_pagos_tarjetas",
         ]
-        read_only_fields = ["id_pago", "fecha_emision"]
+        read_only_fields = fields
