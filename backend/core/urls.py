@@ -24,6 +24,12 @@ from rest_framework_simplejwt.views import (
     TokenVerifyView,
 )
 
+from drf_spectacular.views import (
+    SpectacularAPIView,
+    SpectacularRedocView,
+    SpectacularSwaggerView,
+)
+
 # Se importan los routers individuales de cada aplicacion
 from apps.inventario.urls import inventario_router
 from apps.direcciones.urls import direcciones_router
@@ -74,6 +80,11 @@ urlpatterns = [
     path('api/v1/mi-perfil-cliente/', MiPerfilClienteView.as_view(), name='my_client_profile'),
     path('api/v1/mis-direcciones/', MiDireccionListCreateView.as_view(), name='my_addresses'),
     path('api/v1/mis-direcciones/<int:pk>/', MiDireccionDetailView.as_view(), name='my_address_detail'),
+
+    # URL para documentacion y schemas
+    path('api/schema/', SpectacularAPIView.as_view(), name='schema'),
+    path('api/schema/swagger-ui/', SpectacularSwaggerView.as_view(url_name='schema'), name='swagger-ui'),
+    path('api/schema/redoc/', SpectacularRedocView.as_view(url_name='schema'), name='redoc'),
 
     # Se incluye unicamente las urls del router de la api
     # El atributo namespace debe ser unico, y cada nuevo registro debe corresponder a una nueva version 'v2', 'v3'...

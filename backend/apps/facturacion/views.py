@@ -1,5 +1,5 @@
 from rest_framework import viewsets, permissions
-from core.permissions import IsAdminAndHasARole, IsManagerOrSupervisor
+from core.permissions import IsEmployeeOrManagerOrSupervisor, IsManagerOrSupervisor
 from apps.facturacion.models import (
     ComprobanteFiscal,
     Factura,
@@ -19,11 +19,12 @@ class ComprobanteFiscalViewSet(viewsets.ModelViewSet):
     )
 
     serializer_class = ComprobanteFiscalSerializer
-    permission_classes = [
-        permissions.IsAuthenticated, 
-        IsAdminAndHasARole, 
-        IsManagerOrSupervisor
-    ]
+    permission_classes = [IsEmployeeOrManagerOrSupervisor]
+
+    def get_permissions(self):
+        if self.request.method not in permissions.SAFE_METHODS:
+            return [IsManagerOrSupervisor()]
+        return super().get_permissions()
 
 # Las facturas solamente seran de lectura para el administrador
 class FacturaViewSet(viewsets.ReadOnlyModelViewSet):
@@ -38,6 +39,4 @@ class FacturaViewSet(viewsets.ReadOnlyModelViewSet):
         .order_by("-id_factura")
     )
     serializer_class = FacturaSerializer
-    permission_classes = [
-        permissions.IsAdminUser
-    ]
+    permission_classes = [IsEmployeeOrManagerOrSupervisor]

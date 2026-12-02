@@ -1,30 +1,25 @@
 from rest_framework import viewsets, mixins, permissions, exceptions
-
-from core.permissions import IsAdminOrHasAClient
+from core.viewsets import ListRetrieveCreateDestroyViewSet, ListRetrieveCreateViewSet
+from core.permissions import (
+    IsAdminOrHasAClient, 
+    IsEmployeeOrManagerOrSupervisor, 
+    IsManagerOrSupervisor
+)
 from apps.pagos.models import (
     Tarjeta, 
     MetodoPago, 
     Pago,
 )
-
 from apps.pagos.serializers import (
     TarjetaSerializer,
     MetodosPagoSerializer,  # <--- Coincide exactamente con el serializer
     PagoSerializer,
 )
 
-# Vista de soporte
-class ListRetrieveCreateDeleteViewSet(mixins.ListModelMixin,
-                                      mixins.RetrieveModelMixin,
-                                      mixins.CreateModelMixin,
-                                      mixins.DestroyModelMixin,
-                                      viewsets.GenericViewSet):
-    pass
-
 # -- ADMINISTRADORES Y CLIENTES --
 # Los administradores solo pueden visualizar tarjetas
 # Los clientes pueden manejar sus propias tarjetas, crearlas y eliminarlas
-class TarjetaViewSet(ListRetrieveCreateDeleteViewSet):
+class TarjetaViewSet(ListRetrieveCreateDestroyViewSet):
     queryset = (
         Tarjeta.objects
         .select_related("id_cliente")
@@ -58,22 +53,27 @@ class TarjetaViewSet(ListRetrieveCreateDeleteViewSet):
     def perform_create(self, serializer):
         serializer.save(id_cliente=self.request.user.cliente)
 
-class MetodosPagoViewSet(viewsets.ModelViewSet):
+# -- ADMINISTRADOR --
+class MetodosPagoViewSet(ListRetrieveCreateViewSet):
     queryset = (
         MetodoPago.objects
         .all()
         .order_by("nombre", "id_metodo_pago")
     )
-
     serializer_class = MetodosPagoSerializer
-    #permission_classes = [permissions.IsAdminUser]
+    permission_classes = [IsEmployeeOrManagerOrSupervisor]
 
-# Vista unificada para completar los pagos
-class PagoViewSet(ListRetrieveCreateDeleteViewSet):
+    def get_permission(self):
+        if self.action == "create":
+            return [IsManagerOrSupervisor()]
+        return super().get_permissions()
+
+# Vista unificada para visualizar todos los pagos
+class PagoViewSet(viewsets.ReadOnlyModelViewSet):
     queryset = (
         Pago.objects
         .select_related("id_metodo_pago")
         .order_by("codigo_pago", "id_pago")
     )
     serializer_class = PagoSerializer
-    #permission_classes = [permissions.IsAdminUser]
+    permission_classes = [IsEmployeeOrManagerOrSupervisor]

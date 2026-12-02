@@ -19,3 +19,11 @@ class ListRetrieveCreateUpdateViewSet(mixins.ListModelMixin,
                                     mixins.UpdateModelMixin,
                                     viewsets.GenericViewSet):
     pass
+
+class ListRetrieveCreateDestroyViewSet(mixins.ListModelMixin,
+                                    mixins.RetrieveModelMixin,
+                                    mixins.CreateModelMixin,
+                                    mixins.DestroyModelMixin,
+                                    viewsets.GenericViewSet):
+    pass
+
