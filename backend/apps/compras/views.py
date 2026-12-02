@@ -1,5 +1,5 @@
 from rest_framework import permissions
-from core.permissions import IsAdminAndHasARole, IsEmployeeOrManagerOrSupervisor, IsManagerOrSupervisor
+from core.permissions import IsEmployeeOrManagerOrSupervisor, IsManagerOrSupervisor
 from core.viewsets import ListRetrieveCreateViewSet
 from apps.compras.models import Compra
 from apps.compras.serializers import CompraSerializer
@@ -16,20 +16,9 @@ class CompraViewSet(ListRetrieveCreateViewSet):
     )
 
     serializer_class = CompraSerializer
-    permission_classes = [permissions.IsAuthenticated, IsAdminAndHasARole]
+    permission_classes = [IsEmployeeOrManagerOrSupervisor]
 
     def get_permissions(self):
-        if self.request.method in permissions.SAFE_METHODS:
-            return [
-                permissions.IsAuthenticated(),
-                IsAdminAndHasARole(),
-                IsEmployeeOrManagerOrSupervisor()
-            ]
         if self.action == "create":
-            return [
-                permissions.IsAuthenticated(),
-                IsAdminAndHasARole(),
-                IsManagerOrSupervisor()
-            ]
-
+            return [IsManagerOrSupervisor()]
         return super().get_permissions()

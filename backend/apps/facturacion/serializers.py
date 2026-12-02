@@ -1,6 +1,6 @@
 from django.utils import timezone
 from rest_framework import serializers
-
+from django.db import transaction
 from apps.facturacion.models import (
     ComprobanteFiscal,
     DetalleFactura,
@@ -82,7 +82,21 @@ class DetalleFacturaSerializer(serializers.ModelSerializer):
         return attrs
 
 class FacturaSerializer(serializers.ModelSerializer):
+    # El campo no se establece como read_only=False y se mantiene la sobreescritura del metodo create()
+    # En el caso de que se reutilice este serializer para crear facturas en /api/v1/checkout/
+    # En /api/v1/facturas/ solo se aceptan metodos GET, HEAD y OPTIONS
     detalles_facturas = DetalleFacturaSerializer(many=True)
+
+    def create(self, validated_data):
+        detalles_facturas_data = validated_data.pop('detalles_facturas')
+
+        with transaction.atomic():
+            factura = Factura.objects.create(**validated_data)
+
+            for dtd in detalles_facturas_data:
+                DetalleFactura.objects.create(id_factura=factura, **dtd)
+
+            return factura
 
     class Meta:
         model = Factura

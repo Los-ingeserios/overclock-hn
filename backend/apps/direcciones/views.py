@@ -1,5 +1,11 @@
 from rest_framework import viewsets, permissions
-from core.permissions import IsAdminAndHasARole, IsManagerOrSupervisor, IsManagerOrSupervisorOrReadOnly
+from core.permissions import (
+    IsAdminAndHasARole, 
+    IsManagerOrSupervisor, 
+    IsManagerOrSupervisorOrReadOnly,
+    IsEmployeeOrManagerOrSupervisor
+)
+
 from apps.direcciones.models import (
     Pais,
     Departamento,
@@ -53,13 +59,9 @@ class DireccionViewSet(viewsets.ModelViewSet):
     )
 
     serializer_class = DireccionSerializer
-    permission_classes = [permissions.IsAdminUser]
+    permission_classes = [IsEmployeeOrManagerOrSupervisor]
 
     def get_permissions(self):
         if self.request.method not in permissions.SAFE_METHODS:
-            return [
-                permissions.IsAuthenticated(),
-                IsAdminAndHasARole(),
-                IsManagerOrSupervisor(),
-            ]
+            return [IsManagerOrSupervisor()]
         return super().get_permissions()

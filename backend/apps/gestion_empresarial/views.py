@@ -35,6 +35,7 @@ class ClienteViewSet(viewsets.ModelViewSet):
     )
 
     serializer_class = ClienteSerializer
+    permission_classes = [IsEmployeeOrManagerOrSupervisor]
 
     def get_queryset(self):
         qs = super().get_queryset()
@@ -43,17 +44,9 @@ class ClienteViewSet(viewsets.ModelViewSet):
         return qs
 
     def get_permissions(self):
-        if self.request.method in permissions.SAFE_METHODS or self.request.method == "POST":
-            return [
-                permissions.IsAuthenticated(),
-                IsAdminAndHasARole(),
-                IsEmployeeOrManagerOrSupervisor(),
-            ]
-        return [
-            permissions.IsAuthenticated(),
-            IsAdminAndHasARole(),
-            IsManagerOrSupervisor(),
-        ]
+        if self.action == "update" or self.action == "partial_update" or self.action == "destroy":
+            return [IsManagerOrSupervisor()]
+        return super().get_permissions()
 
     # Se agrega un endpoint extra al de cliente, que seria /clientes/{pk}/facturas
     # Muestra un serializar distinto para dicho endpoint
@@ -73,17 +66,11 @@ class VendedorViewSet(viewsets.ModelViewSet):
     )
 
     serializer_class = VendedorSerializer
-    permission_classes = [
-        permissions.IsAdminUser
-    ]
+    permission_classes = [IsEmployeeOrManagerOrSupervisor]
 
     def get_permissions(self):
         if self.request.method not in permissions.SAFE_METHODS:
-            return [
-                permissions.IsAuthenticated(),
-                IsAdminAndHasARole(),
-                IsManagerOrSupervisor(),
-            ]
+            return [IsManagerOrSupervisor()]
         return super().get_permissions()
 
 # -- ADMINISTRADOR Y CLIENTE --
@@ -106,13 +93,9 @@ class DireccionClienteViewSet(viewsets.ModelViewSet):
         .order_by("id_direccion_cliente")
     )
     serializer_class = DireccionClienteSerializer
-    permission_classes = [permissions.IsAdminUser]
+    permission_classes = [IsEmployeeOrManagerOrSupervisor]
 
     def get_permissions(self):
         if self.request.method not in permissions.SAFE_METHODS:
-            return [
-                permissions.IsAuthenticated(),
-                IsAdminAndHasARole(),
-                IsManagerOrSupervisor(),
-            ]
+            return [IsManagerOrSupervisor()]
         return super().get_permissions()

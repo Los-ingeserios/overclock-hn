@@ -1,16 +1,19 @@
-from rest_framework import viewsets, permissions
-
-from core.permissions import IsAdminAndHasARole, IsManagerOrSupervisor, IsManagerOrSupervisorOrReadOnly
-
+from rest_framework import viewsets, permissions, filters
+from core.permissions import (
+    IsAdminAndHasARole, 
+    IsManagerOrSupervisor, 
+    IsManagerOrSupervisorOrReadOnly
+)
 from apps.inventario.models import (
     Categoria, Marca, Producto, Especificacion,
     TipoPromocion, Promocion, PromocionProducto
 )
-
 from apps.inventario.serializers import (
     CategoriaSerializer, MarcaSerializer, ProductoAllSerializer, EspecificacionSerializer, ProductoListSerializer,
     ProductoDetailSerializer, TipoPromocionSerializer, PromocionSerializer, PromocionProductoSerializer
 )
+from apps.inventario.filters import ProductoFilter
+from django_filters.rest_framework import DjangoFilterBackend
 
 # -- ADMINISTRADOR Y CLIENTE --
 # La clase ModelViewSet provee todos los metodos para un CRUD
@@ -104,10 +107,15 @@ class ProductoViewSet(viewsets.ReadOnlyModelViewSet):
         Producto.objects
         .select_related("id_categoria", "id_marca")
         .filter(estado=True)
-        .order_by("codigo_sku", "id_producto")
+        .order_by("modelo", "id_producto")
     )
 
     serializer_class = ProductoListSerializer
+    permission_classes = [permissions.AllowAny]
+    filterset_class = ProductoFilter
+    filter_backends = [DjangoFilterBackend, filters.SearchFilter, filters.OrderingFilter]
+    search_fields = ["modelo", "descripcion"]
+    ordering_fields = ["modelo", "precio_venta", "stock"]
 
     def get_queryset(self):
         qs = super().get_queryset()
@@ -120,4 +128,3 @@ class ProductoViewSet(viewsets.ReadOnlyModelViewSet):
             return ProductoDetailSerializer
         return super().get_serializer_class()
 
-    permission_classes = [permissions.AllowAny]
