@@ -1,56 +1,54 @@
 from django.db import transaction
 
 from .billing import emitir_factura_y_detalles
-from .inventory import descontar_stock_productos, obtener_y_bloquear_productos
+from .inventory import bloquear_y_validar_productos, descontar_stock_productos
 from .orders import crear_pedido_y_detalles
 from .payments import registrar_pago
-from .pricing import calcular_totales_checkout
+from .pricing import calcular_totales_y_promociones
 from .shipping import registrar_envio_si_aplica
-from .validators import resolver_cliente_y_direccion
+from .validators import validar_checkout
 
 
 class CheckoutService:
     @staticmethod
-    def ejecutar(data: dict) -> dict:
+    def ejecutar(user, data: dict) -> dict:
         with transaction.atomic():
-            cliente, direccion_cliente = resolver_cliente_y_direccion(data)
+            ctx = validar_checkout(user, data)
 
-            productos_bloqueados = obtener_y_bloquear_productos(data["items"])
-            calculo = calcular_totales_checkout(productos_bloqueados, data["items"])
+            productos = bloquear_y_validar_productos(data["items"])
+            calculo = calcular_totales_y_promociones(productos)
 
             factura, detalles_factura = emitir_factura_y_detalles(
-                cliente=cliente,
+                cliente=ctx.cliente,
+                sucursal=ctx.sucursal,
+                vendedor=ctx.vendedor,
                 calculo=calculo,
-                data=data,
             )
 
-            productos_actualizados = descontar_stock_productos(productos_bloqueados)
+            descontar_stock_productos(productos)
 
             pedido, detalles_pedido = crear_pedido_y_detalles(
                 factura=factura,
                 calculo=calculo,
-                data=data,
+                entrega_domicilio=data["entrega_domicilio"],
             )
 
             pago, detalle_pago_tarjeta = registrar_pago(
-                cliente=cliente,
                 factura=factura,
-                data=data,
+                metodo_pago=ctx.metodo_pago,
+                tarjeta=ctx.tarjeta,
             )
 
             envio = registrar_envio_si_aplica(
                 pedido=pedido,
-                direccion_cliente=direccion_cliente,
-                data=data,
+                direccion_cliente=ctx.direccion_cliente,
+                entrega_domicilio=data["entrega_domicilio"],
+                observaciones=data.get("observaciones_envio"),
             )
 
         return {
-            "cliente": cliente,
-            "direccion_cliente": direccion_cliente,
-            "calculo": calculo,
             "factura": factura,
             "detalles_factura": detalles_factura,
-            "productos_actualizados": productos_actualizados,
             "pedido": pedido,
             "detalles_pedido": detalles_pedido,
             "pago": pago,

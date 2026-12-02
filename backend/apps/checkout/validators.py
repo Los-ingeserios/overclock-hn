@@ -1,37 +1,148 @@
-from rest_framework import serializers
-from apps.direcciones.models import DireccionCliente
+# apps/checkout/validators.py
+from dataclasses import dataclass
+
+from django.utils import timezone
+
+from apps.gestion_empresarial.models import (
+    Cliente,
+    DireccionCliente,
+    Sucursal,
+    Vendedor,
+)
+from apps.pagos.models import MetodoPago, Tarjeta
+
+from .exceptions import CheckoutError
 
 
-def validar_cliente_activo(usuario):
+@dataclass(frozen=True)
+class CheckoutContext:
+    cliente: Cliente
+    direccion_cliente: DireccionCliente | None
+    metodo_pago: MetodoPago
+    tarjeta: Tarjeta | None
+    sucursal: Sucursal | None
+    vendedor: Vendedor | None
+
+
+def validar_cliente_activo(usuario) -> Cliente:
     cliente = getattr(usuario, "cliente", None)
+
+    if cliente is None and getattr(usuario, "email", None):
+        cliente = Cliente.objects.filter(correo__iexact=usuario.email).first()
+
     if cliente is None or not cliente.estado:
-        raise serializers.ValidationError({
-            "cliente": "El usuario no tiene un perfil de cliente activo asociado."
-        })
+        raise CheckoutError(
+            "El usuario no tiene un perfil de cliente activo asociado.",
+            field="cliente",
+            code="cliente_no_encontrado",
+        )
+
     return cliente
 
 
-def validar_direccion_envio(cliente, data: dict):
-    entrega_domicilio = data.get("entrega_domicilio", False)
-    id_direccion = data.get("id_direccion")
-
-    if not entrega_domicilio:
+def validar_direccion_envio(cliente: Cliente, data: dict) -> DireccionCliente | None:
+    if not data.get("entrega_domicilio", False):
         return None
 
+    id_direccion = data.get("id_direccion")
     if not id_direccion:
-        raise serializers.ValidationError({
-            "id_direccion": "Este campo es obligatorio cuando se selecciona entrega a domicilio."
-        })
+        raise CheckoutError(
+            "Este campo es obligatorio cuando se selecciona entrega a domicilio.",
+            field="id_direccion",
+            code="direccion_requerida",
+        )
 
     direccion_cliente = (
-        DireccionCliente.objects.select_related("direccion")
-        .filter(cliente=cliente, direccion_id=id_direccion)
+        DireccionCliente.objects.select_related("id_direccion", "id_direccion__id_ciudad")
+        .filter(id_cliente=cliente, id_direccion=id_direccion)
         .first()
     )
-
     if direccion_cliente is None:
-        raise serializers.ValidationError({
-            "id_direccion": "La dirección indicada no existe o no pertenece al cliente."
-        })
+        raise CheckoutError(
+            "La dirección indicada no existe o no pertenece al cliente.",
+            field="id_direccion",
+            code="direccion_invalida",
+        )
 
     return direccion_cliente
+
+
+def validar_metodo_pago_y_tarjeta(cliente: Cliente, data: dict) -> tuple[MetodoPago, Tarjeta | None]:
+    metodo_pago = MetodoPago.objects.filter(pk=data["id_metodo_pago"]).first()
+    if metodo_pago is None:
+        raise CheckoutError(
+            "El método de pago seleccionado no existe.",
+            field="id_metodo_pago",
+            code="metodo_pago_invalido",
+        )
+
+    if not metodo_pago.pago_con_tarjeta:
+        return metodo_pago, None
+
+    id_tarjeta = data.get("id_tarjeta")
+    if not id_tarjeta:
+        raise CheckoutError(
+            "La tarjeta es obligatoria para el método de pago seleccionado.",
+            field="id_tarjeta",
+            code="tarjeta_requerida",
+        )
+
+    tarjeta = Tarjeta.objects.filter(pk=id_tarjeta, id_cliente=cliente).first()
+    if tarjeta is None:
+        raise CheckoutError(
+            "La tarjeta no existe o no pertenece al cliente.",
+            field="id_tarjeta",
+            code="tarjeta_invalida",
+        )
+
+    if tarjeta.fecha_vencimiento <= timezone.localdate():
+        raise CheckoutError(
+            "La tarjeta está vencida o vence hoy y no puede utilizarse.",
+            field="id_tarjeta",
+            code="tarjeta_vencida",
+        )
+
+    return metodo_pago, tarjeta
+
+
+def validar_sucursal_y_vendedor(data: dict) -> tuple[Sucursal | None, Vendedor | None]:
+    """Ambos son opcionales (compras web): si no se envían, quedan en None."""
+    sucursal = None
+    id_sucursal = data.get("id_sucursal")
+    if id_sucursal is not None:
+        sucursal = Sucursal.objects.filter(pk=id_sucursal, estado=True).first()
+        if sucursal is None:
+            raise CheckoutError(
+                "La sucursal indicada no existe o no está activa.",
+                field="id_sucursal",
+                code="sucursal_invalida",
+            )
+
+    vendedor = None
+    id_vendedor = data.get("id_vendedor")
+    if id_vendedor is not None:
+        vendedor = Vendedor.objects.filter(pk=id_vendedor, estado=True).first()
+        if vendedor is None:
+            raise CheckoutError(
+                "El vendedor indicado no existe o no está activo.",
+                field="id_vendedor",
+                code="vendedor_invalido",
+            )
+
+    return sucursal, vendedor
+
+
+def validar_checkout(usuario, data: dict) -> CheckoutContext:
+    cliente = validar_cliente_activo(usuario)
+    direccion_cliente = validar_direccion_envio(cliente, data)
+    metodo_pago, tarjeta = validar_metodo_pago_y_tarjeta(cliente, data)
+    sucursal, vendedor = validar_sucursal_y_vendedor(data)
+
+    return CheckoutContext(
+        cliente=cliente,
+        direccion_cliente=direccion_cliente,
+        metodo_pago=metodo_pago,
+        tarjeta=tarjeta,
+        sucursal=sucursal,
+        vendedor=vendedor,
+    )

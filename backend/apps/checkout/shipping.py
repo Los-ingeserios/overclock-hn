@@ -1,58 +1,60 @@
 import secrets
-from rest_framework import serializers
+
+from django.db.models import Count, Q
 
 from apps.gestion_empresarial.models import DireccionCliente
 from apps.pedidos.models import Envio, Pedido, Repartidor
 
+from .exceptions import CheckoutError, SinRepartidoresError
+
+ESTADOS_ENVIO_ACTIVOS = (
+    Envio.EstadoEnvio.EN_PREPARACION,
+    Envio.EstadoEnvio.EN_CAMINO,
+)
+
 
 def _generar_numero_guia() -> str:
-    for _ in range(20):
-        guia = f"GUI-{secrets.token_hex(8).upper()}"[:20]
-        if not Envio.objects.filter(numero_guia=guia).exists():
-            return guia
+    return f"GUI-{secrets.token_hex(8).upper()}"
 
-    raise serializers.ValidationError({
-        "numero_guia": "No se pudo generar un número de guía único."
-    })
+
+def _seleccionar_repartidor() -> Repartidor:
+    repartidor = (
+        Repartidor.objects.filter(estado=True)
+        .filter(Q(id_empresa__isnull=True) | Q(id_empresa__estado=True))
+        .annotate(
+            envios_activos=Count("envio", filter=Q(envio__estado__in=ESTADOS_ENVIO_ACTIVOS))
+        )
+        .order_by("envios_activos", "id_repartidor")
+        .first()
+    )
+
+    if repartidor is None:
+        raise SinRepartidoresError("No hay repartidores disponibles para asignar el envío.")
+
+    return repartidor
 
 
 def registrar_envio_si_aplica(
     pedido: Pedido,
     direccion_cliente: DireccionCliente | None,
-    data: dict,
+    entrega_domicilio: bool,
+    observaciones: str | None,
 ) -> Envio | None:
-    entrega_domicilio = bool(data.get("entrega_domicilio", False))
     if not entrega_domicilio:
         return None
 
     if direccion_cliente is None:
-        raise serializers.ValidationError({
-            "id_direccion": "Se requiere una dirección válida para registrar el envío a domicilio."
-        })
+        raise CheckoutError(
+            "Se requiere una dirección válida para el envío a domicilio.",
+            field="id_direccion",
+            code="direccion_requerida",
+        )
 
-    id_repartidor = data.get("id_repartidor")
-    if id_repartidor is not None:
-        repartidor = Repartidor.objects.filter(pk=id_repartidor, estado=True).first()
-        if repartidor is None:
-            raise serializers.ValidationError({
-                "id_repartidor": "El repartidor indicado no existe o no está activo."
-            })
-    else:
-        repartidor = Repartidor.objects.filter(estado=True).order_by("id_repartidor").first()
-        if repartidor is None:
-            raise serializers.ValidationError({
-                "repartidor": "No hay repartidores activos disponibles para asignar el envío."
-            })
-
-    numero_guia = _generar_numero_guia()
-    observaciones = data.get("observaciones")
-
-    envio = Envio.objects.create(
+    return Envio.objects.create(
         id_pedido=pedido,
-        id_repartidor=repartidor,
+        id_repartidor=_seleccionar_repartidor(),
         id_direccion=direccion_cliente.id_direccion,
-        numero_guia=numero_guia,
-        observaciones=observaciones,
+        numero_guia=_generar_numero_guia(),
+        observaciones=observaciones or None,
         estado=Envio.EstadoEnvio.EN_PREPARACION,
     )
-    return envio

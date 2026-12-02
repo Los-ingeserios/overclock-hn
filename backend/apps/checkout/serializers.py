@@ -1,84 +1,37 @@
 from rest_framework import serializers
 
 from apps.facturacion.models import DetalleFactura, Factura
-from apps.pagos.models import DetallesPagoTarjeta, MetodoPago, Pago
+from apps.pagos.models import DetallesPagoTarjeta, Pago
 from apps.pedidos.models import DetallePedido, Envio, Pedido
 
+MAX_ITEMS_CARRITO = 50
 
 class CheckoutItemSerializer(serializers.Serializer):
     id_producto = serializers.IntegerField(min_value=1)
     cantidad = serializers.IntegerField(min_value=1)
 
 
-class CheckoutItemsListSerializer(serializers.ListSerializer):
-    child = CheckoutItemSerializer()
-    allow_empty = False
-
-    def validate(self, attrs):
-        seen_ids = set()
-        duplicated_ids = set()
-
-        for item in attrs:
-            product_id = item["id_producto"]
-            if product_id in seen_ids:
-                duplicated_ids.add(product_id)
-            seen_ids.add(product_id)
-
-        if duplicated_ids:
-            ids_str = ", ".join(str(pid) for pid in sorted(duplicated_ids))
-            raise serializers.ValidationError(
-                f"No se permiten productos duplicados en el carrito (id_producto repetidos: {ids_str})."
-            )
-
-        return attrs
-
-
 class CheckoutRequestSerializer(serializers.Serializer):
-    items = CheckoutItemsListSerializer()
+    items = CheckoutItemSerializer(many=True, allow_empty=False, max_length=MAX_ITEMS_CARRITO)
     entrega_domicilio = serializers.BooleanField(default=False)
     id_direccion = serializers.IntegerField(min_value=1, required=False, allow_null=True)
     observaciones_envio = serializers.CharField(
-        max_length=500,
-        required=False,
-        allow_blank=True,
-        allow_null=True,
+        max_length=500, required=False, allow_blank=True, allow_null=True
     )
-    id_repartidor = serializers.IntegerField(min_value=1, required=False, allow_null=True)
     id_metodo_pago = serializers.IntegerField(min_value=1)
     id_tarjeta = serializers.IntegerField(min_value=1, required=False, allow_null=True)
-    codigo_autorizacion = serializers.CharField(
-        max_length=50,
-        required=False,
-        allow_blank=True,
-        allow_null=True,
-    )
     id_sucursal = serializers.IntegerField(min_value=1, required=False, allow_null=True)
     id_vendedor = serializers.IntegerField(min_value=1, required=False, allow_null=True)
 
-    def validate(self, attrs):
-        entrega_domicilio = attrs.get("entrega_domicilio", False)
-        id_direccion = attrs.get("id_direccion")
-        id_metodo_pago = attrs["id_metodo_pago"]
-        id_tarjeta = attrs.get("id_tarjeta")
-
-        if entrega_domicilio and not id_direccion:
-            raise serializers.ValidationError({
-                "id_direccion": "Este campo es obligatorio cuando se selecciona entrega a domicilio."
-            })
-
-        metodo_pago = MetodoPago.objects.filter(pk=id_metodo_pago).first()
-        if not metodo_pago:
-            raise serializers.ValidationError({
-                "id_metodo_pago": "El método de pago seleccionado no existe."
-            })
-
-        if metodo_pago.pago_con_tarjeta and not id_tarjeta:
-            raise serializers.ValidationError({
-                "id_tarjeta": "Este campo es obligatorio para el método de pago seleccionado."
-            })
-
-        return attrs
-
+    def validate_items(self, items):
+        ids = [item["id_producto"] for item in items]
+        duplicados = sorted({pid for pid in ids if ids.count(pid) > 1})
+        if duplicados:
+            raise serializers.ValidationError(
+                "No se permiten productos duplicados en el carrito "
+                f"(id_producto repetidos: {', '.join(map(str, duplicados))})."
+            )
+        return items
 
 class DetalleFacturaResponseSerializer(serializers.ModelSerializer):
     id_producto = serializers.IntegerField(source="id_producto_id", read_only=True)
@@ -87,7 +40,7 @@ class DetalleFacturaResponseSerializer(serializers.ModelSerializer):
     class Meta:
         model = DetalleFactura
         fields = [
-            "id_detalles_factura",
+            "id_detalle_factura",  # corregido: singular, como en el modelo
             "id_producto",
             "id_promocion",
             "precio_venta",
@@ -128,7 +81,7 @@ class FacturaResponseSerializer(serializers.ModelSerializer):
 class DetallePedidoResponseSerializer(serializers.ModelSerializer):
     id_producto = serializers.IntegerField(source="id_producto_id", read_only=True)
     id_promocion = serializers.IntegerField(source="id_promocion_id", read_only=True, allow_null=True)
-    nombre_producto = serializers.CharField(source="id_producto.nombre", read_only=True)
+    nombre_producto = serializers.CharField(source="id_producto.modelo", read_only=True)
 
     class Meta:
         model = DetallePedido
