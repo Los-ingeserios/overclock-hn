@@ -189,8 +189,9 @@ export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
 				icon: Banknote,
 				table: "pagos + detalles_pagos_tarjetas",
 				endpoint: "/api/v1/pagos/",
-				status: "pending",
+				status: "ready",
 				description: "Registro de pagos aplicados a facturas y códigos de autorización.",
+				allowedRoles: ["GEN", "SUP", "EMPL"]
 			},
 			{
 				path: "metodos-pago",
@@ -208,8 +209,9 @@ export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
 				icon: CreditCard,
 				table: "tarjetas",
 				endpoint: "/api/v1/tarjetas/",
-				status: "pending",
+				status: "ready",
 				description: "Tarjetas de crédito y débito registradas por los clientes.",
+				allowedRoles: ["GEN", "SUP", "EMPL"]
 			},
 		],
 	},
