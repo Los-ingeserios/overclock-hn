@@ -14,14 +14,13 @@ class CheckoutItemSerializer(serializers.Serializer):
 class CheckoutRequestSerializer(serializers.Serializer):
     items = CheckoutItemSerializer(many=True, allow_empty=False, max_length=MAX_ITEMS_CARRITO)
     entrega_domicilio = serializers.BooleanField(default=False)
-    id_direccion = serializers.IntegerField(min_value=1, required=False, allow_null=True)
+    id_direccion_envio = serializers.IntegerField(min_value=1, required=False, allow_null=True)
     observaciones_envio = serializers.CharField(
         max_length=500, required=False, allow_blank=True, allow_null=True
     )
     id_metodo_pago = serializers.IntegerField(min_value=1)
     id_tarjeta = serializers.IntegerField(min_value=1, required=False, allow_null=True)
     id_sucursal = serializers.IntegerField(min_value=1, required=False, allow_null=True)
-    id_vendedor = serializers.IntegerField(min_value=1, required=False, allow_null=True)
 
     def validate_items(self, items):
         ids = [item["id_producto"] for item in items]
@@ -40,7 +39,7 @@ class DetalleFacturaResponseSerializer(serializers.ModelSerializer):
     class Meta:
         model = DetalleFactura
         fields = [
-            "id_detalle_factura",  # corregido: singular, como en el modelo
+            "id_detalle_factura",
             "id_producto",
             "id_promocion",
             "precio_venta",
@@ -56,6 +55,9 @@ class FacturaResponseSerializer(serializers.ModelSerializer):
     id_cliente = serializers.IntegerField(source="id_cliente_id", read_only=True)
     id_sucursal = serializers.IntegerField(source="id_sucursal_id", read_only=True, allow_null=True)
     id_vendedor = serializers.IntegerField(source="id_vendedor_id", read_only=True, allow_null=True)
+    fecha_limite_emision = serializers.DateField(
+        source="id_comprobante_fiscal.fecha_limite", read_only=True, allow_null=True
+    )
 
     class Meta:
         model = Factura
@@ -66,6 +68,7 @@ class FacturaResponseSerializer(serializers.ModelSerializer):
             "id_vendedor",
             "numero_factura",
             "cai",
+            "fecha_limite_emision",
             "fecha_emision",
             "importe_exonerado",
             "importe_exento",

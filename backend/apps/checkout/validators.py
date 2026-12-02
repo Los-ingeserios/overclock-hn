@@ -44,11 +44,11 @@ def validar_direccion_envio(cliente: Cliente, data: dict) -> DireccionCliente | 
     if not data.get("entrega_domicilio", False):
         return None
 
-    id_direccion = data.get("id_direccion")
+    id_direccion = data.get("id_direccion_envio")
     if not id_direccion:
         raise CheckoutError(
             "Este campo es obligatorio cuando se selecciona entrega a domicilio.",
-            field="id_direccion",
+            field="id_direccion_envio",
             code="direccion_requerida",
         )
 
@@ -60,7 +60,7 @@ def validar_direccion_envio(cliente: Cliente, data: dict) -> DireccionCliente | 
     if direccion_cliente is None:
         raise CheckoutError(
             "La dirección indicada no existe o no pertenece al cliente.",
-            field="id_direccion",
+            field="id_direccion_envio",
             code="direccion_invalida",
         )
 
@@ -105,38 +105,45 @@ def validar_metodo_pago_y_tarjeta(cliente: Cliente, data: dict) -> tuple[MetodoP
     return metodo_pago, tarjeta
 
 
-def validar_sucursal_y_vendedor(data: dict) -> tuple[Sucursal | None, Vendedor | None]:
-    """Ambos son opcionales (compras web): si no se envían, quedan en None."""
-    sucursal = None
+def validar_sucursal(data: dict) -> Sucursal | None:
+    if data.get("entrega_domicilio", False):
+        return None
+
     id_sucursal = data.get("id_sucursal")
-    if id_sucursal is not None:
-        sucursal = Sucursal.objects.filter(pk=id_sucursal, estado=True).first()
-        if sucursal is None:
-            raise CheckoutError(
-                "La sucursal indicada no existe o no está activa.",
-                field="id_sucursal",
-                code="sucursal_invalida",
-            )
+    if id_sucursal is None:
+        raise CheckoutError(
+            "Debe indicar la sucursal donde se retirará el pedido.",
+            field="id_sucursal",
+            code="sucursal_requerida",
+        )
 
-    vendedor = None
-    id_vendedor = data.get("id_vendedor")
-    if id_vendedor is not None:
-        vendedor = Vendedor.objects.filter(pk=id_vendedor, estado=True).first()
-        if vendedor is None:
-            raise CheckoutError(
-                "El vendedor indicado no existe o no está activo.",
-                field="id_vendedor",
-                code="vendedor_invalido",
-            )
+    sucursal = Sucursal.objects.filter(pk=id_sucursal, estado=True).first()
+    if sucursal is None:
+        raise CheckoutError(
+            "La sucursal indicada no existe o no está activa.",
+            field="id_sucursal",
+            code="sucursal_invalida",
+        )
+    return sucursal
 
-    return sucursal, vendedor
+
+def obtener_vendedor(usuario) -> Vendedor | None:
+    vendedor = getattr(usuario, "vendedor", None)
+    if vendedor is not None and not vendedor.estado:
+        raise CheckoutError(
+            "El vendedor asociado al usuario no está activo.",
+            field="vendedor",
+            code="vendedor_inactivo",
+        )
+    return vendedor
 
 
 def validar_checkout(usuario, data: dict) -> CheckoutContext:
     cliente = validar_cliente_activo(usuario)
     direccion_cliente = validar_direccion_envio(cliente, data)
     metodo_pago, tarjeta = validar_metodo_pago_y_tarjeta(cliente, data)
-    sucursal, vendedor = validar_sucursal_y_vendedor(data)
+    sucursal = validar_sucursal(data)
+    vendedor = obtener_vendedor(usuario)
 
     return CheckoutContext(
         cliente=cliente,

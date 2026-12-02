@@ -11,15 +11,14 @@ def redondear_monto(valor: Decimal) -> Decimal:
     return valor.quantize(DINERO_QUANT, rounding=ROUND_HALF_UP)
 
 
-def porcentaje_a_tasa(porcentaje: Decimal) -> Decimal:
-    porcentaje = Decimal(porcentaje)
-    if porcentaje <= 0 or porcentaje >= 100:
-        raise ValueError(f"El porcentaje de descuento {porcentaje} debe ser mayor que 0 y menor que 100.")
+def normalizar_tasa(valor: Decimal) -> Decimal:
+    tasa = Decimal(valor)
+    if tasa <= 0 or tasa >= 1:
+        raise ValueError(
+            f"La tasa de descuento {tasa} debe ser mayor que 0 y menor que 1 (0.15 = 15%)."
+        )
 
-    tasa = porcentaje / Decimal("100")
     tasa_redondeada = tasa.quantize(TASA_QUANT, rounding=ROUND_HALF_UP)
     if tasa_redondeada != tasa:
-        raise ValueError(
-            f"El porcentaje de descuento {porcentaje} no es representable con 2 decimales en la tasa."
-        )
+        raise ValueError(f"La tasa de descuento {tasa} no es representable con 2 decimales.")
     return tasa_redondeada

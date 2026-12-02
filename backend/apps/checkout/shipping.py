@@ -22,7 +22,7 @@ def _seleccionar_repartidor() -> Repartidor:
         Repartidor.objects.filter(estado=True)
         .filter(Q(id_empresa__isnull=True) | Q(id_empresa__estado=True))
         .annotate(
-            envios_activos=Count("envio", filter=Q(envio__estado__in=ESTADOS_ENVIO_ACTIVOS))
+            envios_activos=Count("envios", filter=Q(envios__estado__in=ESTADOS_ENVIO_ACTIVOS))
         )
         .order_by("envios_activos", "id_repartidor")
         .first()

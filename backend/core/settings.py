@@ -207,4 +207,5 @@ SPECTACULAR_SETTINGS = {
 # Por defecto apunta a la clase User de Django, y se debe escribir para apuntar a la clase personalizada de Usuario
 AUTH_USER_MODEL = 'usuarios.Usuario'
 
-SAR_CAI_ACTIVO = "A1B2C3-D4E5F6-A7B8C9-D0E1F2-A3B4C5-D6"
+# CAI para la emsion de facturas electrónicas, por ahora se mantiene un valor por defecto, pero se tendria que manejar en la tabla de comprobantes fiscales.
+SAR_CAI_ACTIVO = env("SAR_CAI_ACTIVO", default="7F3A9C-2B41E8-D05A6F-91C47E-38B2D0-5A")

@@ -6,7 +6,7 @@ from django.utils import timezone
 from apps.inventario.models import Producto, PromocionProducto
 
 from .exceptions import CheckoutError
-from .money import CERO, ISV_PORCENTAJE, porcentaje_a_tasa, redondear_monto
+from .money import CERO, ISV_PORCENTAJE, normalizar_tasa, redondear_monto
 
 def _mejores_promociones(productos_validados: dict[int, tuple[Producto, int]]) -> dict[int, tuple]:
     """Devuelve {id_producto: (promocion, tasa)} con la mejor promo aplicable por producto."""
@@ -41,7 +41,7 @@ def _mejores_promociones(productos_validados: dict[int, tuple[Producto, int]]) -
             continue
 
         try:
-            tasa = porcentaje_a_tasa(promo.porcentaje_descuento)
+            tasa = normalizar_tasa(promo.porcentaje_descuento)
         except ValueError as exc:
             raise CheckoutError(
                 f"La promoción #{promo.pk} tiene un porcentaje inválido: {exc}",
