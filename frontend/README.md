@@ -1,24 +1,76 @@
-# 💻 Frontend - Overclock HN (React + Vite + Tailwind)
+# Frontend - Overclock HN (React + TypeScript + Vite + Tailwind)
 
-Bienvenidos al Frontend. Aquí consumiremos la API de Django para maquetar el Catálogo, el Carrito y el Dashboard Analítico.
+Aplicación web de **Overclock HN** (Tienda Pública + Panel Administrativo) conectada en vivo a la API REST de Django.
 
-## 🚀 Pasos para levantar el entorno local
+## Pasos para levantar el entorno local
 
-**1. Instalar Node Modules**
-La primera vez que clones el repositorio, o si alguien instaló una nueva librería (como Axios o React Router), debes instalar las dependencias:
+### 1. Instalar dependencias
+
+Cada vez que clones el repositorio o bajes cambios de `develop`:
+
 ```bash
 npm install
 ```
-2. Levantar el Servidor de Desarrollo (Vite)
 
-```Bash
-npm run dev
+### 2. Variable de entorno (opcional)
+
+Por defecto el cliente HTTP apunta a `http://127.0.0.1:8000/api/v1`. Si necesitas cambiar la URL del backend, crea `frontend/.env`:
+
+```env
+VITE_API_URL=[http://127.0.0.1:8000/api/v1](http://127.0.0.1:8000/api/v1)
 ```
-Esto abrirá la aplicación en http://localhost:5173/.
 
-### Reglas de Desarrollo
-**Estilos**: Estamos usando Tailwind CSS. No crees archivos .css puros a menos que sea estrictamente necesario. Usa las clases utilitarias de Tailwind directamente en el className de los componentes.
+### 3. Levantar el servidor de desarrollo y validar compilación
 
-**Componentes**: Si un botón o tarjeta se repite mucho, sácalo a la carpeta /src/components/ para reutilizarlo.
+```bash
+# Modo desarrollo (http://localhost:5173/)
+npm run dev
 
-**Peticiones**: Usaremos axios para pegarle a la API de Django. Las peticiones irán en la carpeta /src/services/.
+# Validación estricta de TypeScript + build de producción (correr antes de cada commit)
+npm run build
+```
+
+---
+
+## Estructura del proyecto (`src/`)
+
+```text
+src/
+├── components/      # Componentes reutilizables (Navbar, Footer, ProductCard, HeroSlider, guards de auth)
+├── config/          # Configuración centralizada (adminNav.ts para el sidebar del panel admin)
+├── hooks/           # Custom hooks de lógica y formularios (useCrudResource, useHome, useCatalog, useMyAccount, useAdmin*)
+├── layouts/         # ClientLayout (tienda pública) y AdminLayout (sidebar colapsable con buscador)
+├── lib/             # Cliente Axios con JWT (api.ts), parseo de errores DRF (apiError.ts) y utilidades (format.ts)
+├── pages/           # Vistas presentacionales públicas (Home, Catalog, ProductDetail, Cart, MyAccount, Auth) y /admin
+├── schemas/         # Esquemas Zod (única fuente de verdad para formularios y tipos de payload)
+├── services/        # Capa HTTP (createCrudService.ts y servicios por recurso)
+├── store/           # Estado global persistente con Zustand (useAuthStore.ts y useCartStore.ts)
+└── types/           # Interfaces TypeScript compartidas (api.ts, products.ts, auth.ts, etc.)
+```
+
+---
+
+## Estándares y Reglas de Desarrollo
+
+- **Estilos (Tailwind CSS v4):** Usa los tokens de color definidos en `src/index.css` (`bg-brand-bg`, `bg-brand-surface`, `text-brand-white`, `text-brand-muted`, `brand-primary`, `border-brand-divider`). Evita crear archivos `.css` manuales.
+- **Autenticación y HTTP (`src/lib/api.ts`):** Todas las peticiones al backend deben usar la instancia `api`. Adjunta automáticamente el header `Authorization: Bearer <token>` y renueva el token en `/token/refresh/` ante un `401`.
+- **Estado global (`src/store/`):**
+    - `useAuthStore`: persiste usuario (`id_cliente`, `is_admin`, `rol_admin`) y tokens JWT en `localStorage` (`overclock-hn-auth`).
+    - `useCartStore`: persiste los ítems del carrito en `localStorage` (`overclock-hn-cart`), controla tope de stock y calcula Subtotal + ISV 15% SAR.
+- **Tipos y helpers compartidos:**
+    - `PaginatedResponse<T>` y `ApiErrorResponse` viven en `src/types/api.ts`.
+    - Los tipos de productos (`ProductBase`, `ProductOption`, `CatalogProduct`, `ProductDetail`, `AdminProduct`, `PromoProduct`) están unificados en `src/types/products.ts`.
+    - Usa `formatLempira`, `getProductImage`, `formatClientName` y `parseSpecification` desde `src/lib/format.ts` para no duplicar lógica en las vistas.
+
+---
+
+## Patrón oficial para agregar un nuevo módulo CRUD en `/admin`
+
+Para mantener el código limpio y uniforme, sigue siempre este flujo:
+
+1. **Esquema Zod (`src/schemas/`):** define validaciones y exporta `*FormInput` (`z.input`) y `*Payload` (`z.output`).
+2. **Tipo (`src/types/`):** extiende `*Payload` agregando únicamente la llave primaria de PostgreSQL.
+3. **Servicio (`src/services/`):** usa `createCrudService<TItem, TPayload>("/endpoint/")` (normaliza la `/` final de Django y trae `getAllPages()` para los `<select>`).
+4. **Hook (`src/hooks/`):** combina `useCrudResource` + `useForm` con `zodResolver`.
+5. **Vista (`src/pages/admin/`):** componente presentacional sin llamadas directas a Axios.
+6. **Activación:** cambia `status: "pending"` a `"ready"` en `src/config/adminNav.ts` y registra la `<Route>` dentro de `/admin` en `src/App.tsx`.

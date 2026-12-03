@@ -10,20 +10,31 @@ For the full list of settings and their values, see
 https://docs.djangoproject.com/en/6.1/ref/settings/
 """
 
+# Se importa el paquete django-environ para poder realizar la configuracion usando variables de entorno
+import environ
 from pathlib import Path
+
+# Se importa datetime para especificar el tiempo de vencimiento de los token
+from datetime import timedelta
+
+env = environ.Env(
+    DEBUG=(bool, False)
+)
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
 
+# Lee las variables de entorno desde el archivo en la ruta base del proyecto
+environ.Env.read_env(BASE_DIR / '.env')
 
 # Quick-start development settings - unsuitable for production
 # See https://docs.djangoproject.com/en/6.1/howto/deployment/checklist/
 
 # SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = 'django-insecure-e047zwv)#sz(8psnoidf=or5tv1ii43^7$=nqaw@%#1v(sl(87'
+SECRET_KEY = env('SECRET_KEY')
 
 # SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = True
+DEBUG = env('DEBUG')
 
 ALLOWED_HOSTS = []
 
@@ -38,11 +49,27 @@ INSTALLED_APPS = [
     'django.contrib.sessions',
     'django.contrib.messages',
     'django.contrib.staticfiles',
+    # Aplicacion para reconocer los tipos de datos de PostgreSQL
+    'django.contrib.postgres',
     # Third-party libraries
     'rest_framework',
     'corsheaders',
+    'rest_framework_simplejwt',
+    'django_filters',
+    'drf_spectacular',
     # Custom Apps for the project
     'apps.usuarios',
+    'apps.compras',
+    'apps.direcciones',
+    'apps.facturacion',
+    'apps.gestion_empresarial',
+    'apps.inventario',
+    'apps.pagos',
+    'apps.pedidos',
+    'apps.proveedores',
+    'apps.garantias',
+    'apps.checkout',
+    'apps.dashboard'
 ]
 
 MIDDLEWARE = [
@@ -82,14 +109,9 @@ WSGI_APPLICATION = 'core.wsgi.application'
 # https://docs.djangoproject.com/en/6.1/ref/settings/#databases
 # Database configuration
 DATABASES = {
-    'default': {
-        'ENGINE': 'django.db.backends.postgresql',
-        'NAME': 'overclock_hn',
-        'USER': 'postgres',
-        'PASSWORD': 'OverClock_HN_IIIPAC_2026.',
-        'HOST': 'localhost',
-        'PORT': '5432'
-    }
+    # La funcion db() busca el valor de la variabla de entorno DATABASE_URL
+    # Esto incluye host, puerto, nombre de base de datos e informacion de autenticacion
+    'default': env.db()
 }
 
 
@@ -123,7 +145,6 @@ USE_I18N = True
 
 USE_TZ = True
 
-
 # Static files (CSS, JavaScript, Images)
 # https://docs.djangoproject.com/en/6.1/howto/static-files/
 
@@ -132,9 +153,79 @@ STATIC_URL = 'static/'
 
 # Email
 # https://docs.djangoproject.com/en/6.1/topics/email/#topic-email-configuration
+# Email (Gmail SMTP con fallback automático a consola si no hay credenciales en .env)
+EMAIL_HOST = env("EMAIL_HOST", default="smtp.gmail.com")
+EMAIL_PORT = env.int("EMAIL_PORT", default=587)
+EMAIL_USE_TLS = env("EMAIL_SECURE", default="tls").lower() == "tls"
+EMAIL_HOST_USER = env("EMAIL_USER", default="")
+EMAIL_HOST_PASSWORD = env("EMAIL_PASS", default="")
+DEFAULT_FROM_EMAIL = env("DEFAULT_FROM_EMAIL", default=EMAIL_HOST_USER or "noreply@overclockhn.com")
 
-MAILERS = {
-    'default': {
-        'BACKEND': 'django.core.mail.backends.console.EmailBackend',
+EMAIL_BACKEND = (
+    "django.core.mail.backends.smtp.EmailBackend"
+    if (EMAIL_HOST_USER and EMAIL_HOST_PASSWORD)
+    else "django.core.mail.backends.console.EmailBackend"
+)
+FRONTEND_URL = env("FRONTEND_URL", default="http://localhost:5173")
+
+# Configuraciones respectiva a la API REST
+REST_FRAMEWORK = {
+    # Configuracion dedicada a la paginacion en las respuestas
+    # Se aplica a todos los objetos
+    'DEFAULT_PAGINATION_CLASS': 'rest_framework.pagination.PageNumberPagination',
+    'PAGE_SIZE': 10,
+
+    # Configuracion de versionamiento
+    'DEFAULT_VERSIONING_CLASS': 'rest_framework.versioning.NamespaceVersioning',
+    'DEFAULT_VERSION': 'v1',
+    'ALLOWED_VERSIONS': ['v1', 'v2', 'v3'],
+
+    # Configuracion de la clase empleada para la autenticacion
+    'DEFAULT_AUTHENTICATION_CLASSES': [
+        'rest_framework_simplejwt.authentication.JWTAuthentication',
+    ],
+
+    'EXCEPTION_HANDLER': 'core.exceptions.custom_exception_handler',
+
+    # Configuracion de schemas con drf-spectacular
+    'DEFAULT_SCHEMA_CLASS': 'drf_spectacular.openapi.AutoSchema',
+}
+
+SIMPLE_JWT = {
+    'ACCESS_TOKEN_LIFETIME': timedelta(minutes=30),
+    'REFRESH_TOKEN_LIFETIME': timedelta(days=1),
+}
+
+# Configuracion iniciales de spectacular
+SPECTACULAR_SETTINGS = {
+    'TITLE': 'Overclock-hn API',
+    'DESCRIPTION': 'Si el ingeniero lee esto que nos preste la play para jugar GTA VI',
+    'VERSION': '1.0.0',
+    'SERVE_INCLUDE_SCHEMA': False,
+    'ENUM_NAME_OVERRIDES': {
+        'EstadoPagoEnum': [
+            ('Pendiente', 'Pendiente'),
+            ('Cancelado', 'Cancelado'),
+            ('Completado', 'Completado'),
+        ],
+        'EstadoPedidoEnum': [
+            ('Pendiente', 'Pendiente'),
+            ('Atrasado', 'Atrasado'),
+            ('Completado', 'Completado'),
+            ('Cancelado', 'Cancelado'),
+        ],
+        'EstadoEnvioEnum': [
+            ('En preparacion', 'En preparacion'),
+            ('En camino', 'En camino'),
+            ('Entregado', 'Entregado'),
+            ('Cancelado', 'Cancelado'),
+        ],
     },
 }
+
+# Configuracion para habilitar el usuario personalizado
+# Por defecto apunta a la clase User de Django, y se debe escribir para apuntar a la clase personalizada de Usuario
+AUTH_USER_MODEL = 'usuarios.Usuario'
+
+# CAI para la emsion de facturas electrónicas, por ahora se mantiene un valor por defecto, pero se tendria que manejar en la tabla de comprobantes fiscales.
+SAR_CAI_ACTIVO = env("SAR_CAI_ACTIVO", default="7F3A9C-2B41E8-D05A6F-91C47E-38B2D0-5A")
