@@ -1,91 +1,112 @@
-from rest_framework import serializers
 from django.utils import timezone
-from django.db import transaction
+from rest_framework import serializers
 
 from apps.pagos.models import (
-    Tarjeta, 
-    MetodoPago, 
-    Pago, 
-    DetallesPagoTarjeta
+    DetallesPagoTarjeta,
+    MetodoPago,
+    Pago,
+    Tarjeta,
 )
 
-# -- ADMINISTRADORES Y CLIENTES --
 class TarjetaSerializer(serializers.ModelSerializer):
     class Meta:
         model = Tarjeta
         fields = [
-            "id_tarjeta", 
-            "id_cliente", 
-            "nombre_titular", 
-            "numero_tarjeta", 
-            "fecha_vencimiento", 
-            "cvv", 
-            "tipo_tarjeta"
+            "id_tarjeta",
+            "id_cliente",
+            "nombre_titular",
+            "numero_tarjeta",
+            "fecha_vencimiento",
+            "cvv",
+            "tipo_tarjeta",
         ]
-        # El campo id_cliente lo obtiene del usuario autenticado
         read_only_fields = ["id_tarjeta", "id_cliente"]
+        # Proteget cvv
+        extra_kwargs = {
+            "cvv": {"write_only": True},
+        }
+
+    def validate_numero_tarjeta(self, value):
+        digits = "".join(ch for ch in value if ch.isdigit())
+        if not (13 <= len(digits) <= 19):
+            raise serializers.ValidationError(
+                "El número de tarjeta debe contener entre 13 y 19 dígitos."
+            )
+        return digits
+
+    def validate_cvv(self, value):
+        clean = value.strip()
+        if not clean.isdigit() or len(clean) not in (3, 4):
+            raise serializers.ValidationError(
+                "El CVV debe contener 3 o 4 dígitos numéricos."
+            )
+        return clean
 
     def validate_fecha_vencimiento(self, value):
         if value < timezone.localdate():
-            raise serializers.ValidationError(
-                "La tarjeta se encuentra vencida"
-            )
+            raise serializers.ValidationError("La tarjeta se encuentra vencida.")
         return value
 
     def validate(self, attrs):
-        instance = self.instance
+        request = self.context.get("request")
+        cliente = getattr(self.instance, "id_cliente", None)
+        if cliente is None and request and request.user.is_authenticated:
+            cliente = getattr(request.user, "cliente", None)
 
-        cliente = attrs.get(
-            "id_cliente",
-            instance.id_cliente if instance else None
-        )
+        nombre_titular = (
+            attrs.get("nombre_titular")
+            or getattr(self.instance, "nombre_titular", "")
+            or ""
+        ).lower()
 
-        nombre_titular = attrs.get(
-            "nombre_titular",
-            instance.nombre_titular if instance else None
-        )
+        if cliente and nombre_titular:
+            if (
+                cliente.primer_nombre.lower() not in nombre_titular
+                or cliente.primer_apellido.lower() not in nombre_titular
+            ):
+                raise serializers.ValidationError(
+                    {
+                        "nombre_titular": (
+                            "El nombre del titular debe incluir el primer nombre "
+                            "y primer apellido del cliente."
+                        )
+                    }
+                )
+        return attrs
 
-        if cliente and (cliente.primer_nombre not in nombre_titular or cliente.primer_apellido not in nombre_titular):
-            raise serializers.ValidationError(
-                {"error": "El nombre del cliente no corresponde con el nombre del titular"}
-            )
-        return attrs 
-
-class MetodosPagoSerializer(serializers.ModelSerializer):  
+class MetodosPagoSerializer(serializers.ModelSerializer):
     class Meta:
         model = MetodoPago
         fields = [
             "id_metodo_pago",
-            "nombre", 
-            "descripcion", 
-            "condicion_pago", 
-            "numero_referencia", 
-            "pago_con_tarjeta"
+            "nombre",
+            "descripcion",
+            "condicion_pago",
+            "numero_referencia",
+            "pago_con_tarjeta",
         ]
         read_only_fields = ["id_metodo_pago"]
 
-# -- SOLO ADMINISTRADORES, INSERTA DESDE PAGOS --
 class DetallesPagosTarjetasSerializer(serializers.ModelSerializer):
     class Meta:
         model = DetallesPagoTarjeta
         fields = [
-            "id_tarjeta", 
-            "codigo_autorizacion"
+            "id_tarjeta",
+            "codigo_autorizacion",
         ]
 
-# Este serializer esta destinado a visualizar los pagos generados
-class PagoSerializer(serializers.ModelSerializer):  
+class PagoSerializer(serializers.ModelSerializer):
     detalles_pagos_tarjetas = DetallesPagosTarjetasSerializer(many=True, read_only=True)
 
     class Meta:
         model = Pago
         fields = [
-            "id_pago", 
+            "id_pago",
             "id_factura",
-            "id_metodo_pago", 
-            "codigo_pago", 
-            "fecha_emision", 
-            "monto_pagado", 
+            "id_metodo_pago",
+            "codigo_pago",
+            "fecha_emision",
+            "monto_pagado",
             "estado",
             "detalles_pagos_tarjetas",
         ]

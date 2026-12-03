@@ -5,6 +5,7 @@ import { sellerService } from "../services/sellerService";
 import type { Seller, SellerPayload } from "../types/seller";
 import { useCrudResource, type CrudMessages } from "./useCrudResource";
 import { sellerSchema, type SellerFormInput } from "../schemas/seller.schema";
+import { formatClientName } from "../lib/format";
 
 const SELLER_MESSAGES: CrudMessages = {
 	loadError: "No se pudieron cargar los vendedores.",
@@ -18,12 +19,8 @@ const SELLER_MESSAGES: CrudMessages = {
 };
 
 const filterSeller = (item: Seller, q: string) => {
-	const nombreCompleto = `${item.primer_nombre} ${item.segundo_nombre || ""} ${item.primer_apellido} ${item.segundo_apellido || ""}`.toLowerCase();
-	return (
-		nombreCompleto.includes(q) ||
-		item.dni.toLowerCase().includes(q) ||
-		item.telefono.toLowerCase().includes(q)
-	);
+	const nombreCompleto = formatClientName(item).toLowerCase();
+	return nombreCompleto.includes(q) || item.dni.toLowerCase().includes(q) || item.telefono.toLowerCase().includes(q);
 };
 
 export function useAdminSellers() {
@@ -32,6 +29,8 @@ export function useAdminSellers() {
 		filterItem: filterSeller,
 		messages: SELLER_MESSAGES,
 	});
+
+	const { setEditingId, clearMessages } = crud;
 
 	const {
 		register,
@@ -57,7 +56,7 @@ export function useAdminSellers() {
 	const estadoActual = useWatch({ control, name: "estado" });
 
 	const resetForm = useCallback(() => {
-		crud.setEditingId(null);
+		setEditingId(null);
 		reset({
 			dni: "",
 			primer_nombre: "",
@@ -69,23 +68,26 @@ export function useAdminSellers() {
 			telefono: "",
 			estado: true,
 		});
-	}, [crud, reset]);
+	}, [setEditingId, reset]);
 
-	const handleEdit = (item: Seller) => {
-		crud.clearMessages();
-		crud.setEditingId(item.id_vendedor);
-		reset({
-			dni: item.dni,
-			primer_nombre: item.primer_nombre,
-			segundo_nombre: item.segundo_nombre || "",
-			primer_apellido: item.primer_apellido,
-			segundo_apellido: item.segundo_apellido || "",
-			fecha_contratacion: item.fecha_contratacion,
-			fecha_nacimiento: item.fecha_nacimiento,
-			telefono: item.telefono,
-			estado: item.estado,
-		});
-	};
+	const handleEdit = useCallback(
+		(item: Seller) => {
+			clearMessages();
+			setEditingId(item.id_vendedor);
+			reset({
+				dni: item.dni,
+				primer_nombre: item.primer_nombre,
+				segundo_nombre: item.segundo_nombre || "",
+				primer_apellido: item.primer_apellido,
+				segundo_apellido: item.segundo_apellido || "",
+				fecha_contratacion: item.fecha_contratacion,
+				fecha_nacimiento: item.fecha_nacimiento,
+				telefono: item.telefono,
+				estado: item.estado,
+			});
+		},
+		[clearMessages, setEditingId, reset],
+	);
 
 	const onSubmit = handleSubmit(async (payload) => {
 		const saved = await crud.saveItem(payload);
@@ -113,7 +115,7 @@ export function useAdminSellers() {
 		deletingId: crud.deletingId,
 		error: crud.error,
 		successMsg: crud.successMsg,
-		clearMessages: crud.clearMessages,
+		clearMessages,
 		resetForm,
 		handleEdit,
 		handleDelete,

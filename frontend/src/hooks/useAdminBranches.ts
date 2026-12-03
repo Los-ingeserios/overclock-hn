@@ -21,7 +21,7 @@ const BRANCH_MESSAGES: CrudMessages = {
 
 export function useAdminBranches() {
 	const [addresses, setAddresses] = useState<Address[]>([]);
-	const [loadingAddresses, setLoadingAddresses] = useState(false);
+	const [loadingAddresses, setLoadingAddresses] = useState(true);
 
 	const addressLabelMap = useMemo(() => {
 		const map = new Map<number, string>();
@@ -52,22 +52,23 @@ export function useAdminBranches() {
 		messages: BRANCH_MESSAGES,
 	});
 
-	const { setError } = crud;
+	const { setError, setEditingId, clearMessages } = crud;
 
 	useEffect(() => {
 		let active = true;
-		setLoadingAddresses(true);
-		branchService
-			.getAllAddresses()
-			.then((list) => {
+
+		async function loadAddresses() {
+			try {
+				const list = await branchService.getAllAddresses();
 				if (active && list) setAddresses(list);
-			})
-			.catch((err) => {
+			} catch (err) {
 				if (active) setError(parseApiError(err, "No se pudieron cargar las direcciones."));
-			})
-			.finally(() => {
+			} finally {
 				if (active) setLoadingAddresses(false);
-			});
+			}
+		}
+
+		void loadAddresses();
 
 		return () => {
 			active = false;
@@ -97,7 +98,7 @@ export function useAdminBranches() {
 	const estadoActual = useWatch({ control, name: "estado" });
 
 	const resetForm = useCallback(() => {
-		crud.setEditingId(null);
+		setEditingId(null);
 		reset({
 			id_direccion: "",
 			rtn: "",
@@ -108,22 +109,25 @@ export function useAdminBranches() {
 			fecha_inauguracion: "",
 			estado: true,
 		});
-	}, [crud, reset]);
+	}, [setEditingId, reset]);
 
-	const handleEdit = (item: Branch) => {
-		crud.clearMessages();
-		crud.setEditingId(item.id_sucursal);
-		reset({
-			id_direccion: String(item.id_direccion),
-			rtn: item.rtn,
-			correo: item.correo,
-			hora_apertura: item.hora_apertura,
-			hora_cierre: item.hora_cierre,
-			telefono: item.telefono,
-			fecha_inauguracion: item.fecha_inauguracion,
-			estado: item.estado,
-		});
-	};
+	const handleEdit = useCallback(
+		(item: Branch) => {
+			clearMessages();
+			setEditingId(item.id_sucursal);
+			reset({
+				id_direccion: String(item.id_direccion),
+				rtn: item.rtn,
+				correo: item.correo,
+				hora_apertura: item.hora_apertura.slice(0, 5),
+				hora_cierre: item.hora_cierre.slice(0, 5),
+				telefono: item.telefono,
+				fecha_inauguracion: item.fecha_inauguracion,
+				estado: item.estado,
+			});
+		},
+		[clearMessages, setEditingId, reset],
+	);
 
 	const onSubmit = handleSubmit(async (payload) => {
 		const saved = await crud.saveItem(payload);
@@ -154,7 +158,7 @@ export function useAdminBranches() {
 		deletingId: crud.deletingId,
 		error: crud.error,
 		successMsg: crud.successMsg,
-		clearMessages: crud.clearMessages,
+		clearMessages,
 		resetForm,
 		handleEdit,
 		handleDelete,

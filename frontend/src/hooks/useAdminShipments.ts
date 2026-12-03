@@ -9,25 +9,20 @@ import {
 	type EstadoEnvio,
 } from "../schemas/shipment.schema";
 import { shipmentService } from "../services/shipmentService";
-import type {
-	Shipment,
-	OrderOption,
-	DriverOption,
-	AddressOption,
-} from "../types/shipment";
+import type { Shipment, OrderOption, DriverOption, AddressOption } from "../types/shipment";
 import { parseApiError } from "../lib/apiError";
+
+const passthroughFilter = () => true;
 
 const SHIPMENT_MESSAGES: CrudMessages = {
 	loadError: "No se pudieron cargar los envíos.",
 	createSuccess: "Guía de envío registrada correctamente.",
-	createError:
-		"No se pudo registrar la guía de envío. Verifica que el número de guía no esté duplicado.",
+	createError: "No se pudo registrar la guía de envío. Verifica que el número de guía no esté duplicado.",
 	updateSuccess: (id) => `Guía de envío #${id} actualizada correctamente.`,
 	updateError: "No se pudo actualizar la información de la guía de envío.",
 	deleteConfirm: (id) => `¿Seguro que deseas eliminar la guía de envío #${id}?`,
 	deleteSuccess: (id) => `Guía de envío #${id} eliminada correctamente.`,
-	deleteError:
-		"No se pudo eliminar el envío. Verifica las restricciones de la base de datos.",
+	deleteError: "No se pudo eliminar el envío. Verifica las restricciones de la base de datos.",
 };
 
 const DEFAULT_VALUES: ShipmentFormInput = {
@@ -72,31 +67,17 @@ export function useAdminShipments() {
 	const addressMap = useMemo(() => {
 		const map = new Map<number, string>();
 		for (const a of addresses) {
-			const dir =
-				a.direccion_completa ||
-				a.calle ||
-				`Dirección #${a.id_direccion}`;
+			const dir = a.direccion_completa || a.calle || `Dirección #${a.id_direccion}`;
 			map.set(a.id_direccion, dir);
 		}
 		return map;
 	}, [addresses]);
 
-	const getDriverName = useCallback(
-		(id: number) => driverMap.get(id) ?? `Repartidor #${id}`,
-		[driverMap],
-	);
+	const getDriverName = useCallback((id: number) => driverMap.get(id) ?? `Repartidor #${id}`, [driverMap]);
 
-	const getOrderLabel = useCallback(
-		(id: number) => orderMap.get(id) ?? `Pedido #${id}`,
-		[orderMap],
-	);
+	const getOrderLabel = useCallback((id: number) => orderMap.get(id) ?? `Pedido #${id}`, [orderMap]);
 
-	const getAddressLabel = useCallback(
-		(id: number) => addressMap.get(id) ?? `Dirección #${id}`,
-		[addressMap],
-	);
-
-	const passthroughFilter = useCallback(() => true, []);
+	const getAddressLabel = useCallback((id: number) => addressMap.get(id) ?? `Dirección #${id}`, [addressMap]);
 
 	const crud = useCrudResource<Shipment, ShipmentPayload>({
 		service: shipmentService,
@@ -104,7 +85,7 @@ export function useAdminShipments() {
 		messages: SHIPMENT_MESSAGES,
 	});
 
-	const { setError } = crud;
+	const { setError, setEditingId, clearMessages } = crud;
 
 	useEffect(() => {
 		let active = true;
@@ -152,30 +133,37 @@ export function useAdminShipments() {
 
 	const estadoForm = useWatch({ control, name: "estado" });
 
-	const resetForm = useCallback(() => {
-		crud.setEditingId(null);
-		reset(DEFAULT_VALUES);
-	}, [crud, reset]);
+	const editingShipment = useMemo(
+		() => (crud.editingId !== null ? (crud.items.find((s) => s.id_envio === crud.editingId) ?? null) : null),
+		[crud.editingId, crud.items],
+	);
 
-	const handleEdit = (item: Shipment) => {
-		crud.clearMessages();
-		crud.setEditingId(item.id_envio);
-		reset({
-			id_pedido: String(item.id_pedido),
-			id_repartidor: String(item.id_repartidor),
-			id_direccion: String(item.id_direccion),
-			numero_guia: item.numero_guia,
-			observaciones: item.observaciones ?? "",
-			estado: item.estado as EstadoEnvio,
-		});
-	};
+	const resetForm = useCallback(() => {
+		setEditingId(null);
+		reset(DEFAULT_VALUES);
+	}, [setEditingId, reset]);
+
+	const handleEdit = useCallback(
+		(item: Shipment) => {
+			clearMessages();
+			setEditingId(item.id_envio);
+			reset({
+				id_pedido: String(item.id_pedido),
+				id_repartidor: String(item.id_repartidor),
+				id_direccion: String(item.id_direccion),
+				numero_guia: item.numero_guia,
+				observaciones: item.observaciones ?? "",
+				estado: item.estado as EstadoEnvio,
+			});
+			window.scrollTo({ top: 0, behavior: "smooth" });
+		},
+		[clearMessages, setEditingId, reset],
+	);
 
 	const onSubmit = handleSubmit(async (payload) => {
 		const saved = await crud.saveItem(payload);
 		if (saved) resetForm();
 	});
-
-	const handleDelete = (id: number) => crud.deleteItem(id, resetForm);
 
 	const filtered = useMemo(() => {
 		let list = crud.items;
@@ -225,6 +213,7 @@ export function useAdminShipments() {
 		fieldErrors,
 		isSubmitting,
 		estadoForm,
+		editingShipment,
 		onSubmit,
 
 		filtered,
@@ -250,14 +239,12 @@ export function useAdminShipments() {
 		hasNext: crud.hasNext,
 		hasPrevious: crud.hasPrevious,
 		loading: crud.loading,
-		deletingId: crud.deletingId,
 		error: crud.error,
 		successMsg: crud.successMsg,
 
-		clearMessages: crud.clearMessages,
+		clearMessages,
 		resetForm,
 		handleEdit,
-		handleDelete,
 		recargar: crud.recargar,
 	};
 }

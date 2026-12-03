@@ -1,21 +1,14 @@
-import {
-	CreditCard,
-	FileText,
-	Loader2,
-	Plus,
-	RefreshCw,
-	Search,
-	Wallet,
-} from "lucide-react";
+import { CreditCard, FileText, Loader2, Plus, RefreshCw, Save, Search, X } from "lucide-react";
 import { CrudAlerts } from "../../components/admin/CrudAlerts";
 import { CrudPagination } from "../../components/admin/CrudPagination";
+import { CrudRowActions } from "../../components/admin/CrudRowActions";
 import { useAdminPaymentMethods } from "../../hooks/useAdminPaymentMethods";
 import { useAdminRole } from "../../hooks/useAdminRole";
 import type { CondicionPago } from "../../types/paymentMethod";
 
 export function AdminPaymentMethodsPage() {
 	const { isManagerOrSupervisor } = useAdminRole();
-	const canCreate = isManagerOrSupervisor;
+	const canManage = isManagerOrSupervisor;
 
 	const {
 		register,
@@ -23,6 +16,11 @@ export function AdminPaymentMethodsPage() {
 		isSubmitting,
 		pagoConTarjetaActual,
 		onSubmit,
+		editingId,
+		deletingId,
+		resetForm,
+		handleEdit,
+		handleDelete,
 		filtered,
 		condicionFilter,
 		setCondicionFilter,
@@ -46,18 +44,9 @@ export function AdminPaymentMethodsPage() {
 			{/* Encabezado */}
 			<div className="mb-8 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
 				<div>
-					<div className="flex items-center gap-2.5 text-brand-primary mb-1">
-						<Wallet size={22} />
-						<span className="text-xs font-semibold uppercase tracking-wider">Panel Administrativo</span>
-						{!canCreate && (
-							<span className="text-[11px] font-medium px-2.5 py-0.5 rounded-full bg-brand-surface border border-brand-divider text-brand-muted">
-								Solo consulta
-							</span>
-						)}
-					</div>
 					<h1 className="text-3xl font-bold text-brand-white">Métodos de Pago</h1>
 					<p className="text-brand-muted text-sm mt-1">
-						{canCreate
+						{canManage
 							? "Registra y consulta las formas y condiciones de pago aceptadas en tienda."
 							: "Consulta el catálogo de formas y condiciones de pago disponibles."}
 					</p>
@@ -77,14 +66,28 @@ export function AdminPaymentMethodsPage() {
 			<CrudAlerts error={error} successMsg={successMsg} onClear={clearMessages} />
 
 			<div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-				{/* Formulario de Creación (solo Gerente y Supervisor) */}
-				{canCreate && (
+				{/* Formulario de Creación / Edición (solo Gerente y Supervisor) */}
+				{canManage && (
 					<div className="lg:col-span-4 bg-brand-surface/40 border border-brand-divider rounded-2xl p-6 shadow-xl">
-						<div className="mb-5">
-							<h2 className="text-lg font-semibold text-brand-white">Nuevo Método de Pago</h2>
-							<p className="text-xs text-brand-muted mt-0.5">
-								Los métodos registrados quedan disponibles para facturación y checkout.
-							</p>
+						<div className="flex items-center justify-between mb-5">
+							<div>
+								<h2 className="text-lg font-semibold text-brand-white">
+									{editingId ? `Editar Método #${editingId}` : "Nuevo Método de Pago"}
+								</h2>
+								<p className="text-xs text-brand-muted mt-0.5">
+									Los métodos registrados quedan disponibles para facturación y checkout.
+								</p>
+							</div>
+							{editingId && (
+								<button
+									type="button"
+									onClick={resetForm}
+									className="text-brand-muted hover:text-brand-white cursor-pointer"
+									title="Cancelar edición"
+								>
+									<X size={18} />
+								</button>
+							)}
 						</div>
 
 						<form onSubmit={onSubmit} className="space-y-4" noValidate>
@@ -152,9 +155,7 @@ export function AdminPaymentMethodsPage() {
 									))}
 								</select>
 								{fieldErrors.condicion_pago && (
-									<p className="text-xs text-red-400 mt-1.5">
-										{fieldErrors.condicion_pago.message}
-									</p>
+									<p className="text-xs text-red-400 mt-1.5">{fieldErrors.condicion_pago.message}</p>
 								)}
 							</div>
 
@@ -200,15 +201,37 @@ export function AdminPaymentMethodsPage() {
 								</label>
 							</div>
 
-							<div className="pt-2">
+							<div className="pt-2 flex gap-2">
 								<button
 									type="submit"
 									disabled={isSubmitting}
-									className="w-full inline-flex items-center justify-center gap-2 bg-brand-primary hover:bg-brand-primary-hover text-brand-white text-sm font-semibold py-2.5 px-5 rounded-full transition-colors disabled:opacity-60 cursor-pointer"
+									className="flex-1 inline-flex items-center justify-center gap-2 bg-brand-primary hover:bg-brand-primary-hover text-brand-white text-sm font-semibold py-2.5 px-5 rounded-full transition-colors disabled:opacity-60 cursor-pointer"
 								>
-									{isSubmitting ? <Loader2 size={16} className="animate-spin" /> : <Plus size={16} />}
-									<span>{isSubmitting ? "Guardando..." : "Registrar Método"}</span>
+									{isSubmitting ? (
+										<Loader2 size={16} className="animate-spin" />
+									) : editingId ? (
+										<Save size={16} />
+									) : (
+										<Plus size={16} />
+									)}
+									<span>
+										{isSubmitting
+											? "Guardando..."
+											: editingId
+												? "Guardar Cambios"
+												: "Registrar Método"}
+									</span>
 								</button>
+								{editingId && (
+									<button
+										type="button"
+										disabled={isSubmitting}
+										onClick={resetForm}
+										className="px-4 py-2.5 rounded-full border border-brand-divider text-sm text-brand-muted hover:text-brand-white transition-colors cursor-pointer"
+									>
+										Cancelar
+									</button>
+								)}
 							</div>
 						</form>
 					</div>
@@ -217,7 +240,7 @@ export function AdminPaymentMethodsPage() {
 				{/* Tabla */}
 				<div
 					className={`${
-						canCreate ? "lg:col-span-8" : "lg:col-span-12"
+						canManage ? "lg:col-span-8" : "lg:col-span-12"
 					} bg-brand-surface/40 border border-brand-divider rounded-2xl p-6 shadow-xl`}
 				>
 					<div className="flex flex-col sm:flex-row sm:items-center gap-3 mb-5">
@@ -263,6 +286,7 @@ export function AdminPaymentMethodsPage() {
 										<th className="py-3 px-3">Referencia</th>
 										<th className="py-3 px-3">Condición</th>
 										<th className="py-3 px-3">Tipo</th>
+										{canManage && <th className="py-3 px-3 text-right">Acciones</th>}
 									</tr>
 								</thead>
 								<tbody className="divide-y divide-brand-divider/60 text-sm">
@@ -306,11 +330,23 @@ export function AdminPaymentMethodsPage() {
 														</span>
 													)}
 												</td>
+												{canManage && (
+													<td className="py-3.5 px-3 text-right whitespace-nowrap">
+														<CrudRowActions
+															onEdit={() => handleEdit(item)}
+															onDelete={() => handleDelete(item.id_metodo_pago)}
+															deleting={deletingId === item.id_metodo_pago}
+														/>
+													</td>
+												)}
 											</tr>
 										))
 									) : (
 										<tr>
-											<td colSpan={5} className="py-10 text-center text-brand-muted">
+											<td
+												colSpan={canManage ? 6 : 5}
+												className="py-10 text-center text-brand-muted"
+											>
 												No hay métodos de pago que coincidan con la búsqueda.
 											</td>
 										</tr>

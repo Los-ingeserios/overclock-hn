@@ -44,6 +44,12 @@ def registrar_pago(
 
     cobro: ResultadoCobro | None = None
     if metodo_pago.pago_con_tarjeta:
+        if tarjeta is None:
+            raise CheckoutError(
+                "Se requiere una tarjeta válida para procesar este pago.",
+                field="id_tarjeta",
+                code="tarjeta_requerida",
+            )
         cobro = _procesar_cobro_tarjeta(tarjeta, monto)
         if not cobro.aprobado:
             raise CheckoutError(

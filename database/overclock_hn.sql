@@ -178,7 +178,7 @@ CREATE TABLE sucursales(
     -- Se refiere al rtn y correo de la empresa que se deben imprimir en las facturas
     rtn varchar(14) UNIQUE NOT NULL
         CHECK(length(rtn) = 14),
-    correo varchar(30) NOT NULL
+    correo varchar(100) NOT NULL
         CHECK(correo ~~ '%@%'),
     hora_apertura time NOT NULL,
     hora_cierre time NOT NULL
@@ -196,7 +196,7 @@ CREATE TABLE empresas_repartidoras(
     nombre varchar(100) NOT NULL,
     correo varchar(50) check(correo like '%@%')NOT NULL,
     telefono varchar(20) NOT NULL,
-    fecha_registro date check(fecha_registro < CURRENT_DATE) NOT NULL,
+    fecha_registro date check(fecha_registro <= CURRENT_DATE) NOT NULL,
     estado boolean DEFAULT(TRUE) NOT NULL
 );
 

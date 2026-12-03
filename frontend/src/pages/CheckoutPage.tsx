@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import {
+	AlertCircle,
 	ArrowLeft,
 	Building2,
 	CheckCircle2,
@@ -19,12 +20,14 @@ import {
 	X,
 } from "lucide-react";
 import { useCheckout } from "../hooks/useCheckout";
-
+import { formatLempira } from "../lib/format";
+import { newAddressSchema, newCardSchema } from "../schemas/checkout.schema";
 
 export function CheckoutPage() {
 	const {
 		items,
 		totals,
+		hasClientProfile,
 		direcciones,
 		tarjetas,
 		sucursales,
@@ -32,8 +35,7 @@ export function CheckoutPage() {
 		ciudades,
 		loading,
 		submitting,
-		error,
-		setError,
+		savingModal,
 		entregaDomicilio,
 		setEntregaDomicilio,
 		selectedDireccionId,
@@ -61,6 +63,7 @@ export function CheckoutPage() {
 	const [newCalle, setNewCalle] = useState<string>("");
 	const [newReferencias, setNewReferencias] = useState<string>("");
 	const [newPredeterminada, setNewPredeterminada] = useState<boolean>(false);
+	const [addressModalError, setAddressModalError] = useState<string | null>(null);
 
 	// State for New Card Modal
 	const [newTitular, setNewTitular] = useState<string>("");
@@ -68,32 +71,55 @@ export function CheckoutPage() {
 	const [newVencimiento, setNewVencimiento] = useState<string>("");
 	const [newCvv, setNewCvv] = useState<string>("");
 	const [newTipo, setNewTipo] = useState<"Credito" | "Debito">("Credito");
+	const [cardModalError, setCardModalError] = useState<string | null>(null);
+
+	const maskCardNumber = (num: string) => {
+		const digits = (num || "").replace(/\D/g, "");
+		return digits.length >= 4 ? `•••• •••• •••• ${digits.slice(-4)}` : "•••• •••• •••• ••••";
+	};
 
 	const submitAddressModal = async (e: React.FormEvent) => {
 		e.preventDefault();
-		if (!newCiudadId) return;
-		const ok = await handleCreateAddress({
+		setAddressModalError(null);
+		const parsed = newAddressSchema.safeParse({
 			id_ciudad: newCiudadId,
 			calle: newCalle,
 			referencias: newReferencias,
 			predeterminada: newPredeterminada,
 		});
-		if (ok) {
+		if (!parsed.success) {
+			setAddressModalError(parsed.error.issues[0]?.message ?? "Revisa los datos de la dirección.");
+			return;
+		}
+		const errMsg = await handleCreateAddress(parsed.data);
+		if (errMsg) {
+			setAddressModalError(errMsg);
+		} else {
+			setNewCiudadId(0);
 			setNewCalle("");
 			setNewReferencias("");
+			setNewPredeterminada(false);
 		}
 	};
 
 	const submitCardModal = async (e: React.FormEvent) => {
 		e.preventDefault();
-		const ok = await handleCreateCard({
+		setCardModalError(null);
+		const parsed = newCardSchema.safeParse({
 			nombre_titular: newTitular,
 			numero_tarjeta: newNumero,
 			fecha_vencimiento: newVencimiento,
 			cvv: newCvv,
 			tipo_tarjeta: newTipo,
 		});
-		if (ok) {
+		if (!parsed.success) {
+			setCardModalError(parsed.error.issues[0]?.message ?? "Revisa los datos de la tarjeta.");
+			return;
+		}
+		const errMsg = await handleCreateCard(parsed.data);
+		if (errMsg) {
+			setCardModalError(errMsg);
+		} else {
 			setNewTitular("");
 			setNewNumero("");
 			setNewVencimiento("");
@@ -148,16 +174,18 @@ export function CheckoutPage() {
 					</div>
 				</div>
 
-				{error && (
-					<div className="mb-6 p-4 rounded-2xl bg-red-500/10 border border-red-500/30 text-red-400 text-sm flex items-center justify-between animate-in fade-in">
-						<span>{error}</span>
-						<button
-							type="button"
-							onClick={() => setError(null)}
-							className="text-red-400 hover:text-white p-1"
+				{!loading && !hasClientProfile && (
+					<div className="mb-6 p-4 rounded-2xl bg-amber-500/10 border border-amber-500/30 text-amber-200 text-sm flex items-center justify-between gap-3">
+						<div className="flex items-center gap-2.5">
+							<AlertCircle size={18} className="text-amber-400 shrink-0" />
+							<span>Debes completar tu perfil fiscal de cliente antes de realizar tu compra.</span>
+						</div>
+						<Link
+							to="/mi-cuenta"
+							className="px-3.5 py-1.5 rounded-xl bg-amber-400 text-brand-bg font-bold text-xs shrink-0 hover:opacity-90"
 						>
-							<X size={16} />
-						</button>
+							Completar perfil
+						</Link>
 					</div>
 				)}
 
@@ -211,7 +239,10 @@ export function CheckoutPage() {
 											</span>
 											<button
 												type="button"
-												onClick={() => setIsAddressModalOpen(true)}
+												onClick={() => {
+													setAddressModalError(null);
+													setIsAddressModalOpen(true);
+												}}
 												className="inline-flex items-center gap-1.5 text-xs font-semibold text-brand-primary hover:underline cursor-pointer"
 											>
 												<Plus size={14} /> Nueva Dirección
@@ -221,11 +252,18 @@ export function CheckoutPage() {
 										{direcciones.length === 0 ? (
 											<div className="p-6 text-center border border-dashed border-brand-divider rounded-xl bg-brand-bg/50">
 												<MapPin size={28} className="mx-auto text-brand-muted mb-2" />
-												<p className="text-sm font-medium text-brand-white">No tienes direcciones registradas</p>
-												<p className="text-xs text-brand-muted mb-3">Agrega una dirección para continuar con la entrega a domicilio.</p>
+												<p className="text-sm font-medium text-brand-white">
+													No tienes direcciones registradas
+												</p>
+												<p className="text-xs text-brand-muted mb-3">
+													Agrega una dirección para continuar con la entrega a domicilio.
+												</p>
 												<button
 													type="button"
-													onClick={() => setIsAddressModalOpen(true)}
+													onClick={() => {
+														setAddressModalError(null);
+														setIsAddressModalOpen(true);
+													}}
 													className="px-4 py-2 text-xs font-semibold rounded-xl bg-brand-primary text-brand-bg hover:opacity-90 cursor-pointer"
 												>
 													+ Agregar Dirección
@@ -247,16 +285,33 @@ export function CheckoutPage() {
 														>
 															<div className="flex items-start justify-between">
 																<div className="flex items-center gap-2 mb-1">
-																	<MapPin size={16} className={isSelected ? "text-brand-primary" : "text-brand-muted"} />
+																	<MapPin
+																		size={16}
+																		className={
+																			isSelected
+																				? "text-brand-primary"
+																				: "text-brand-muted"
+																		}
+																	/>
 																	<span className="font-bold text-sm text-brand-white">
-																		{dir.ciudad_nombre || "Ciudad"}, {dir.departamento_nombre || ""}
+																		{dir.ciudad_nombre || "Ciudad"},{" "}
+																		{dir.departamento_nombre || ""}
 																	</span>
 																</div>
-																{isSelected && <CheckCircle2 size={16} className="text-brand-primary" />}
+																{isSelected && (
+																	<CheckCircle2
+																		size={16}
+																		className="text-brand-primary"
+																	/>
+																)}
 															</div>
-															<p className="text-xs line-clamp-2 text-brand-white/90 mt-1">{dir.calle}</p>
+															<p className="text-xs line-clamp-2 text-brand-white/90 mt-1">
+																{dir.calle}
+															</p>
 															{dir.referencias && (
-																<p className="text-[11px] text-brand-muted mt-1 italic">Ref: {dir.referencias}</p>
+																<p className="text-[11px] text-brand-muted mt-1 italic">
+																	Ref: {dir.referencias}
+																</p>
 															)}
 															{dir.predeterminada && (
 																<span className="mt-2 inline-block px-2 py-0.5 rounded text-[10px] font-semibold bg-brand-primary/20 text-brand-primary">
@@ -309,16 +364,34 @@ export function CheckoutPage() {
 														>
 															<div className="flex items-center justify-between mb-1">
 																<div className="flex items-center gap-2">
-																	<Building2 size={16} className={isSelected ? "text-brand-primary" : "text-brand-muted"} />
-																	<span className="font-bold text-sm text-brand-white">Sucursal #{branch.id_sucursal}</span>
+																	<Building2
+																		size={16}
+																		className={
+																			isSelected
+																				? "text-brand-primary"
+																				: "text-brand-muted"
+																		}
+																	/>
+																	<span className="font-bold text-sm text-brand-white">
+																		Sucursal #{branch.id_sucursal}
+																	</span>
 																</div>
-																{isSelected && <CheckCircle2 size={16} className="text-brand-primary" />}
+																{isSelected && (
+																	<CheckCircle2
+																		size={16}
+																		className="text-brand-primary"
+																	/>
+																)}
 															</div>
 															<p className="text-xs text-brand-muted mt-1">
-																Tel: {branch.telefono} | Horario: {branch.hora_apertura?.slice(0, 5) || "08:00"} - {branch.hora_cierre?.slice(0, 5) || "17:00"}
+																Tel: {branch.telefono} | Horario:{" "}
+																{branch.hora_apertura?.slice(0, 5) || "08:00"} -{" "}
+																{branch.hora_cierre?.slice(0, 5) || "17:00"}
 															</p>
 															{branch.correo && (
-																<p className="text-[11px] text-brand-white/80 mt-0.5">{branch.correo}</p>
+																<p className="text-[11px] text-brand-white/80 mt-0.5">
+																	{branch.correo}
+																</p>
 															)}
 														</div>
 													);
@@ -335,35 +408,47 @@ export function CheckoutPage() {
 									<Wallet size={20} className="text-brand-primary" /> 2. Método de Pago
 								</h2>
 
-								<div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-6">
-									{metodosPago.map((method) => {
-										const isSelected = selectedMetodoPagoId === method.id_metodo_pago;
-										return (
-											<div
-												key={method.id_metodo_pago}
-												onClick={() => setSelectedMetodoPagoId(method.id_metodo_pago)}
-												className={`p-4 rounded-xl border transition-all cursor-pointer ${
-													isSelected
-														? "bg-brand-primary/10 border-brand-primary text-brand-white"
-														: "bg-brand-bg/60 border-brand-divider text-brand-muted hover:border-brand-primary/50"
-												}`}
-											>
-												<div className="flex items-center justify-between mb-1">
-													<div className="flex items-center gap-2">
-														{method.pago_con_tarjeta ? (
-															<CreditCard size={18} className="text-blue-400" />
-														) : (
-															<DollarSign size={18} className="text-emerald-400" />
+								{metodosPago.length === 0 ? (
+									<p className="text-xs text-brand-muted py-4">
+										No hay métodos de pago disponibles en este momento.
+									</p>
+								) : (
+									<div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-6">
+										{metodosPago.map((method) => {
+											const isSelected = selectedMetodoPagoId === method.id_metodo_pago;
+											return (
+												<div
+													key={method.id_metodo_pago}
+													onClick={() => setSelectedMetodoPagoId(method.id_metodo_pago)}
+													className={`p-4 rounded-xl border transition-all cursor-pointer ${
+														isSelected
+															? "bg-brand-primary/10 border-brand-primary text-brand-white"
+															: "bg-brand-bg/60 border-brand-divider text-brand-muted hover:border-brand-primary/50"
+													}`}
+												>
+													<div className="flex items-center justify-between mb-1">
+														<div className="flex items-center gap-2">
+															{method.pago_con_tarjeta ? (
+																<CreditCard size={18} className="text-blue-400" />
+															) : (
+																<DollarSign size={18} className="text-emerald-400" />
+															)}
+															<span className="font-bold text-sm text-brand-white">
+																{method.nombre}
+															</span>
+														</div>
+														{isSelected && (
+															<CheckCircle2 size={16} className="text-brand-primary" />
 														)}
-														<span className="font-bold text-sm text-brand-white">{method.nombre}</span>
 													</div>
-													{isSelected && <CheckCircle2 size={16} className="text-brand-primary" />}
+													<p className="text-xs text-brand-muted line-clamp-2">
+														{method.descripcion}
+													</p>
 												</div>
-												<p className="text-xs text-brand-muted line-clamp-2">{method.descripcion}</p>
-											</div>
-										);
-									})}
-								</div>
+											);
+										})}
+									</div>
+								)}
 
 								{/* Si el método requiere tarjeta */}
 								{selectedMetodoPago?.pago_con_tarjeta && (
@@ -374,7 +459,10 @@ export function CheckoutPage() {
 											</span>
 											<button
 												type="button"
-												onClick={() => setIsCardModalOpen(true)}
+												onClick={() => {
+													setCardModalError(null);
+													setIsCardModalOpen(true);
+												}}
 												className="inline-flex items-center gap-1.5 text-xs font-semibold text-brand-primary hover:underline cursor-pointer"
 											>
 												<Plus size={14} /> Nueva Tarjeta
@@ -384,11 +472,18 @@ export function CheckoutPage() {
 										{tarjetas.length === 0 ? (
 											<div className="p-6 text-center border border-dashed border-brand-divider rounded-xl bg-brand-bg/50">
 												<CreditCard size={28} className="mx-auto text-brand-muted mb-2" />
-												<p className="text-sm font-medium text-brand-white">No tienes tarjetas registradas</p>
-												<p className="text-xs text-brand-muted mb-3">Registra una tarjeta para procesar el pago seguro.</p>
+												<p className="text-sm font-medium text-brand-white">
+													No tienes tarjetas registradas
+												</p>
+												<p className="text-xs text-brand-muted mb-3">
+													Registra una tarjeta para procesar el pago seguro.
+												</p>
 												<button
 													type="button"
-													onClick={() => setIsCardModalOpen(true)}
+													onClick={() => {
+														setCardModalError(null);
+														setIsCardModalOpen(true);
+													}}
 													className="px-4 py-2 text-xs font-semibold rounded-xl bg-brand-primary text-brand-bg hover:opacity-90 cursor-pointer"
 												>
 													+ Agregar Tarjeta
@@ -412,10 +507,15 @@ export function CheckoutPage() {
 																<span className="font-mono text-xs font-bold text-brand-primary tracking-wider">
 																	{card.tipo_tarjeta}
 																</span>
-																{isSelected && <CheckCircle2 size={16} className="text-brand-primary" />}
+																{isSelected && (
+																	<CheckCircle2
+																		size={16}
+																		className="text-brand-primary"
+																	/>
+																)}
 															</div>
 															<p className="font-mono text-sm tracking-widest text-brand-white font-bold">
-																{card.numero_tarjeta}
+																{maskCardNumber(card.numero_tarjeta)}
 															</p>
 															<div className="flex items-center justify-between text-[11px] text-brand-muted mt-2">
 																<span>{card.nombre_titular}</span>
@@ -436,19 +536,24 @@ export function CheckoutPage() {
 							<div className="bg-brand-surface/80 border border-brand-divider rounded-2xl p-6 backdrop-blur-md shadow-xl sticky top-24 space-y-6">
 								<h2 className="text-lg font-bold text-brand-white pb-4 border-b border-brand-divider flex items-center justify-between">
 									<span>Resumen de Pedido</span>
-									<span className="text-xs font-normal text-brand-muted">({items.length} productos)</span>
+									<span className="text-xs font-normal text-brand-muted">
+										({items.length} productos)
+									</span>
 								</h2>
 
 								{/* Lista rápida de productos */}
 								<div className="space-y-3 max-h-60 overflow-y-auto pr-1 custom-scrollbar">
 									{items.map((item) => (
-										<div key={item.id_producto} className="flex items-center justify-between text-xs">
+										<div
+											key={item.id_producto}
+											className="flex items-center justify-between text-xs"
+										>
 											<div className="flex items-center gap-2 truncate pr-2">
 												<span className="font-bold text-brand-primary">x{item.quantity}</span>
 												<span className="truncate text-brand-white/90">{item.modelo}</span>
 											</div>
 											<span className="font-mono font-semibold text-brand-white shrink-0">
-												L. {(item.precio_venta * item.quantity).toFixed(2)}
+												{formatLempira(item.precio_venta * item.quantity)}
 											</span>
 										</div>
 									))}
@@ -458,11 +563,13 @@ export function CheckoutPage() {
 								<div className="pt-4 border-t border-brand-divider space-y-2 text-xs">
 									<div className="flex justify-between text-brand-muted">
 										<span>Subtotal:</span>
-										<span className="font-mono text-brand-white">L. {totals.subtotal.toFixed(2)}</span>
+										<span className="font-mono text-brand-white">
+											{formatLempira(totals.subtotal)}
+										</span>
 									</div>
 									<div className="flex justify-between text-brand-muted">
 										<span>ISV (15%):</span>
-										<span className="font-mono text-brand-white">L. {totals.isv.toFixed(2)}</span>
+										<span className="font-mono text-brand-white">{formatLempira(totals.isv)}</span>
 									</div>
 									<div className="flex justify-between text-brand-muted">
 										<span>Envío:</span>
@@ -471,7 +578,7 @@ export function CheckoutPage() {
 									<div className="pt-3 border-t border-brand-divider flex justify-between items-baseline">
 										<span className="text-sm font-bold text-brand-white">Total a Pagar:</span>
 										<span className="font-mono text-xl font-bold text-brand-primary">
-											L. {totals.total.toFixed(2)}
+											{formatLempira(totals.total)}
 										</span>
 									</div>
 								</div>
@@ -479,7 +586,7 @@ export function CheckoutPage() {
 								{/* Botón de Acción */}
 								<button
 									type="button"
-									disabled={submitting}
+									disabled={submitting || !hasClientProfile}
 									onClick={handleRealizarPedido}
 									className="w-full py-4 rounded-xl bg-brand-primary text-brand-bg font-bold hover:opacity-90 disabled:opacity-50 transition-all flex items-center justify-center gap-2 text-sm shadow-lg shadow-brand-primary/20 cursor-pointer"
 								>
@@ -489,13 +596,14 @@ export function CheckoutPage() {
 										</>
 									) : (
 										<>
-											<Lock size={18} /> Confirmar y Pagar L. {totals.total.toFixed(2)}
+											<Lock size={18} /> Confirmar y Pagar {formatLempira(totals.total)}
 										</>
 									)}
 								</button>
 
 								<p className="text-[11px] text-center text-brand-muted flex items-center justify-center gap-1">
-									<ShieldCheck size={14} className="text-emerald-400" /> Transacción encriptada y 100% segura
+									<ShieldCheck size={14} className="text-emerald-400" /> Transacción encriptada y 100%
+									segura
 								</p>
 							</div>
 						</div>
@@ -518,7 +626,13 @@ export function CheckoutPage() {
 							<MapPin className="text-brand-primary" size={20} /> Agregar Nueva Dirección
 						</h3>
 
-						<form onSubmit={submitAddressModal} className="space-y-4 text-xs">
+						{addressModalError && (
+							<p className="mb-3 p-2.5 rounded-xl bg-red-500/10 border border-red-500/30 text-red-400 text-xs">
+								{addressModalError}
+							</p>
+						)}
+
+						<form onSubmit={submitAddressModal} noValidate className="space-y-4 text-xs">
 							<div>
 								<label className="block text-brand-muted mb-1 font-semibold">Ciudad / Municipio:</label>
 								<select
@@ -537,7 +651,9 @@ export function CheckoutPage() {
 							</div>
 
 							<div>
-								<label className="block text-brand-muted mb-1 font-semibold">Calle / Colonia / Barrio:</label>
+								<label className="block text-brand-muted mb-1 font-semibold">
+									Calle / Colonia / Barrio:
+								</label>
 								<input
 									type="text"
 									required
@@ -549,7 +665,9 @@ export function CheckoutPage() {
 							</div>
 
 							<div>
-								<label className="block text-brand-muted mb-1 font-semibold">Referencias (opcional):</label>
+								<label className="block text-brand-muted mb-1 font-semibold">
+									Referencias (opcional):
+								</label>
 								<input
 									type="text"
 									value={newReferencias}
@@ -567,7 +685,10 @@ export function CheckoutPage() {
 									onChange={(e) => setNewPredeterminada(e.target.checked)}
 									className="rounded border-brand-divider text-brand-primary focus:ring-0 cursor-pointer"
 								/>
-								<label htmlFor="chk_predeterminada" className="text-brand-white cursor-pointer select-none">
+								<label
+									htmlFor="chk_predeterminada"
+									className="text-brand-white cursor-pointer select-none"
+								>
 									Establecer como dirección predeterminada
 								</label>
 							</div>
@@ -582,7 +703,8 @@ export function CheckoutPage() {
 								</button>
 								<button
 									type="submit"
-									className="px-4 py-2 rounded-xl bg-brand-primary text-brand-bg font-bold hover:opacity-90"
+									disabled={savingModal}
+									className="px-4 py-2 rounded-xl bg-brand-primary text-brand-bg font-bold hover:opacity-90 disabled:opacity-50"
 								>
 									Guardar Dirección
 								</button>
@@ -607,7 +729,13 @@ export function CheckoutPage() {
 							<CreditCard className="text-brand-primary" size={20} /> Registrar Nueva Tarjeta
 						</h3>
 
-						<form onSubmit={submitCardModal} className="space-y-4 text-xs">
+						{cardModalError && (
+							<p className="mb-3 p-2.5 rounded-xl bg-red-500/10 border border-red-500/30 text-red-400 text-xs">
+								{cardModalError}
+							</p>
+						)}
+
+						<form onSubmit={submitCardModal} noValidate className="space-y-4 text-xs">
 							<div>
 								<label className="block text-brand-muted mb-1 font-semibold">Nombre del Titular:</label>
 								<input
@@ -621,11 +749,13 @@ export function CheckoutPage() {
 							</div>
 
 							<div>
-								<label className="block text-brand-muted mb-1 font-semibold">Número de Tarjeta (16 dígitos):</label>
+								<label className="block text-brand-muted mb-1 font-semibold">
+									Número de Tarjeta (16 dígitos):
+								</label>
 								<input
 									type="text"
 									required
-									maxLength={16}
+									maxLength={19}
 									value={newNumero}
 									onChange={(e) => setNewNumero(e.target.value.replace(/\D/g, ""))}
 									placeholder="4000123456789010"
@@ -635,7 +765,9 @@ export function CheckoutPage() {
 
 							<div className="grid grid-cols-2 gap-3">
 								<div>
-									<label className="block text-brand-muted mb-1 font-semibold">Fecha Vencimiento:</label>
+									<label className="block text-brand-muted mb-1 font-semibold">
+										Fecha Vencimiento:
+									</label>
 									<input
 										type="date"
 										required
@@ -680,7 +812,8 @@ export function CheckoutPage() {
 								</button>
 								<button
 									type="submit"
-									className="px-4 py-2 rounded-xl bg-brand-primary text-brand-bg font-bold hover:opacity-90"
+									disabled={savingModal}
+									className="px-4 py-2 rounded-xl bg-brand-primary text-brand-bg font-bold hover:opacity-90 disabled:opacity-50"
 								>
 									Guardar Tarjeta
 								</button>

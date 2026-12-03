@@ -4,21 +4,29 @@ import { zodResolver } from "@hookform/resolvers/zod";
 
 import {
 	myAddressSchema,
+	myCardSchema,
 	myProfileSchema,
 	type MyAddressFormInput,
 	type MyAddressPayload,
+	type MyCardFormInput,
+	type MyCardPayload,
 	type MyProfileFormInput,
 	type MyProfilePayload,
 } from "../schemas/account.schema";
 import { accountService } from "../services/accountService";
+import { cardService } from "../services/cardService";
+import { myOrdersService } from "../services/myOrdersService";
 import { useAuthStore } from "../store/useAuthStore";
 import { confirmDialog } from "../store/useConfirmStore";
 import { toast } from "../store/useToastStore";
 import { parseApiError } from "../lib/apiError";
 import type { ClientProfile, MyAddress } from "../types/account";
 import type { CityOption } from "../types/address";
+import type { Card } from "../types/card";
+import type { NewCardPayload } from "../types/checkout";
+import type { MyOrder } from "../types/myOrder";
 
-export type AccountTab = "perfil" | "direcciones" | "pedidos";
+export type AccountTab = "perfil" | "direcciones" | "tarjetas" | "pedidos";
 
 const EMPTY_ADDRESS_FORM: MyAddressFormInput = {
 	id_ciudad: "",
@@ -27,18 +35,32 @@ const EMPTY_ADDRESS_FORM: MyAddressFormInput = {
 	predeterminada: false,
 };
 
+const getDefaultCardValues = (perfil: ClientProfile | null): MyCardFormInput => ({
+	nombre_titular: perfil ? `${perfil.primer_nombre} ${perfil.primer_apellido}`.toUpperCase() : "",
+	numero_tarjeta: "",
+	fecha_vencimiento: "",
+	cvv: "",
+	tipo_tarjeta: "Credito",
+});
+
 export function useMyAccount() {
 	const { user, updateUser } = useAuthStore();
 
 	const [activeTab, setActiveTab] = useState<AccountTab>("perfil");
 	const [profile, setProfile] = useState<ClientProfile | null>(null);
 	const [addresses, setAddresses] = useState<MyAddress[]>([]);
+	const [cards, setCards] = useState<Card[]>([]);
+	const [orders, setOrders] = useState<MyOrder[]>([]);
 	const [cities, setCities] = useState<CityOption[]>([]);
 	const [loading, setLoading] = useState(true);
 
 	const [editingAddressId, setEditingAddressId] = useState<number | null>(null);
 	const [deletingAddressId, setDeletingAddressId] = useState<number | null>(null);
 	const [settingDefaultId, setSettingDefaultId] = useState<number | null>(null);
+
+	const [editingCardId, setEditingCardId] = useState<number | null>(null);
+	const [editingCardLast4, setEditingCardLast4] = useState<string>("");
+	const [deletingCardId, setDeletingCardId] = useState<number | null>(null);
 
 	const setError = useCallback((msg: string | null) => {
 		if (msg) toast.error(msg);
@@ -47,8 +69,6 @@ export function useMyAccount() {
 	const setSuccessMsg = useCallback((msg: string | null) => {
 		if (msg) toast.success(msg);
 	}, []);
-
-	const clearMessages = useCallback(() => {}, []);
 
 	const profileForm = useForm<MyProfileFormInput, unknown, MyProfilePayload>({
 		resolver: zodResolver(myProfileSchema),
@@ -69,6 +89,11 @@ export function useMyAccount() {
 	const addressForm = useForm<MyAddressFormInput, unknown, MyAddressPayload>({
 		resolver: zodResolver(myAddressSchema),
 		defaultValues: EMPTY_ADDRESS_FORM,
+	});
+
+	const cardForm = useForm<MyCardFormInput, unknown, MyCardPayload>({
+		resolver: zodResolver(myCardSchema),
+		defaultValues: getDefaultCardValues(null),
 	});
 
 	const syncProfileToForm = useCallback(
@@ -120,12 +145,25 @@ export function useMyAccount() {
 			syncProfileToForm(profileRes.perfil, profileRes.usuario.email ?? "");
 			setAddresses(addressList);
 			setCities(cityList);
+
+			if (profileRes.perfil && !profileRes.usuario.is_admin) {
+				const [cardList, orderList] = await Promise.all([
+					cardService.getMyCards().catch(() => []),
+					myOrdersService.getMyOrders().catch(() => []),
+				]);
+				setCards(cardList);
+				setOrders(orderList);
+				cardForm.reset(getDefaultCardValues(profileRes.perfil));
+			} else {
+				setCards([]);
+				setOrders([]);
+			}
 		} catch (err) {
 			setError(parseApiError(err, "No se pudo cargar la información de tu cuenta."));
 		} finally {
 			setLoading(false);
 		}
-	}, [updateUser, syncProfileToForm, setError]);
+	}, [updateUser, syncProfileToForm, setError, cardForm]);
 
 	useEffect(() => {
 		let active = true;
@@ -140,7 +178,7 @@ export function useMyAccount() {
 					accountService.getAllCities(),
 				]);
 			})
-			.then((res) => {
+			.then(async (res) => {
 				if (!active || !res) return;
 				const [profileRes, addressList, cityList] = res;
 				setProfile(profileRes.perfil);
@@ -148,6 +186,20 @@ export function useMyAccount() {
 				syncProfileToForm(profileRes.perfil, profileRes.usuario.email ?? "");
 				setAddresses(addressList);
 				setCities(cityList);
+
+				if (profileRes.perfil && !profileRes.usuario.is_admin) {
+					const [cardList, orderList] = await Promise.all([
+						cardService.getMyCards().catch(() => []),
+						myOrdersService.getMyOrders().catch(() => []),
+					]);
+					if (!active) return;
+					setCards(cardList);
+					setOrders(orderList);
+					cardForm.reset(getDefaultCardValues(profileRes.perfil));
+				} else {
+					setCards([]);
+					setOrders([]);
+				}
 			})
 			.catch((err) => {
 				if (!active) return;
@@ -160,7 +212,7 @@ export function useMyAccount() {
 		return () => {
 			active = false;
 		};
-	}, [updateUser, syncProfileToForm, setError]);
+	}, [updateUser, syncProfileToForm, setError, cardForm]);
 
 	const onSaveProfile = profileForm.handleSubmit(async (payload) => {
 		try {
@@ -171,6 +223,9 @@ export function useMyAccount() {
 			setProfile(res.perfil);
 			updateUser(res.usuario);
 			syncProfileToForm(res.perfil, res.usuario.email ?? "");
+			if (editingCardId === null) {
+				cardForm.reset(getDefaultCardValues(res.perfil));
+			}
 			setSuccessMsg(res.mensaje ?? "Perfil guardado correctamente.");
 		} catch (err) {
 			setError(
@@ -182,6 +237,7 @@ export function useMyAccount() {
 		}
 	});
 
+	// --- Direcciones ---
 	const resetAddressForm = useCallback(() => {
 		setEditingAddressId(null);
 		addressForm.reset(EMPTY_ADDRESS_FORM);
@@ -255,17 +311,117 @@ export function useMyAccount() {
 		}
 	};
 
+	// --- Tarjetas ---
+	const resetCardForm = useCallback(() => {
+		setEditingCardId(null);
+		setEditingCardLast4("");
+		cardForm.reset(getDefaultCardValues(profile));
+	}, [cardForm, profile]);
+
+	const handleEditCard = (card: Card) => {
+		const digits = (card.numero_tarjeta || "").replace(/\D/g, "");
+		setEditingCardId(card.id_tarjeta);
+		setEditingCardLast4(digits.slice(-4));
+		cardForm.reset({
+			nombre_titular: card.nombre_titular,
+			numero_tarjeta: "",
+			fecha_vencimiento: card.fecha_vencimiento,
+			cvv: "",
+			tipo_tarjeta: card.tipo_tarjeta,
+		});
+		window.scrollTo({ top: 0, behavior: "smooth" });
+	};
+
+	const onSaveCard = cardForm.handleSubmit(async (data) => {
+		if (editingCardId === null) {
+			if (!data.numero_tarjeta) {
+				cardForm.setError("numero_tarjeta", {
+					type: "manual",
+					message: "El número de tarjeta es obligatorio (13 a 19 dígitos).",
+				});
+				return;
+			}
+			if (!data.cvv) {
+				cardForm.setError("cvv", {
+					type: "manual",
+					message: "El código de seguridad (CVV) es obligatorio.",
+				});
+				return;
+			}
+		}
+
+		try {
+			if (editingCardId !== null) {
+				const patchPayload: Partial<NewCardPayload> = {
+					nombre_titular: data.nombre_titular.toUpperCase(),
+					fecha_vencimiento: data.fecha_vencimiento,
+					tipo_tarjeta: data.tipo_tarjeta,
+				};
+				if (data.numero_tarjeta) patchPayload.numero_tarjeta = data.numero_tarjeta;
+				if (data.cvv) patchPayload.cvv = data.cvv;
+
+				await cardService.updateCard(editingCardId, patchPayload);
+				setSuccessMsg(`Tarjeta #${editingCardId} actualizada correctamente.`);
+			} else {
+				await cardService.createCard({
+					nombre_titular: data.nombre_titular.toUpperCase(),
+					numero_tarjeta: data.numero_tarjeta,
+					fecha_vencimiento: data.fecha_vencimiento,
+					cvv: data.cvv,
+					tipo_tarjeta: data.tipo_tarjeta,
+				});
+				setSuccessMsg("Tarjeta registrada correctamente.");
+			}
+
+			const updatedCards = await cardService.getMyCards();
+			setCards(updatedCards);
+			resetCardForm();
+		} catch (err) {
+			setError(parseApiError(err, "No se pudo guardar la tarjeta."));
+		}
+	});
+
+	const handleDeleteCard = async (id: number) => {
+		const confirmed = await confirmDialog({
+			title: "Eliminar tarjeta",
+			message:
+				"¿Seguro que deseas eliminar esta tarjeta? Si ya fue utilizada en un pago anterior no podrá eliminarse por integridad fiscal.",
+			confirmText: "Sí, eliminar",
+			cancelText: "Cancelar",
+			variant: "danger",
+		});
+		if (!confirmed) return;
+
+		setDeletingCardId(id);
+
+		try {
+			await cardService.deleteCard(id);
+			if (editingCardId === id) resetCardForm();
+			const updatedCards = await cardService.getMyCards();
+			setCards(updatedCards);
+			setSuccessMsg("Tarjeta eliminada correctamente.");
+		} catch (err) {
+			setError(
+				parseApiError(
+					err,
+					"No se pudo eliminar esta tarjeta. Es posible que esté asociada a un pago registrado.",
+				),
+			);
+		} finally {
+			setDeletingCardId(null);
+		}
+	};
+
 	return {
 		user,
 		activeTab,
 		setActiveTab,
 		profile,
 		addresses,
+		cards,
+		orders,
 		cities,
 		loading,
-		error: null as string | null,
-		successMsg: null as string | null,
-		clearMessages,
 		recargar: loadAll,
 		// Formulario de perfil
 		profileRegister: profileForm.register,
@@ -284,5 +440,16 @@ export function useMyAccount() {
 		onSaveAddress,
 		handleSetDefaultAddress,
 		handleDeleteAddress,
+		// Formulario de tarjetas
+		cardRegister: cardForm.register,
+		cardErrors: cardForm.formState.errors,
+		isSavingCard: cardForm.formState.isSubmitting,
+		editingCardId,
+		editingCardLast4,
+		deletingCardId,
+		resetCardForm,
+		handleEditCard,
+		onSaveCard,
+		handleDeleteCard,
 	};
 }

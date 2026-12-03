@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { useForm, useWatch } from "react-hook-form";
+import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { warrantyService } from "../services/warrantyService";
 import type { Warranty, WarrantyPayload } from "../types/warranty";
@@ -23,7 +23,7 @@ const WARRANTY_MESSAGES: CrudMessages = {
 export function useAdminWarranties() {
 	const [clients, setClients] = useState<Client[]>([]);
 	const [products, setProducts] = useState<AdminProduct[]>([]);
-	const [loadingLookups, setLoadingLookups] = useState(false);
+	const [loadingLookups, setLoadingLookups] = useState(true);
 
 	const clientMap = useMemo(() => {
 		const map = new Map<number, Client>();
@@ -68,24 +68,29 @@ export function useAdminWarranties() {
 		messages: WARRANTY_MESSAGES,
 	});
 
-	const { setError } = crud;
+	const { setError, setEditingId, clearMessages } = crud;
 
 	useEffect(() => {
 		let active = true;
-		setLoadingLookups(true);
 
-		Promise.all([warrantyService.getAllClients(), warrantyService.getAllProducts()])
-			.then(([clientList, productList]) => {
+		async function loadLookups() {
+			try {
+				const [clientList, productList] = await Promise.all([
+					warrantyService.getAllClients(),
+					warrantyService.getAllProducts(),
+				]);
 				if (!active) return;
 				if (clientList) setClients(clientList);
 				if (productList) setProducts(productList);
-			})
-			.catch((err) => {
-				if (active) setError(parseApiError(err, "No se pudieron cargar los catálogos de clientes o productos."));
-			})
-			.finally(() => {
+			} catch (err) {
+				if (active)
+					setError(parseApiError(err, "No se pudieron cargar los catálogos de clientes o productos."));
+			} finally {
 				if (active) setLoadingLookups(false);
-			});
+			}
+		}
+
+		void loadLookups();
 
 		return () => {
 			active = false;
@@ -94,7 +99,6 @@ export function useAdminWarranties() {
 
 	const {
 		register,
-		control,
 		handleSubmit,
 		reset,
 		formState: { errors: fieldErrors, isSubmitting },
@@ -108,28 +112,30 @@ export function useAdminWarranties() {
 		},
 	});
 
-	const estadoActual = useWatch({ control, name: "estado" });
-
 	const resetForm = useCallback(() => {
-		crud.setEditingId(null);
+		setEditingId(null);
 		reset({
 			id_cliente: "",
 			id_producto: "",
 			fecha_vencimiento: "",
 			estado: true,
 		});
-	}, [crud, reset]);
+	}, [setEditingId, reset]);
 
-	const handleEdit = (item: Warranty) => {
-		crud.clearMessages();
-		crud.setEditingId(item.id_garantia);
-		reset({
-			id_cliente: String(item.id_cliente),
-			id_producto: String(item.id_producto),
-			fecha_vencimiento: item.fecha_vencimiento,
-			estado: item.estado,
-		});
-	};
+	const handleEdit = useCallback(
+		(item: Warranty) => {
+			clearMessages();
+			setEditingId(item.id_garantia);
+			reset({
+				id_cliente: String(item.id_cliente),
+				id_producto: String(item.id_producto),
+				fecha_vencimiento: item.fecha_vencimiento,
+				estado: item.estado,
+			});
+			window.scrollTo({ top: 0, behavior: "smooth" });
+		},
+		[clearMessages, setEditingId, reset],
+	);
 
 	const onSubmit = handleSubmit(async (payload) => {
 		const saved = await crud.saveItem(payload);
@@ -141,7 +147,6 @@ export function useAdminWarranties() {
 		fieldErrors,
 		isSubmitting,
 		onSubmit,
-		estadoActual,
 		filtered: crud.filtered,
 		totalCount: crud.totalCount,
 		search: crud.search,
@@ -154,7 +159,7 @@ export function useAdminWarranties() {
 		loading: crud.loading,
 		error: crud.error,
 		successMsg: crud.successMsg,
-		clearMessages: crud.clearMessages,
+		clearMessages,
 		resetForm,
 		handleEdit,
 		recargar: crud.recargar,

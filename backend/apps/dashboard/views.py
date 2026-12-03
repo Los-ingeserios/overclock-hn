@@ -1,39 +1,75 @@
-from rest_framework.views import APIView
-from rest_framework.response import Response
+from django.core.exceptions import ValidationError as DjangoValidationError
+from drf_spectacular.utils import extend_schema
 from rest_framework import status
-from django.core.exceptions import ValidationError
+from rest_framework.response import Response
+from rest_framework.views import APIView
 
+from apps.dashboard.serializers import (
+    AlertasStockBajoResponseSerializer,
+    ClientesDesdeFechaQuerySerializer,
+    ClientesDesdeFechaResponseSerializer,
+    ClientesRegistradosResponseSerializer,
+    ClientesTopResponseSerializer,
+    DashboardGeneralResponseSerializer,
+    EstadoPedidosResponseSerializer,
+    HistorialComprasProveedoresResponseSerializer,
+    LimiteQuerySerializer,
+    ProductosAgotadosResponseSerializer,
+    ProductosMasVendidosResponseSerializer,
+    StockBajoQuerySerializer,
+    VentasDiaQuerySerializer,
+    VentasDiaResponseSerializer,
+    VentasMesQuerySerializer,
+    VentasMesResponseSerializer,
+    VentasPorSucursalResponseSerializer,
+    VentasPorVendedorResponseSerializer,
+)
 from apps.dashboard.services import (
+    obtener_alertas_stock_bajo,
+    obtener_clientes_registrados,
     obtener_clientes_registrados_desde_fecha,
+    obtener_clientes_top,
+    obtener_estado_pedidos,
+    obtener_historial_compras_proveedores,
+    obtener_productos_agotados,
+    obtener_top_productos_mas_vendidos,
     obtener_ventas_impuestos_por_dia,
     obtener_ventas_impuestos_por_mes,
-    obtener_estado_pedidos,
-    obtener_productos_agotados,
-    obtener_clientes_registrados,
-    obtener_clientes_top,
-    obtener_top_productos_mas_vendidos,
     obtener_ventas_por_sucursal,
     obtener_ventas_por_vendedor,
-    obtener_alertas_stock_bajo,
-    obtener_historial_compras_proveedores
 )
+from core.permissions import IsManagerOrSupervisor
 
-from rest_framework.views import APIView
-from rest_framework.response import Response
 
-class DashboardGeneralApiView(APIView):
-    def get(self, request, *args, **kwargs):
-        anio = request.GET.get('anio')
-        mes = request.GET.get('mes')
-        dia = request.GET.get('dia')
-        
-        anio = int(anio) if anio else None
-        mes = int(mes) if mes else None
-        dia = int(dia) if dia else None
+class BaseDashboardAPIView(APIView):
+    permission_classes = [IsManagerOrSupervisor]
 
-        return Response({
-            "status": "success",
-            "data": {
+    def _ok(self, serializer_cls, data):
+        serializer = serializer_cls({"status": "success", "data": data})
+        return Response(serializer.data, status=status.HTTP_200_OK)
+
+    def _error(self, exc):
+        message = exc.messages[0] if hasattr(exc, "messages") and exc.messages else str(exc)
+        return Response(
+            {"status": "error", "message": message},
+            status=status.HTTP_400_BAD_REQUEST,
+        )
+
+
+class DashboardGeneralApiView(BaseDashboardAPIView):
+    @extend_schema(
+        parameters=[VentasDiaQuerySerializer],
+        responses=DashboardGeneralResponseSerializer,
+    )
+    def get(self, request):
+        query = VentasDiaQuerySerializer(data=request.query_params)
+        query.is_valid(raise_exception=True)
+        anio = query.validated_data.get("anio")
+        mes = query.validated_data.get("mes")
+        dia = query.validated_data.get("dia")
+
+        try:
+            payload = {
                 "ventas_dia": obtener_ventas_impuestos_por_dia(anio, mes, dia),
                 "ventas_mes": obtener_ventas_impuestos_por_mes(anio, mes),
                 "estado_pedidos": obtener_estado_pedidos(),
@@ -44,130 +80,145 @@ class DashboardGeneralApiView(APIView):
                 "alertas_stock_bajo": obtener_alertas_stock_bajo(),
                 "historial_compras_proveedores": obtener_historial_compras_proveedores(),
             }
-        })
+        except DjangoValidationError as exc:
+            return self._error(exc)
+
+        return self._ok(DashboardGeneralResponseSerializer, payload)
 
 
-class VentasDiaApiView(APIView):
-    
+class VentasDiaApiView(BaseDashboardAPIView):
+    @extend_schema(
+        parameters=[VentasDiaQuerySerializer],
+        responses=VentasDiaResponseSerializer,
+    )
     def get(self, request):
+        query = VentasDiaQuerySerializer(data=request.query_params)
+        query.is_valid(raise_exception=True)
         try:
-            anio = request.GET.get('anio')
-            mes = request.GET.get('mes')
-            dia = request.GET.get('dia')
-            
-            anio = int(anio) if anio else None
-            mes = int(mes) if mes else None
-            dia = int(dia) if dia else None
+            resultado = obtener_ventas_impuestos_por_dia(
+                query.validated_data.get("anio"),
+                query.validated_data.get("mes"),
+                query.validated_data.get("dia"),
+            )
+        except DjangoValidationError as exc:
+            return self._error(exc)
 
-            resultado = obtener_ventas_impuestos_por_dia(anio, mes, dia)
-            return Response({"status": "success", "data": resultado}, status=status.HTTP_200_OK)
+        return self._ok(VentasDiaResponseSerializer, resultado)
 
-        except ValidationError as e:
-            return Response({"status": "error", "message": str(e)}, status=status.HTTP_400_BAD_REQUEST)
 
-class VentasMesApiView(APIView):
-    
+class VentasMesApiView(BaseDashboardAPIView):
+    @extend_schema(
+        parameters=[VentasMesQuerySerializer],
+        responses=VentasMesResponseSerializer,
+    )
     def get(self, request):
+        query = VentasMesQuerySerializer(data=request.query_params)
+        query.is_valid(raise_exception=True)
         try:
-            anio = request.GET.get('anio')
-            mes = request.GET.get('mes')
-            
-            anio = int(anio) if anio else None
-            mes = int(mes) if mes else None
+            resultado = obtener_ventas_impuestos_por_mes(
+                query.validated_data.get("anio"),
+                query.validated_data.get("mes"),
+            )
+        except DjangoValidationError as exc:
+            return self._error(exc)
 
-            resultado = obtener_ventas_impuestos_por_mes(anio, mes)
-            return Response({"status": "success", "data": resultado}, status=status.HTTP_200_OK)
+        return self._ok(VentasMesResponseSerializer, resultado)
 
-        except ValidationError as e:
-            return Response({"status": "error", "message": str(e)}, status=status.HTTP_400_BAD_REQUEST)
 
-class obtenerEstadoPedidosApiView(APIView):
-   
+class EstadoPedidosApiView(BaseDashboardAPIView):
+    @extend_schema(responses=EstadoPedidosResponseSerializer)
     def get(self, request):
-        try:
-            resultado = obtener_estado_pedidos()
-            return Response({"status": "success", "data": resultado}, status=status.HTTP_200_OK)
-        except Exception as e:
-            return Response({"status": "error", "message": str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+        return self._ok(EstadoPedidosResponseSerializer, obtener_estado_pedidos())
 
-class ProductosAgotadosApiView(APIView):
 
+class ProductosAgotadosApiView(BaseDashboardAPIView):
+    @extend_schema(responses=ProductosAgotadosResponseSerializer)
     def get(self, request):
-        try:
-            resultado = obtener_productos_agotados()
-            return Response({"status": "success", "data": resultado}, status=status.HTTP_200_OK)
-        except Exception as e:
-            return Response({"status": "error", "message": str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+        return self._ok(ProductosAgotadosResponseSerializer, obtener_productos_agotados())
 
-class obtenerClientesRegistradosApiView(APIView):
 
+class ClientesRegistradosApiView(BaseDashboardAPIView):
+    @extend_schema(responses=ClientesRegistradosResponseSerializer)
     def get(self, request):
-        try:
-            resultado = obtener_clientes_registrados()
-            return Response({"status": "success", "data": resultado}, status=status.HTTP_200_OK)
-        except Exception as e:
-            return Response({"status": "error", "message": str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)        
+        return self._ok(ClientesRegistradosResponseSerializer, obtener_clientes_registrados())
 
-class obtener_clientes_registrados_desde_fechaApiView(APIView):
 
+class ClientesRegistradosDesdeFechaApiView(BaseDashboardAPIView):
+    @extend_schema(
+        parameters=[ClientesDesdeFechaQuerySerializer],
+        responses=ClientesDesdeFechaResponseSerializer,
+    )
     def get(self, request):
-        
+        query = ClientesDesdeFechaQuerySerializer(data=request.query_params)
+        query.is_valid(raise_exception=True)
         try:
-            resultado = obtener_clientes_registrados_desde_fecha()
-            return Response({"status": "success", "data": resultado}, status=status.HTTP_200_OK)
-        except Exception as e:
-            return Response({"status": "error", "message": str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+            resultado = obtener_clientes_registrados_desde_fecha(
+                query.validated_data.get("fecha_inicio")
+            )
+        except DjangoValidationError as exc:
+            return self._error(exc)
 
-class obtenerProductosMasVendidosApiView(APIView):
+        return self._ok(ClientesDesdeFechaResponseSerializer, resultado)
 
-    def get(self,request):
-        try:
-            resultado = obtener_top_productos_mas_vendidos()
-            return Response({"status": "success", "data": resultado}, status=status.HTTP_200_OK)
-        except Exception as e:
-            return Response({"status": "error", "message": str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
-class obtenerClientesTopApiView(APIView):
+class ProductosMasVendidosApiView(BaseDashboardAPIView):
+    @extend_schema(
+        parameters=[LimiteQuerySerializer],
+        responses=ProductosMasVendidosResponseSerializer,
+    )
+    def get(self, request):
+        query = LimiteQuerySerializer(data=request.query_params)
+        query.is_valid(raise_exception=True)
+        limite = query.validated_data.get("limite", 10)
+        return self._ok(
+            ProductosMasVendidosResponseSerializer,
+            obtener_top_productos_mas_vendidos(limite=limite),
+        )
 
-    def get(self,request):
-        try:
-            resultado = obtener_clientes_top()
-            return Response({"status": "success", "data": resultado}, status=status.HTTP_200_OK)
-        except Exception as e:
-            return Response({"status": "error", "message": str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
-class obtenerVentasPorSucursalApiView(APIView):
+class ClientesTopApiView(BaseDashboardAPIView):
+    @extend_schema(
+        parameters=[LimiteQuerySerializer],
+        responses=ClientesTopResponseSerializer,
+    )
+    def get(self, request):
+        query = LimiteQuerySerializer(data=request.query_params)
+        query.is_valid(raise_exception=True)
+        limite = query.validated_data.get("limite", 5)
+        return self._ok(ClientesTopResponseSerializer, obtener_clientes_top(limite=limite))
 
-    def get(self,request):
-        try:
-            resultado = obtener_ventas_por_sucursal()
-            return Response({"status": "success", "data": resultado}, status=status.HTTP_200_OK)
-        except Exception as e:
-            return Response({"status": "error", "message": str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
-class obtenerVentasPorVendedorApiView(APIView):
+class VentasPorSucursalApiView(BaseDashboardAPIView):
+    @extend_schema(responses=VentasPorSucursalResponseSerializer)
+    def get(self, request):
+        return self._ok(VentasPorSucursalResponseSerializer, obtener_ventas_por_sucursal())
 
-    def get(self,request):
-        try:
-            resultado = obtener_ventas_por_vendedor()
-            return Response({"status": "success", "data": resultado}, status=status.HTTP_200_OK)
-        except Exception as e:
-            return Response({"status": "error", "message": str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
-class obtenerAlertasStockBajoApiView(APIView):
+class VentasPorVendedorApiView(BaseDashboardAPIView):
+    @extend_schema(responses=VentasPorVendedorResponseSerializer)
+    def get(self, request):
+        return self._ok(VentasPorVendedorResponseSerializer, obtener_ventas_por_vendedor())
 
-    def get(self,request):
-        try:
-            resultado = obtener_alertas_stock_bajo()
-            return Response({"status": "success", "data": resultado}, status=status.HTTP_200_OK)
-        except Exception as e:
-            return Response({"status": "error", "message": str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
-class obtenerHistorialComprasProveedoresApiView(APIView):
+class AlertasStockBajoApiView(BaseDashboardAPIView):
+    @extend_schema(
+        parameters=[StockBajoQuerySerializer],
+        responses=AlertasStockBajoResponseSerializer,
+    )
+    def get(self, request):
+        query = StockBajoQuerySerializer(data=request.query_params)
+        query.is_valid(raise_exception=True)
+        limite_stock = query.validated_data.get("limite_stock", 5)
+        return self._ok(
+            AlertasStockBajoResponseSerializer,
+            obtener_alertas_stock_bajo(limite_stock=limite_stock),
+        )
 
-    def get(self,request):
-        try:
-            resultado = obtener_historial_compras_proveedores()
-            return Response({"status": "success", "data": resultado}, status=status.HTTP_200_OK)
-        except Exception as e:
-            return Response({"status": "error", "message": str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+class HistorialComprasProveedoresApiView(BaseDashboardAPIView):
+    @extend_schema(responses=HistorialComprasProveedoresResponseSerializer)
+    def get(self, request):
+        return self._ok(
+            HistorialComprasProveedoresResponseSerializer,
+            obtener_historial_compras_proveedores(),
+        )

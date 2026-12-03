@@ -6,6 +6,7 @@ from rest_framework import status
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
+from drf_spectacular.utils import extend_schema
 
 from .exceptions import CheckoutError
 from .serializers import CheckoutRequestSerializer, CheckoutResponseSerializer
@@ -16,6 +17,11 @@ logger = logging.getLogger(__name__)
 
 class CheckoutAPIView(APIView):
     permission_classes = [IsAuthenticated]
+
+    @extend_schema(
+        request=CheckoutRequestSerializer,
+        responses={201: CheckoutResponseSerializer},
+    )
 
     def post(self, request):
         request_serializer = CheckoutRequestSerializer(data=request.data)

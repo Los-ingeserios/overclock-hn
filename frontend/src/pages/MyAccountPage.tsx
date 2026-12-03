@@ -2,7 +2,11 @@ import { Link } from "react-router-dom";
 import {
 	AlertCircle,
 	CheckCircle2,
+	Clock,
+	CreditCard,
+	FileText,
 	Loader2,
+	Lock,
 	MapPin,
 	Package,
 	Pencil,
@@ -11,13 +15,16 @@ import {
 	Save,
 	ShieldCheck,
 	Star,
+	Store,
 	Trash2,
+	Truck,
 	User,
 	X,
+	XCircle,
 } from "lucide-react";
 import { useMyAccount, type AccountTab } from "../hooks/useMyAccount";
 import { MAX_BIRTH_DATE } from "../schemas/client.schema";
-import { formatClientName } from "../lib/format";
+import { formatClientName, formatLempira } from "../lib/format";
 
 export function MyAccountPage() {
 	const {
@@ -26,11 +33,10 @@ export function MyAccountPage() {
 		setActiveTab,
 		profile,
 		addresses,
+		cards,
+		orders,
 		cities,
 		loading,
-		error,
-		successMsg,
-		clearMessages,
 		recargar,
 		profileRegister,
 		profileErrors,
@@ -47,13 +53,97 @@ export function MyAccountPage() {
 		onSaveAddress,
 		handleSetDefaultAddress,
 		handleDeleteAddress,
+		cardRegister,
+		cardErrors,
+		isSavingCard,
+		editingCardId,
+		editingCardLast4,
+		deletingCardId,
+		resetCardForm,
+		handleEditCard,
+		onSaveCard,
+		handleDeleteCard,
 	} = useMyAccount();
 
 	const tabs: { id: AccountTab; label: string; icon: typeof User; count?: number }[] = [
 		{ id: "perfil", label: "Mi Perfil y SAR", icon: User },
 		{ id: "direcciones", label: "Mis Direcciones", icon: MapPin, count: addresses.length },
-		{ id: "pedidos", label: "Mis Pedidos", icon: Package },
+		{
+			id: "tarjetas",
+			label: "Mis Tarjetas",
+			icon: CreditCard,
+			count: user?.is_admin ? undefined : cards.length,
+		},
+		{
+			id: "pedidos",
+			label: "Mis Pedidos",
+			icon: Package,
+			count: user?.is_admin ? undefined : orders.length,
+		},
 	];
+
+	const maskCardNumber = (num: string) => {
+		const digits = (num || "").replace(/\D/g, "");
+		return digits.length >= 4 ? `•••• •••• •••• ${digits.slice(-4)}` : "•••• •••• •••• ••••";
+	};
+
+	const renderOrderStatusBadge = (estado: string) => {
+		switch (estado) {
+			case "Completado":
+				return (
+					<span className="inline-flex items-center gap-1 text-xs font-medium px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+						<CheckCircle2 size={12} /> Completado
+					</span>
+				);
+			case "Atrasado":
+				return (
+					<span className="inline-flex items-center gap-1 text-xs font-medium px-2.5 py-0.5 rounded-full bg-red-500/15 text-red-300 border border-red-500/30">
+						<AlertCircle size={12} /> Atrasado
+					</span>
+				);
+			case "Cancelado":
+				return (
+					<span className="inline-flex items-center gap-1 text-xs font-medium px-2.5 py-0.5 rounded-full bg-gray-500/15 text-brand-muted border border-gray-500/30">
+						<XCircle size={12} /> Cancelado
+					</span>
+				);
+			default:
+				return (
+					<span className="inline-flex items-center gap-1 text-xs font-medium px-2.5 py-0.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30">
+						<Clock size={12} /> {estado}
+					</span>
+				);
+		}
+	};
+
+	const renderShipmentStatusBadge = (estado: string) => {
+		switch (estado) {
+			case "Entregado":
+				return (
+					<span className="inline-flex items-center gap-1 text-[11px] font-medium px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+						<CheckCircle2 size={11} /> Entregado
+					</span>
+				);
+			case "En camino":
+				return (
+					<span className="inline-flex items-center gap-1 text-[11px] font-medium px-2 py-0.5 rounded-full bg-blue-500/15 text-blue-300 border border-blue-500/30">
+						<Truck size={11} /> En camino
+					</span>
+				);
+			case "Cancelado":
+				return (
+					<span className="inline-flex items-center gap-1 text-[11px] font-medium px-2 py-0.5 rounded-full bg-red-500/15 text-red-300 border border-red-500/30">
+						<XCircle size={11} /> Cancelado
+					</span>
+				);
+			default:
+				return (
+					<span className="inline-flex items-center gap-1 text-[11px] font-medium px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30">
+						<Clock size={11} /> En preparación
+					</span>
+				);
+		}
+	};
 
 	if (loading) {
 		return (
@@ -103,39 +193,6 @@ export function MyAccountPage() {
 				</button>
 			</div>
 
-			{/* Alertas */}
-			{error && (
-				<div className="mb-6 p-4 rounded-xl bg-red-500/10 border border-red-500/30 flex items-center justify-between gap-3 text-sm text-red-300">
-					<div className="flex items-center gap-2.5">
-						<AlertCircle size={18} className="shrink-0 text-red-400" />
-						<span>{error}</span>
-					</div>
-					<button
-						type="button"
-						onClick={clearMessages}
-						className="text-red-300/80 hover:text-red-200 cursor-pointer"
-					>
-						<X size={16} />
-					</button>
-				</div>
-			)}
-
-			{successMsg && (
-				<div className="mb-6 p-4 rounded-xl bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-between gap-3 text-sm text-emerald-300">
-					<div className="flex items-center gap-2.5">
-						<CheckCircle2 size={18} className="shrink-0 text-emerald-400" />
-						<span>{successMsg}</span>
-					</div>
-					<button
-						type="button"
-						onClick={clearMessages}
-						className="text-emerald-300/80 hover:text-emerald-200 cursor-pointer"
-					>
-						<X size={16} />
-					</button>
-				</div>
-			)}
-
 			{/* Pestañas */}
 			<div className="flex flex-wrap gap-2 mb-6">
 				{tabs.map(({ id, label, icon: Icon, count }) => {
@@ -144,10 +201,7 @@ export function MyAccountPage() {
 						<button
 							key={id}
 							type="button"
-							onClick={() => {
-								clearMessages();
-								setActiveTab(id);
-							}}
+							onClick={() => setActiveTab(id)}
 							className={`inline-flex items-center gap-2 px-5 py-2.5 rounded-full text-sm font-medium border transition-colors cursor-pointer ${
 								isActive
 									? "bg-brand-primary text-brand-white border-brand-primary shadow-md"
@@ -643,23 +697,445 @@ export function MyAccountPage() {
 					</div>
 				))}
 
-			{/* TAB 3: MIS PEDIDOS (se conectará junto con Checkout) */}
-			{activeTab === "pedidos" && (
-				<div className="bg-brand-surface/40 border border-brand-divider rounded-3xl p-10 text-center shadow-xl">
-					<Package size={36} className="mx-auto text-brand-primary mb-3" />
-					<h2 className="text-xl font-bold text-brand-white mb-2">Historial de Pedidos y Facturas</h2>
-					<p className="text-sm text-brand-muted max-w-md mx-auto mb-6">
-						Aquí verás tus órdenes de compra, el estado de tus envíos y tus comprobantes SAR en cuanto
-						realices tu primera compra.
-					</p>
-					<Link
-						to="/catalogo"
-						className="inline-flex items-center gap-2 bg-brand-primary hover:bg-brand-primary-hover text-brand-white text-sm font-semibold px-6 py-2.5 rounded-full transition-colors"
-					>
-						Explorar Catálogo
-					</Link>
-				</div>
-			)}
+			{/* TAB 3: MIS TARJETAS */}
+			{activeTab === "tarjetas" &&
+				(user?.is_admin ? (
+					<div className="bg-brand-surface/40 border border-brand-divider rounded-3xl p-10 text-center shadow-xl">
+						<CreditCard size={36} className="mx-auto text-brand-primary mb-3" />
+						<h2 className="text-xl font-bold text-brand-white mb-2">Cuenta administrativa</h2>
+						<p className="text-sm text-brand-muted max-w-md mx-auto">
+							Las tarjetas personales solo pueden ser registradas y gestionadas desde cuentas de cliente.
+						</p>
+					</div>
+				) : !profile ? (
+					<div className="bg-brand-surface/40 border border-brand-divider rounded-3xl p-10 text-center shadow-xl">
+						<CreditCard size={36} className="mx-auto text-brand-primary mb-3" />
+						<h2 className="text-xl font-bold text-brand-white mb-2">
+							Completa primero tu perfil de cliente
+						</h2>
+						<p className="text-sm text-brand-muted max-w-md mx-auto mb-6">
+							Para guardar y administrar tus tarjetas de crédito o débito, registra primero tus datos
+							personales en la pestaña Mi Perfil.
+						</p>
+						<button
+							type="button"
+							onClick={() => setActiveTab("perfil")}
+							className="inline-flex items-center gap-2 bg-brand-primary hover:bg-brand-primary-hover text-brand-white text-sm font-semibold px-6 py-2.5 rounded-full transition-colors cursor-pointer"
+						>
+							Ir a Mi Perfil
+						</button>
+					</div>
+				) : (
+					<div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+						{/* Formulario de tarjeta */}
+						<div className="lg:col-span-5 bg-brand-surface/40 border border-brand-divider rounded-3xl p-6 shadow-xl">
+							<div className="flex items-center justify-between mb-5">
+								<h2 className="text-lg font-semibold text-brand-white">
+									{editingCardId ? `Editar Tarjeta #${editingCardId}` : "Nueva Tarjeta"}
+								</h2>
+								{editingCardId && (
+									<button
+										type="button"
+										onClick={resetCardForm}
+										className="text-brand-muted hover:text-brand-white cursor-pointer"
+										title="Cancelar edición"
+									>
+										<X size={18} />
+									</button>
+								)}
+							</div>
+
+							{editingCardId && (
+								<div className="mb-4 p-3 rounded-xl bg-brand-bg/70 border border-brand-divider text-xs text-brand-muted flex items-start gap-2">
+									<Lock size={14} className="text-brand-primary shrink-0 mt-0.5" />
+									<span>
+										Por seguridad, el número y el CVV aparecen vacíos. Déjalos en blanco para
+										conservar los actuales o escríbelos de nuevo para reemplazarlos.
+									</span>
+								</div>
+							)}
+
+							<form onSubmit={onSaveCard} className="space-y-4" noValidate>
+								<div>
+									<label
+										htmlFor="card-titular"
+										className="block text-sm font-medium text-brand-white mb-1.5"
+									>
+										Nombre del titular *
+									</label>
+									<input
+										id="card-titular"
+										type="text"
+										maxLength={100}
+										disabled={isSavingCard}
+										placeholder="Ej. JUAN PEREZ"
+										{...cardRegister("nombre_titular")}
+										className="w-full bg-brand-bg border border-brand-glass rounded-xl px-4 py-2.5 text-sm uppercase text-brand-white placeholder:text-brand-muted focus:outline-none focus:border-brand-primary transition-colors disabled:opacity-60"
+									/>
+									{cardErrors.nombre_titular ? (
+										<p className="text-xs text-red-400 mt-1">{cardErrors.nombre_titular.message}</p>
+									) : (
+										<p className="text-[11px] text-brand-muted mt-1">
+											Debe incluir tu primer nombre y primer apellido registrado.
+										</p>
+									)}
+								</div>
+
+								<div>
+									<label
+										htmlFor="card-numero"
+										className="block text-sm font-medium text-brand-white mb-1.5"
+									>
+										Número de tarjeta {editingCardId ? "(opcional al editar)" : "*"}
+									</label>
+									<input
+										id="card-numero"
+										type="text"
+										inputMode="numeric"
+										maxLength={19}
+										disabled={isSavingCard}
+										placeholder={
+											editingCardId
+												? `•••• •••• •••• ${editingCardLast4 || "••••"} (vacío = conservar)`
+												: "4000123456789010"
+										}
+										{...cardRegister("numero_tarjeta")}
+										className="w-full bg-brand-bg border border-brand-glass rounded-xl px-4 py-2.5 text-sm font-mono text-brand-white placeholder:text-brand-muted focus:outline-none focus:border-brand-primary transition-colors disabled:opacity-60"
+									/>
+									{cardErrors.numero_tarjeta && (
+										<p className="text-xs text-red-400 mt-1">{cardErrors.numero_tarjeta.message}</p>
+									)}
+								</div>
+
+								<div className="grid grid-cols-2 gap-3">
+									<div>
+										<label
+											htmlFor="card-vence"
+											className="block text-sm font-medium text-brand-white mb-1.5"
+										>
+											Vencimiento *
+										</label>
+										<input
+											id="card-vence"
+											type="date"
+											disabled={isSavingCard}
+											{...cardRegister("fecha_vencimiento")}
+											className="w-full bg-brand-bg border border-brand-glass rounded-xl px-3.5 py-2.5 text-sm text-brand-white focus:outline-none focus:border-brand-primary transition-colors disabled:opacity-60"
+										/>
+										{cardErrors.fecha_vencimiento && (
+											<p className="text-xs text-red-400 mt-1">
+												{cardErrors.fecha_vencimiento.message}
+											</p>
+										)}
+									</div>
+
+									<div>
+										<label
+											htmlFor="card-cvv"
+											className="block text-sm font-medium text-brand-white mb-1.5"
+										>
+											CVV {editingCardId ? "(opcional)" : "*"}
+										</label>
+										<input
+											id="card-cvv"
+											type="password"
+											inputMode="numeric"
+											maxLength={4}
+											disabled={isSavingCard}
+											placeholder={editingCardId ? "••• (mantener)" : "123"}
+											{...cardRegister("cvv")}
+											className="w-full bg-brand-bg border border-brand-glass rounded-xl px-3.5 py-2.5 text-sm font-mono text-brand-white placeholder:text-brand-muted focus:outline-none focus:border-brand-primary transition-colors disabled:opacity-60"
+										/>
+										{cardErrors.cvv && (
+											<p className="text-xs text-red-400 mt-1">{cardErrors.cvv.message}</p>
+										)}
+									</div>
+								</div>
+
+								<div>
+									<label
+										htmlFor="card-tipo"
+										className="block text-sm font-medium text-brand-white mb-1.5"
+									>
+										Tipo de tarjeta *
+									</label>
+									<select
+										id="card-tipo"
+										disabled={isSavingCard}
+										{...cardRegister("tipo_tarjeta")}
+										className="w-full bg-brand-bg border border-brand-glass rounded-xl px-4 py-2.5 text-sm text-brand-white focus:outline-none focus:border-brand-primary transition-colors disabled:opacity-60"
+									>
+										<option value="Credito">Crédito</option>
+										<option value="Debito">Débito</option>
+									</select>
+								</div>
+
+								<div className="flex gap-2 pt-2">
+									<button
+										type="submit"
+										disabled={isSavingCard}
+										className="flex-1 inline-flex items-center justify-center gap-2 bg-brand-primary hover:bg-brand-primary-hover text-brand-white text-sm font-semibold py-2.5 px-5 rounded-full transition-colors disabled:opacity-60 cursor-pointer"
+									>
+										{isSavingCard ? (
+											<Loader2 size={16} className="animate-spin" />
+										) : editingCardId ? (
+											<Save size={16} />
+										) : (
+											<Plus size={16} />
+										)}
+										<span>{editingCardId ? "Guardar Cambios" : "Agregar Tarjeta"}</span>
+									</button>
+									{editingCardId && (
+										<button
+											type="button"
+											onClick={resetCardForm}
+											className="px-4 py-2.5 rounded-full border border-brand-divider text-sm text-brand-muted hover:text-brand-white transition-colors cursor-pointer"
+										>
+											Cancelar
+										</button>
+									)}
+								</div>
+							</form>
+						</div>
+
+						{/* Lista de tarjetas guardadas */}
+						<div className="lg:col-span-7 space-y-4">
+							{cards.length > 0 ? (
+								cards.map((card) => (
+									<article
+										key={card.id_tarjeta}
+										className={`bg-brand-surface/40 border rounded-2xl p-5 shadow-lg transition-colors ${
+											editingCardId === card.id_tarjeta
+												? "border-brand-primary"
+												: "border-brand-divider"
+										}`}
+									>
+										<div className="flex items-start justify-between gap-4">
+											<div className="space-y-1.5">
+												<div className="flex flex-wrap items-center gap-2">
+													<span className="font-mono text-base font-bold text-brand-white tracking-wider">
+														{maskCardNumber(card.numero_tarjeta)}
+													</span>
+													<span
+														className={`text-xs font-medium px-2.5 py-0.5 rounded-full border ${
+															card.tipo_tarjeta === "Credito"
+																? "bg-purple-500/15 text-purple-300 border-purple-500/30"
+																: "bg-cyan-500/15 text-cyan-300 border-cyan-500/30"
+														}`}
+													>
+														{card.tipo_tarjeta === "Credito" ? "Crédito" : "Débito"}
+													</span>
+												</div>
+												<p className="text-xs font-medium text-brand-white/90 uppercase">
+													{card.nombre_titular}
+												</p>
+												<p className="text-xs text-brand-muted font-mono">
+													Vence: {card.fecha_vencimiento} · Tarjeta #{card.id_tarjeta}
+												</p>
+											</div>
+
+											<div className="flex items-center gap-1.5 shrink-0">
+												<button
+													type="button"
+													onClick={() => handleEditCard(card)}
+													disabled={deletingCardId === card.id_tarjeta}
+													className="p-2 rounded-lg text-brand-muted hover:text-brand-primary hover:bg-brand-primary/10 transition-colors cursor-pointer"
+													title="Editar tarjeta"
+												>
+													<Pencil size={16} />
+												</button>
+												<button
+													type="button"
+													onClick={() => handleDeleteCard(card.id_tarjeta)}
+													disabled={deletingCardId === card.id_tarjeta}
+													className="p-2 rounded-lg text-brand-muted hover:text-red-400 hover:bg-red-500/10 transition-colors cursor-pointer disabled:opacity-40"
+													title="Eliminar tarjeta"
+												>
+													{deletingCardId === card.id_tarjeta ? (
+														<Loader2 size={16} className="animate-spin" />
+													) : (
+														<Trash2 size={16} />
+													)}
+												</button>
+											</div>
+										</div>
+									</article>
+								))
+							) : (
+								<div className="bg-brand-surface/40 border border-brand-divider rounded-3xl p-10 text-center text-brand-muted">
+									<CreditCard size={32} className="mx-auto mb-3 opacity-60" />
+									<p className="text-sm">Aún no tienes tarjetas registradas.</p>
+									<p className="text-xs mt-1">
+										Agrega una tarjeta en el formulario de la izquierda para pagar más rápido en el
+										checkout.
+									</p>
+								</div>
+							)}
+						</div>
+					</div>
+				))}
+
+			{/* TAB 4: MIS PEDIDOS */}
+			{activeTab === "pedidos" &&
+				(user?.is_admin ? (
+					<div className="bg-brand-surface/40 border border-brand-divider rounded-3xl p-10 text-center shadow-xl">
+						<Package size={36} className="mx-auto text-brand-primary mb-3" />
+						<h2 className="text-xl font-bold text-brand-white mb-2">Gestión desde Panel Admin</h2>
+						<p className="text-sm text-brand-muted max-w-md mx-auto mb-6">
+							Como administrador puedes consultar y gestionar todos los pedidos desde el módulo de Ventas.
+						</p>
+						<Link
+							to="/admin/pedidos"
+							className="inline-flex items-center gap-2 bg-brand-primary hover:bg-brand-primary-hover text-brand-white text-sm font-semibold px-6 py-2.5 rounded-full transition-colors"
+						>
+							Ir a Pedidos Admin
+						</Link>
+					</div>
+				) : orders.length > 0 ? (
+					<div className="space-y-4">
+						{orders.map((order) => {
+							const descuentos = Number(order.descuentos || 0);
+							return (
+								<article
+									key={order.id_pedido}
+									className="bg-brand-surface/40 border border-brand-divider rounded-3xl p-6 shadow-xl space-y-4"
+								>
+									{/* Encabezado del pedido */}
+									<div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-brand-divider">
+										<div className="space-y-1">
+											<div className="flex flex-wrap items-center gap-2">
+												<h3 className="text-lg font-bold text-brand-white font-mono">
+													Pedido #{order.id_pedido}
+												</h3>
+												{renderOrderStatusBadge(order.estado)}
+												<span className="inline-flex items-center gap-1 text-xs px-2.5 py-0.5 rounded-full bg-brand-bg border border-brand-divider text-brand-muted">
+													{order.entrega_domicilio ? (
+														<>
+															<Truck size={12} className="text-brand-primary" /> Envío a
+															domicilio
+														</>
+													) : (
+														<>
+															<Store size={12} className="text-brand-primary" /> Retiro en
+															sucursal
+														</>
+													)}
+												</span>
+											</div>
+											<p className="text-xs text-brand-muted flex flex-wrap items-center gap-x-3 gap-y-1">
+												<span className="inline-flex items-center gap-1 font-mono text-brand-white/80">
+													<FileText size={12} className="text-brand-primary" /> Factura #
+													{order.id_factura}
+												</span>
+												<span>
+													Emitido:{" "}
+													{new Date(order.fecha_emision).toLocaleString("es-HN", {
+														day: "2-digit",
+														month: "short",
+														year: "numeric",
+														hour: "2-digit",
+														minute: "2-digit",
+													})}
+												</span>
+												{order.fecha_completacion && (
+													<span className="text-emerald-400">
+														Completado:{" "}
+														{new Date(order.fecha_completacion).toLocaleDateString("es-HN")}
+													</span>
+												)}
+											</p>
+										</div>
+
+										<div className="text-left sm:text-right">
+											<span className="text-[11px] uppercase tracking-wider text-brand-muted block">
+												Total pagado
+											</span>
+											<span className="text-xl font-bold font-mono text-brand-primary">
+												{formatLempira(order.total)}
+											</span>
+										</div>
+									</div>
+
+									{/* Desglose monetario */}
+									<div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
+										<div className="bg-brand-bg/60 border border-brand-glass rounded-xl p-3">
+											<span className="text-brand-muted block">Subtotal</span>
+											<span className="font-mono font-semibold text-brand-white mt-0.5 block">
+												{formatLempira(order.subtotal)}
+											</span>
+										</div>
+										<div className="bg-brand-bg/60 border border-brand-glass rounded-xl p-3">
+											<span className="text-brand-muted block">Descuentos</span>
+											<span
+												className={`font-mono font-semibold mt-0.5 block ${
+													descuentos > 0 ? "text-emerald-400" : "text-brand-white"
+												}`}
+											>
+												{descuentos > 0 ? `- ${formatLempira(descuentos)}` : formatLempira(0)}
+											</span>
+										</div>
+										<div className="bg-brand-bg/60 border border-brand-glass rounded-xl p-3">
+											<span className="text-brand-muted block">Importe Gravado</span>
+											<span className="font-mono font-semibold text-brand-white mt-0.5 block">
+												{formatLempira(order.importe_gravado)}
+											</span>
+										</div>
+										<div className="bg-brand-bg/60 border border-brand-glass rounded-xl p-3">
+											<span className="text-brand-muted block">ISV (15%)</span>
+											<span className="font-mono font-semibold text-brand-white mt-0.5 block">
+												{formatLempira(order.monto_isv)}
+											</span>
+										</div>
+									</div>
+
+									{/* Seguimiento de envíos asociados */}
+									{order.envios && order.envios.length > 0 && (
+										<div className="pt-2 space-y-2">
+											<span className="text-xs font-semibold uppercase tracking-wider text-brand-primary flex items-center gap-1.5">
+												<Truck size={14} /> Seguimiento de Envío
+											</span>
+											<div className="space-y-2">
+												{order.envios.map((envio) => (
+													<div
+														key={envio.numero_guia}
+														className="bg-brand-bg/70 border border-brand-divider rounded-xl p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs"
+													>
+														<div className="space-y-0.5">
+															<p className="font-mono font-bold text-brand-white">
+																Guía: {envio.numero_guia}
+															</p>
+															{envio.observaciones && (
+																<p className="text-brand-muted italic">
+																	Nota: {envio.observaciones}
+																</p>
+															)}
+														</div>
+														{renderShipmentStatusBadge(envio.estado)}
+													</div>
+												))}
+											</div>
+										</div>
+									)}
+								</article>
+							);
+						})}
+					</div>
+				) : (
+					<div className="bg-brand-surface/40 border border-brand-divider rounded-3xl p-10 text-center shadow-xl">
+						<Package size={36} className="mx-auto text-brand-primary mb-3" />
+						<h2 className="text-xl font-bold text-brand-white mb-2">Aún no tienes pedidos registrados</h2>
+						<p className="text-sm text-brand-muted max-w-md mx-auto mb-6">
+							Aquí verás tus órdenes de compra, el desglose fiscal SAR y el seguimiento de tus envíos en
+							cuanto realices tu primera compra.
+						</p>
+						<Link
+							to="/catalogo"
+							className="inline-flex items-center gap-2 bg-brand-primary hover:bg-brand-primary-hover text-brand-white text-sm font-semibold px-6 py-2.5 rounded-full transition-colors"
+						>
+							Explorar Catálogo
+						</Link>
+					</div>
+				))}
 		</section>
 	);
 }

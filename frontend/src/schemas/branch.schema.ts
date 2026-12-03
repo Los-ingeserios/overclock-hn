@@ -13,10 +13,8 @@ export const branchSchema = z
 			.length(14, "El RTN debe tener exactamente 14 dígitos")
 			.regex(/^\d+$/, "El RTN solo debe contener números"),
 		correo: z
-			.string()
-			.trim()
 			.email("Ingresa un correo electrónico válido")
-			.max(30, "El correo no puede superar los 30 caracteres"),
+			.max(100, "El correo no puede superar los 30 caracteres"),
 		hora_apertura: z.string().min(1, "La hora de apertura es requerida"),
 		hora_cierre: z.string().min(1, "La hora de cierre es requerida"),
 		telefono: z

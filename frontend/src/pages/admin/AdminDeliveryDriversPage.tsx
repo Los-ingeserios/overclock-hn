@@ -1,20 +1,9 @@
-import {
-	AlertCircle,
-	CheckCircle2,
-	ChevronLeft,
-	ChevronRight,
-	Loader2,
-	Pencil,
-	Plus,
-	RefreshCw,
-	Search,
-	Trash2,
-	Truck,
-	UserCheck,
-	X,
-	XCircle,
-} from "lucide-react";
+import { CheckCircle2, Loader2, Pencil, Plus, RefreshCw, Search, Truck, UserCheck, X, XCircle } from "lucide-react";
+import { CrudAlerts } from "../../components/admin/CrudAlerts";
+import { CrudPagination } from "../../components/admin/CrudPagination";
+import { CrudRowActions } from "../../components/admin/CrudRowActions";
 import { useAdminDeliveryDrivers } from "../../hooks/useAdminDeliveryDrivers";
+import { formatClientName } from "../../lib/format";
 
 export function AdminDeliveryDriversPage() {
 	const {
@@ -71,38 +60,7 @@ export function AdminDeliveryDriversPage() {
 				</button>
 			</div>
 
-			{/* Alertas de feedback */}
-			{error && (
-				<div className="mb-6 p-4 rounded-xl bg-red-500/10 border border-red-500/30 flex items-center justify-between gap-3 text-sm text-red-300">
-					<div className="flex items-center gap-2.5">
-						<AlertCircle size={18} className="shrink-0 text-red-400" />
-						<span>{error}</span>
-					</div>
-					<button
-						type="button"
-						onClick={clearMessages}
-						className="text-red-300/80 hover:text-red-200 cursor-pointer"
-					>
-						<X size={16} />
-					</button>
-				</div>
-			)}
-
-			{successMsg && (
-				<div className="mb-6 p-4 rounded-xl bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-between gap-3 text-sm text-emerald-300">
-					<div className="flex items-center gap-2.5">
-						<CheckCircle2 size={18} className="shrink-0 text-emerald-400" />
-						<span>{successMsg}</span>
-					</div>
-					<button
-						type="button"
-						onClick={clearMessages}
-						className="text-emerald-300/80 hover:text-emerald-200 cursor-pointer"
-					>
-						<X size={16} />
-					</button>
-				</div>
-			)}
+			<CrudAlerts error={error} successMsg={successMsg} onClear={clearMessages} />
 
 			<div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
 				{/* Formulario */}
@@ -125,7 +83,10 @@ export function AdminDeliveryDriversPage() {
 
 					<form onSubmit={onSubmit} className="space-y-4" noValidate>
 						<div>
-							<label htmlFor="repartidor-empresa" className="block text-sm font-medium text-brand-white mb-1.5">
+							<label
+								htmlFor="repartidor-empresa"
+								className="block text-sm font-medium text-brand-white mb-1.5"
+							>
 								Empresa repartidora *
 							</label>
 							<select
@@ -135,11 +96,14 @@ export function AdminDeliveryDriversPage() {
 								className="w-full bg-brand-bg border border-brand-glass rounded-xl px-4 py-2.5 text-sm text-brand-white focus:outline-none focus:border-brand-primary transition-colors disabled:opacity-60"
 							>
 								<option value="">
-									{loadingCompanies ? "Cargando empresas..." : "Selecciona una empresa repartidora..."}
+									{loadingCompanies
+										? "Cargando empresas..."
+										: "Selecciona una empresa repartidora..."}
 								</option>
 								{companies.map((company) => (
 									<option key={company.id_empresa} value={String(company.id_empresa)}>
 										{company.nombre}
+										{company.estado === false ? " (Inactiva)" : ""}
 									</option>
 								))}
 							</select>
@@ -149,7 +113,10 @@ export function AdminDeliveryDriversPage() {
 						</div>
 
 						<div>
-							<label htmlFor="repartidor-dni" className="block text-sm font-medium text-brand-white mb-1.5">
+							<label
+								htmlFor="repartidor-dni"
+								className="block text-sm font-medium text-brand-white mb-1.5"
+							>
 								DNI *
 							</label>
 							<input
@@ -172,7 +139,10 @@ export function AdminDeliveryDriversPage() {
 
 						<div className="grid grid-cols-2 gap-3">
 							<div>
-								<label htmlFor="repartidor-p-nombre" className="block text-sm font-medium text-brand-white mb-1.5">
+								<label
+									htmlFor="repartidor-p-nombre"
+									className="block text-sm font-medium text-brand-white mb-1.5"
+								>
 									Primer nombre *
 								</label>
 								<input
@@ -190,7 +160,10 @@ export function AdminDeliveryDriversPage() {
 							</div>
 
 							<div>
-								<label htmlFor="repartidor-s-nombre" className="block text-sm font-medium text-brand-white mb-1.5">
+								<label
+									htmlFor="repartidor-s-nombre"
+									className="block text-sm font-medium text-brand-white mb-1.5"
+								>
 									Segundo nombre
 								</label>
 								<input
@@ -210,7 +183,10 @@ export function AdminDeliveryDriversPage() {
 
 						<div className="grid grid-cols-2 gap-3">
 							<div>
-								<label htmlFor="repartidor-p-apellido" className="block text-sm font-medium text-brand-white mb-1.5">
+								<label
+									htmlFor="repartidor-p-apellido"
+									className="block text-sm font-medium text-brand-white mb-1.5"
+								>
 									Primer apellido *
 								</label>
 								<input
@@ -228,7 +204,10 @@ export function AdminDeliveryDriversPage() {
 							</div>
 
 							<div>
-								<label htmlFor="repartidor-s-apellido" className="block text-sm font-medium text-brand-white mb-1.5">
+								<label
+									htmlFor="repartidor-s-apellido"
+									className="block text-sm font-medium text-brand-white mb-1.5"
+								>
 									Segundo apellido
 								</label>
 								<input
@@ -241,13 +220,18 @@ export function AdminDeliveryDriversPage() {
 									className="w-full bg-brand-bg border border-brand-glass rounded-xl px-4 py-2.5 text-sm text-brand-white placeholder:text-brand-muted focus:outline-none focus:border-brand-primary transition-colors disabled:opacity-60"
 								/>
 								{fieldErrors.segundo_apellido && (
-									<p className="text-xs text-red-400 mt-1.5">{fieldErrors.segundo_apellido.message}</p>
+									<p className="text-xs text-red-400 mt-1.5">
+										{fieldErrors.segundo_apellido.message}
+									</p>
 								)}
 							</div>
 						</div>
 
 						<div>
-							<label htmlFor="repartidor-fecha-nac" className="block text-sm font-medium text-brand-white mb-1.5">
+							<label
+								htmlFor="repartidor-fecha-nac"
+								className="block text-sm font-medium text-brand-white mb-1.5"
+							>
 								Fecha de nacimiento *
 							</label>
 							<input
@@ -263,7 +247,10 @@ export function AdminDeliveryDriversPage() {
 						</div>
 
 						<div>
-							<label htmlFor="repartidor-telefono" className="block text-sm font-medium text-brand-white mb-1.5">
+							<label
+								htmlFor="repartidor-telefono"
+								className="block text-sm font-medium text-brand-white mb-1.5"
+							>
 								Teléfono *
 							</label>
 							<input
@@ -304,7 +291,13 @@ export function AdminDeliveryDriversPage() {
 								disabled={isSubmitting || loadingCompanies}
 								className="flex-1 inline-flex items-center justify-center gap-2 bg-brand-primary hover:bg-brand-primary-hover text-brand-white text-sm font-semibold py-2.5 px-5 rounded-full transition-colors disabled:opacity-60 cursor-pointer"
 							>
-								{isSubmitting ? <Loader2 size={16} className="animate-spin" /> : <Plus size={16} />}
+								{isSubmitting ? (
+									<Loader2 className="animate-spin" size={16} />
+								) : editingId ? (
+									<Pencil size={16} />
+								) : (
+									<Plus size={16} />
+								)}
 								<span>
 									{isSubmitting ? "Guardando..." : editingId ? "Guardar Cambios" : "Crear Repartidor"}
 								</span>
@@ -360,68 +353,49 @@ export function AdminDeliveryDriversPage() {
 								</thead>
 								<tbody className="divide-y divide-brand-divider/60 text-sm">
 									{filtered.length > 0 ? (
-										filtered.map((item) => {
-											const fullName = `${item.primer_nombre} ${item.segundo_nombre ?? ""} ${item.primer_apellido} ${item.segundo_apellido ?? ""}`.trim();
-											return (
-												<tr key={item.id_repartidor} className="hover:bg-brand-bg/40 transition-colors">
-													<td className="py-3.5 px-3 font-mono text-xs text-brand-muted">
-														#{item.id_repartidor}
-													</td>
-													<td className="py-3.5 px-3 font-medium text-brand-white">
-														{fullName}
-													</td>
-													<td className="py-3.5 px-3 font-mono text-xs text-brand-white">
-														{item.dni}
-													</td>
-													<td className="py-3.5 px-3">
-														<span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs bg-brand-bg border border-brand-divider text-brand-white">
-															<Truck size={12} className="text-brand-primary" />
-															{getCompanyName(item.id_empresa)}
+										filtered.map((item) => (
+											<tr
+												key={item.id_repartidor}
+												className="hover:bg-brand-bg/40 transition-colors"
+											>
+												<td className="py-3.5 px-3 font-mono text-xs text-brand-muted">
+													#{item.id_repartidor}
+												</td>
+												<td className="py-3.5 px-3 font-medium text-brand-white">
+													{formatClientName(item)}
+												</td>
+												<td className="py-3.5 px-3 font-mono text-xs text-brand-white">
+													{item.dni}
+												</td>
+												<td className="py-3.5 px-3">
+													<span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs bg-brand-bg border border-brand-divider text-brand-white">
+														<Truck size={12} className="text-brand-primary" />
+														{getCompanyName(item.id_empresa)}
+													</span>
+												</td>
+												<td className="py-3.5 px-3 text-xs text-brand-white">
+													{item.telefono}
+												</td>
+												<td className="py-3.5 px-3">
+													{item.estado ? (
+														<span className="inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+															<CheckCircle2 size={13} /> Activo
 														</span>
-													</td>
-													<td className="py-3.5 px-3 text-xs text-brand-white">
-														{item.telefono}
-													</td>
-													<td className="py-3.5 px-3">
-														{item.estado ? (
-															<span className="inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
-																<CheckCircle2 size={13} /> Activo
-															</span>
-														) : (
-															<span className="inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1 rounded-full bg-red-500/15 text-red-300 border border-red-500/30">
-																<XCircle size={13} /> Inactivo
-															</span>
-														)}
-													</td>
-													<td className="py-3.5 px-3">
-														<div className="flex items-center justify-end gap-2">
-															<button
-																type="button"
-																onClick={() => handleEdit(item)}
-																disabled={deletingId === item.id_repartidor}
-																className="p-2 rounded-lg text-brand-muted hover:text-brand-primary hover:bg-brand-primary/10 transition-colors cursor-pointer"
-																title="Editar"
-															>
-																<Pencil size={16} />
-															</button>
-															<button
-																type="button"
-																onClick={() => handleDelete(item.id_repartidor)}
-																disabled={deletingId === item.id_repartidor}
-																className="p-2 rounded-lg text-brand-muted hover:text-red-400 hover:bg-red-500/10 transition-colors disabled:opacity-40 cursor-pointer"
-																title="Eliminar"
-															>
-																{deletingId === item.id_repartidor ? (
-																	<Loader2 size={16} className="animate-spin" />
-																) : (
-																	<Trash2 size={16} />
-																)}
-															</button>
-														</div>
-													</td>
-												</tr>
-											);
-										})
+													) : (
+														<span className="inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1 rounded-full bg-red-500/15 text-red-300 border border-red-500/30">
+															<XCircle size={13} /> Inactivo
+														</span>
+													)}
+												</td>
+												<td className="py-3.5 px-3 text-right">
+													<CrudRowActions
+														onEdit={() => handleEdit(item)}
+														onDelete={() => handleDelete(item.id_repartidor)}
+														deleting={deletingId === item.id_repartidor}
+													/>
+												</td>
+											</tr>
+										))
 									) : (
 										<tr>
 											<td colSpan={7} className="py-10 text-center text-brand-muted">
@@ -434,28 +408,14 @@ export function AdminDeliveryDriversPage() {
 						</div>
 					)}
 
-					{/* Paginación */}
-					<div className="flex items-center justify-between pt-5 mt-4 border-t border-brand-divider text-sm">
-						<span className="text-xs text-brand-muted">Página {page}</span>
-						<div className="flex gap-2">
-							<button
-								type="button"
-								disabled={!hasPrevious || loading}
-								onClick={() => setPage((p) => Math.max(1, p - 1))}
-								className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full border border-brand-divider text-xs text-brand-white hover:border-brand-primary disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
-							>
-								<ChevronLeft size={14} /> Anterior
-							</button>
-							<button
-								type="button"
-								disabled={!hasNext || loading}
-								onClick={() => setPage((p) => p + 1)}
-								className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full border border-brand-divider text-xs text-brand-white hover:border-brand-primary disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
-							>
-								Siguiente <ChevronRight size={14} />
-							</button>
-						</div>
-					</div>
+					<CrudPagination
+						page={page}
+						hasPrevious={hasPrevious}
+						hasNext={hasNext}
+						loading={loading}
+						onPrevious={() => setPage((p) => Math.max(1, p - 1))}
+						onNext={() => setPage((p) => p + 1)}
+					/>
 				</div>
 			</div>
 		</section>

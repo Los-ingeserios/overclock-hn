@@ -30,6 +30,8 @@ export function useAdminTaxReceipts() {
 		messages: TAX_RECEIPT_MESSAGES,
 	});
 
+	const { setEditingId, clearMessages } = crud;
+
 	const {
 		register,
 		handleSubmit,
@@ -45,23 +47,26 @@ export function useAdminTaxReceipts() {
 	});
 
 	const resetForm = useCallback(() => {
-		crud.setEditingId(null);
+		setEditingId(null);
 		reset({
 			correlativo_minimo: "",
 			correlativo_maximo: "",
 			fecha_limite: "",
 		});
-	}, [crud, reset]);
+	}, [setEditingId, reset]);
 
-	const handleEdit = (item: TaxReceipt) => {
-		crud.clearMessages();
-		crud.setEditingId(item.id_comprobante_fiscal);
-		reset({
-			correlativo_minimo: item.correlativo_minimo,
-			correlativo_maximo: item.correlativo_maximo,
-			fecha_limite: item.fecha_limite,
-		});
-	};
+	const handleEdit = useCallback(
+		(item: TaxReceipt) => {
+			clearMessages();
+			setEditingId(item.id_comprobante_fiscal);
+			reset({
+				correlativo_minimo: item.correlativo_minimo,
+				correlativo_maximo: item.correlativo_maximo,
+				fecha_limite: item.fecha_limite,
+			});
+		},
+		[clearMessages, setEditingId, reset],
+	);
 
 	const onSubmit = handleSubmit(async (payload) => {
 		const saved = await crud.saveItem(payload);
@@ -88,7 +93,7 @@ export function useAdminTaxReceipts() {
 		deletingId: crud.deletingId,
 		error: crud.error,
 		successMsg: crud.successMsg,
-		clearMessages: crud.clearMessages,
+		clearMessages,
 		resetForm,
 		handleEdit,
 		handleDelete,

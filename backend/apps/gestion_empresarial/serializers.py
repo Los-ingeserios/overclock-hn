@@ -65,6 +65,7 @@ class SoloDireccionClienteSerializer(serializers.ModelSerializer):
 
 # Clase pensada para la administracion, mostrando las direcciones registradas del cliente y sus facturas
 class ClienteHistorialSerializer(ClienteSerializer):
+    get_nombre_completo = serializers.CharField(read_only=True)
     direcciones_clientes = SoloDireccionClienteSerializer(many=True, read_only=True)
     facturas = FacturaSerializer(many=True, read_only=True)
 

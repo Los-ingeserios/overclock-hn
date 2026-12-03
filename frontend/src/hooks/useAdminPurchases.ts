@@ -8,6 +8,7 @@ import type { AdminProduct } from "../types/products";
 import { useCrudResource, type CrudMessages } from "./useCrudResource";
 import { purchaseSchema, type PurchaseFormInput } from "../schemas/purchase.schema";
 import { parseApiError } from "../lib/apiError";
+import { toast } from "../store/useToastStore";
 
 const PURCHASE_MESSAGES: CrudMessages = {
 	loadError: "No se pudieron cargar las compras.",
@@ -30,7 +31,7 @@ export interface PurchaseLineItem {
 export function useAdminPurchases() {
 	const [suppliers, setSuppliers] = useState<Supplier[]>([]);
 	const [products, setProducts] = useState<AdminProduct[]>([]);
-	const [loadingLookups, setLoadingLookups] = useState(false);
+	const [loadingLookups, setLoadingLookups] = useState(true);
 	const [lineItems, setLineItems] = useState<PurchaseLineItem[]>([]);
 	const [selectedPurchase, setSelectedPurchase] = useState<Purchase | null>(null);
 
@@ -87,33 +88,41 @@ export function useAdminPurchases() {
 
 	useEffect(() => {
 		let active = true;
-		setLoadingLookups(true);
 
-		Promise.all([purchaseService.getAllSuppliers(), purchaseService.getAllProducts()])
-			.then(([supplierList, productList]) => {
+		async function loadLookups() {
+			try {
+				const [supplierList, productList] = await Promise.all([
+					purchaseService.getAllSuppliers(),
+					purchaseService.getAllProducts(),
+				]);
 				if (!active) return;
 				if (supplierList) setSuppliers(supplierList);
 				if (productList) setProducts(productList);
-			})
-			.catch((err) => {
+			} catch (err) {
 				if (active) setError(parseApiError(err, "No se pudieron cargar los proveedores o productos."));
-			})
-			.finally(() => {
+			} finally {
 				if (active) setLoadingLookups(false);
-			});
+			}
+		}
+
+		void loadLookups();
 
 		return () => {
 			active = false;
 		};
 	}, [setError]);
 
-	const subtotalGlobal = useMemo(() => {
-		return lineItems.reduce((acc, item) => acc + item.subtotal, 0);
-	}, [lineItems]);
+	const subtotalGlobal = useMemo(
+		() => Number(lineItems.reduce((acc, item) => acc + item.subtotal, 0).toFixed(2)),
+		[lineItems],
+	);
 
 	const isvRate = 0.15;
 	const montoIsvGlobal = useMemo(() => Number((subtotalGlobal * isvRate).toFixed(2)), [subtotalGlobal]);
-	const totalGlobal = useMemo(() => Number((subtotalGlobal + montoIsvGlobal).toFixed(2)), [subtotalGlobal, montoIsvGlobal]);
+	const totalGlobal = useMemo(
+		() => Number((subtotalGlobal + montoIsvGlobal).toFixed(2)),
+		[subtotalGlobal, montoIsvGlobal],
+	);
 
 	const {
 		register,
@@ -138,7 +147,7 @@ export function useAdminPurchases() {
 		setValue("subtotal", subtotalGlobal);
 		setValue("monto_isv", montoIsvGlobal);
 		setValue("total", totalGlobal);
-		setValue("detalles_compras", lineItems as any);
+		setValue("detalles_compras", lineItems as unknown as PurchaseFormInput["detalles_compras"]);
 	}, [subtotalGlobal, montoIsvGlobal, totalGlobal, lineItems, setValue]);
 
 	const handleSelectProduct = (idProd: string) => {
@@ -147,7 +156,7 @@ export function useAdminPurchases() {
 		setCurrentItem((prev) => ({
 			...prev,
 			id_producto: idProd,
-			precio_compra: prev.precio_compra || suggestedPrice,
+			precio_compra: suggestedPrice,
 		}));
 	};
 
@@ -155,13 +164,21 @@ export function useAdminPurchases() {
 		if (!currentItem.id_producto || !currentItem.cantidad || !currentItem.precio_compra) return;
 		const cant = Number(currentItem.cantidad);
 		const precio = Number(currentItem.precio_compra);
-		if (cant <= 0 || precio < 0) return;
+
+		if (!Number.isInteger(cant) || cant <= 0) {
+			toast.warning("La cantidad debe ser un número entero mayor que cero.");
+			return;
+		}
+		if (!Number.isFinite(precio) || precio <= 0) {
+			toast.warning("El precio de compra debe ser mayor que cero.");
+			return;
+		}
 
 		const sub = Number((cant * precio).toFixed(2));
 		const newItem: PurchaseLineItem = {
 			id_producto: currentItem.id_producto,
-			cantidad: currentItem.cantidad,
-			precio_compra: currentItem.precio_compra,
+			cantidad: String(cant),
+			precio_compra: String(precio),
 			subtotal: sub,
 		};
 

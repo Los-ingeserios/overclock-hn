@@ -72,7 +72,7 @@ function App() {
 					<Route element={<ProtectedRoute />}>
 						<Route path="/mi-cuenta" element={<MyAccountPage />} />
 						<Route path="/checkout" element={<CheckoutPage />} />
-   						<Route path="/checkout/confirmacion" element={<OrderConfirmationPage />} />
+						<Route path="/checkout/confirmacion" element={<OrderConfirmationPage />} />
 					</Route>
 
 					{/* Administrator-only routes */}
@@ -92,12 +92,12 @@ function App() {
 							<Route path="promociones" element={<AdminPromotionsPage />} />
 							<Route path="promociones-productos" element={<AdminPromotionProductsPage />} />
 							{/* Ventas */}
-							<Route path="/admin/pedidos" element={<AdminOrdersPage />} />
+							<Route path="pedidos" element={<AdminOrdersPage />} />
 							<Route path="metodos-pago" element={<AdminPaymentMethodsPage />} />
 							<Route path="pagos" element={<AdminPaymentsPage />} />
 							<Route path="tarjetas" element={<AdminCardsPage />} />
 							{/* Operaciones */}
-							<Route path="/admin/envios" element={<AdminShipmentsPage />} />
+							<Route path="envios" element={<AdminShipmentsPage />} />
 							<Route path="empresas-repartidoras" element={<AdminDeliveryCompaniesPage />} />
 							<Route path="repartidores" element={<AdminDeliveryDriversPage />} />
 							<Route path="comprobantes-fiscales" element={<AdminTaxReceiptsPage />} />
@@ -113,10 +113,10 @@ function App() {
 							<Route path="paises" element={<AdminCountriesPage />} />
 							<Route path="departamentos" element={<AdminDepartmentsPage />} />
 							<Route path="ciudades" element={<AdminCitiesPage />} />
-							<Route path="direcciones" element={<AdminAddressesPage />} />	
+							<Route path="direcciones" element={<AdminAddressesPage />} />
 							{/*Resumen*/}
-							<Route path="dashboard" element={< AdminDashboardPage/>}/>
-							
+							<Route path="dashboard" element={<AdminDashboardPage />} />
+
 							{/* Rutas Placeholder para  modulos pendientes */}
 							{ALL_ADMIN_NAV_ITEMS.filter((item) => item.status === "pending").map((item) => (
 								<Route

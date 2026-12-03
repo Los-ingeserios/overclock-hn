@@ -1,17 +1,7 @@
-import {
-	AlertCircle,
-	CheckCircle2,
-	ChevronLeft,
-	ChevronRight,
-	FileSpreadsheet,
-	Loader2,
-	Pencil,
-	Plus,
-	RefreshCw,
-	Search,
-	Trash2,
-	X,
-} from "lucide-react";
+import { FileSpreadsheet, Loader2, Pencil, Plus, RefreshCw, Search, X } from "lucide-react";
+import { CrudAlerts } from "../../components/admin/CrudAlerts";
+import { CrudPagination } from "../../components/admin/CrudPagination";
+import { CrudRowActions } from "../../components/admin/CrudRowActions";
 import { useAdminTaxReceipts } from "../../hooks/useAdminTaxReceipts";
 
 export function AdminTaxReceiptsPage() {
@@ -65,38 +55,7 @@ export function AdminTaxReceiptsPage() {
 				</button>
 			</div>
 
-			{/* Alertas */}
-			{error && (
-				<div className="mb-6 p-4 rounded-xl bg-red-500/10 border border-red-500/30 flex items-center justify-between gap-3 text-sm text-red-300">
-					<div className="flex items-center gap-2.5">
-						<AlertCircle size={18} className="shrink-0 text-red-400" />
-						<span>{error}</span>
-					</div>
-					<button
-						type="button"
-						onClick={clearMessages}
-						className="text-red-300/80 hover:text-red-200 cursor-pointer"
-					>
-						<X size={16} />
-					</button>
-				</div>
-			)}
-
-			{successMsg && (
-				<div className="mb-6 p-4 rounded-xl bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-between gap-3 text-sm text-emerald-300">
-					<div className="flex items-center gap-2.5">
-						<CheckCircle2 size={18} className="shrink-0 text-emerald-400" />
-						<span>{successMsg}</span>
-					</div>
-					<button
-						type="button"
-						onClick={clearMessages}
-						className="text-emerald-300/80 hover:text-emerald-200 cursor-pointer"
-					>
-						<X size={16} />
-					</button>
-				</div>
-			)}
+			<CrudAlerts error={error} successMsg={successMsg} onClear={clearMessages} />
 
 			<div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
 				{/* Formulario */}
@@ -119,7 +78,10 @@ export function AdminTaxReceiptsPage() {
 
 					<form onSubmit={onSubmit} className="space-y-4" noValidate>
 						<div>
-							<label htmlFor="correlativo-minimo" className="block text-sm font-medium text-brand-white mb-1.5">
+							<label
+								htmlFor="correlativo-minimo"
+								className="block text-sm font-medium text-brand-white mb-1.5"
+							>
 								Correlativo Mínimo *
 							</label>
 							<input
@@ -137,7 +99,10 @@ export function AdminTaxReceiptsPage() {
 						</div>
 
 						<div>
-							<label htmlFor="correlativo-maximo" className="block text-sm font-medium text-brand-white mb-1.5">
+							<label
+								htmlFor="correlativo-maximo"
+								className="block text-sm font-medium text-brand-white mb-1.5"
+							>
 								Correlativo Máximo *
 							</label>
 							<input
@@ -237,7 +202,10 @@ export function AdminTaxReceiptsPage() {
 								<tbody className="divide-y divide-brand-divider/60 text-sm">
 									{filtered.length > 0 ? (
 										filtered.map((item) => (
-											<tr key={item.id_comprobante_fiscal} className="hover:bg-brand-bg/40 transition-colors">
+											<tr
+												key={item.id_comprobante_fiscal}
+												className="hover:bg-brand-bg/40 transition-colors"
+											>
 												<td className="py-3.5 px-3 font-mono text-xs text-brand-muted">
 													#{item.id_comprobante_fiscal}
 												</td>
@@ -249,33 +217,13 @@ export function AdminTaxReceiptsPage() {
 														hasta {item.correlativo_maximo}
 													</div>
 												</td>
-												<td className="py-3.5 px-3 text-brand-muted">
-													{item.fecha_limite}
-												</td>
-												<td className="py-3.5 px-3">
-													<div className="flex items-center justify-end gap-2">
-														<button
-															type="button"
-															onClick={() => handleEdit(item)}
-															className="p-2 rounded-lg text-brand-muted hover:text-brand-primary hover:bg-brand-primary/10 transition-colors cursor-pointer"
-															title="Editar"
-														>
-															<Pencil size={16} />
-														</button>
-														<button
-															type="button"
-															disabled={deletingId === item.id_comprobante_fiscal}
-															onClick={() => handleDelete(item.id_comprobante_fiscal)}
-															className="p-2 rounded-lg text-brand-muted hover:text-red-400 hover:bg-red-500/10 transition-colors disabled:opacity-40 cursor-pointer"
-															title="Eliminar"
-														>
-															{deletingId === item.id_comprobante_fiscal ? (
-																<Loader2 size={16} className="animate-spin text-red-400" />
-															) : (
-																<Trash2 size={16} />
-															)}
-														</button>
-													</div>
+												<td className="py-3.5 px-3 text-brand-muted">{item.fecha_limite}</td>
+												<td className="py-3.5 px-3 text-right">
+													<CrudRowActions
+														onEdit={() => handleEdit(item)}
+														onDelete={() => handleDelete(item.id_comprobante_fiscal)}
+														deleting={deletingId === item.id_comprobante_fiscal}
+													/>
 												</td>
 											</tr>
 										))
@@ -291,28 +239,14 @@ export function AdminTaxReceiptsPage() {
 						</div>
 					)}
 
-					{/* Paginación */}
-					<div className="flex items-center justify-between pt-5 mt-4 border-t border-brand-divider text-sm">
-						<span className="text-xs text-brand-muted">Página {page}</span>
-						<div className="flex gap-2">
-							<button
-								type="button"
-								disabled={!hasPrevious || loading}
-								onClick={() => setPage((p) => Math.max(1, p - 1))}
-								className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full border border-brand-divider text-xs text-brand-white hover:border-brand-primary disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
-							>
-								<ChevronLeft size={14} /> Anterior
-							</button>
-							<button
-								type="button"
-								disabled={!hasNext || loading}
-								onClick={() => setPage((p) => p + 1)}
-								className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full border border-brand-divider text-xs text-brand-white hover:border-brand-primary disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
-							>
-								Siguiente <ChevronRight size={14} />
-							</button>
-						</div>
-					</div>
+					<CrudPagination
+						page={page}
+						hasPrevious={hasPrevious}
+						hasNext={hasNext}
+						loading={loading}
+						onPrevious={() => setPage((p) => Math.max(1, p - 1))}
+						onNext={() => setPage((p) => p + 1)}
+					/>
 				</div>
 			</div>
 		</section>

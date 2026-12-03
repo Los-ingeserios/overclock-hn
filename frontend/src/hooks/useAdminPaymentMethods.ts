@@ -42,6 +42,8 @@ export function useAdminPaymentMethods() {
 		messages: PAYMENT_METHOD_MESSAGES,
 	});
 
+	const { setEditingId } = crud;
+
 	const {
 		register,
 		handleSubmit,
@@ -56,9 +58,23 @@ export function useAdminPaymentMethods() {
 	const pagoConTarjetaActual = useWatch({ control, name: "pago_con_tarjeta" }) ?? false;
 
 	const resetForm = useCallback(() => {
-		crud.setEditingId(null);
+		setEditingId(null);
 		reset(DEFAULT_VALUES);
-	}, [crud, reset]);
+	}, [setEditingId, reset]);
+
+	const handleEdit = useCallback(
+		(item: PaymentMethod) => {
+			setEditingId(item.id_metodo_pago);
+			reset({
+				nombre: item.nombre,
+				descripcion: item.descripcion ?? "",
+				condicion_pago: item.condicion_pago,
+				numero_referencia: item.numero_referencia,
+				pago_con_tarjeta: item.pago_con_tarjeta,
+			});
+		},
+		[setEditingId, reset],
+	);
 
 	const onSubmit = handleSubmit(async (payload) => {
 		const saved = await crud.saveItem(payload);
@@ -90,8 +106,12 @@ export function useAdminPaymentMethods() {
 		fieldErrors,
 		isSubmitting,
 		pagoConTarjetaActual,
+		editingId: crud.editingId,
+		deletingId: crud.deletingId,
 		onSubmit,
 		resetForm,
+		handleEdit,
+		handleDelete: crud.deleteItem,
 		filtered,
 		condicionFilter,
 		setCondicionFilter,

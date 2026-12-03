@@ -23,7 +23,7 @@ def _mejores_promociones(productos_validados: dict[int, tuple[Producto, int]]) -
             Q(id_promocion__fecha_vencimiento__isnull=True)
             | Q(id_promocion__fecha_vencimiento__gte=hoy)
         )
-        .exclude(rol_producto=PromocionProducto.BENEFICIO)
+        .exclude(rol_producto=PromocionProducto.REQUERIDO)
         .order_by("id_promocion_id")
     )
 
@@ -100,6 +100,13 @@ def calcular_totales_y_promociones(
 
     monto_isv = redondear_monto(importe_gravado_general * ISV_PORCENTAJE)
     total = redondear_monto(importe_gravado_general + monto_isv)
+
+    if total <= CERO:
+        raise CheckoutError(
+            "El total de la compra debe ser mayor a cero.",
+            field="items",
+            code="total_invalido",
+        )
 
     return {
         "lineas": lineas,

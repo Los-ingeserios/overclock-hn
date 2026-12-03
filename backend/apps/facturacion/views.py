@@ -35,7 +35,7 @@ class FacturaViewSet(viewsets.ReadOnlyModelViewSet):
             "id_sucursal",
             "id_vendedor",
             "id_cliente",
-        )
+        ).prefetch_related("detalles_facturas")
         .order_by("-id_factura")
     )
     serializer_class = FacturaSerializer

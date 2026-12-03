@@ -8,6 +8,7 @@ import type { Branch } from "../types/branch";
 import { useCrudResource, type CrudMessages } from "./useCrudResource";
 import { userSchema, type UserFormInput } from "../schemas/user.schema";
 import { parseApiError } from "../lib/apiError";
+import { useAuthStore } from "../store/useAuthStore";
 
 const USER_MESSAGES: CrudMessages = {
 	loadError: "No se pudieron cargar los usuarios del sistema.",
@@ -23,7 +24,9 @@ const USER_MESSAGES: CrudMessages = {
 export function useAdminUsers() {
 	const [sellers, setSellers] = useState<Seller[]>([]);
 	const [branches, setBranches] = useState<Branch[]>([]);
-	const [loadingLookups, setLoadingLookups] = useState(false);
+	const [loadingLookups, setLoadingLookups] = useState(true);
+
+	const currentUserId = useAuthStore((state) => state.user?.id ?? null);
 
 	const sellerMap = useMemo(() => {
 		const map = new Map<number, Seller>();
@@ -70,24 +73,28 @@ export function useAdminUsers() {
 		messages: USER_MESSAGES,
 	});
 
-	const { setError } = crud;
+	const { setError, setEditingId, clearMessages } = crud;
 
 	useEffect(() => {
 		let active = true;
-		setLoadingLookups(true);
 
-		Promise.all([userService.getAllSellers(), userService.getAllBranches()])
-			.then(([sellerList, branchList]) => {
+		async function loadLookups() {
+			try {
+				const [sellerList, branchList] = await Promise.all([
+					userService.getAllSellers(),
+					userService.getAllBranches(),
+				]);
 				if (!active) return;
 				if (sellerList) setSellers(sellerList);
 				if (branchList) setBranches(branchList);
-			})
-			.catch((err) => {
+			} catch (err) {
 				if (active) setError(parseApiError(err, "No se pudieron cargar los vendedores o sucursales."));
-			})
-			.finally(() => {
+			} finally {
 				if (active) setLoadingLookups(false);
-			});
+			}
+		}
+
+		void loadLookups();
 
 		return () => {
 			active = false;
@@ -119,7 +126,7 @@ export function useAdminUsers() {
 	const isAdminWatch = useWatch({ control, name: "is_admin" });
 
 	const resetForm = useCallback(() => {
-		crud.setEditingId(null);
+		setEditingId(null);
 		reset({
 			username: "",
 			email: "",
@@ -131,23 +138,26 @@ export function useAdminUsers() {
 			vendedor: null,
 			sucursal: null,
 		});
-	}, [crud, reset]);
+	}, [setEditingId, reset]);
 
-	const handleEdit = (item: UserItem) => {
-		crud.clearMessages();
-		crud.setEditingId(item.id);
-		reset({
-			username: item.username,
-			email: item.email,
-			password: "",
-			url_img: item.url_img ?? "",
-			is_admin: item.is_admin,
-			rol_admin: item.rol_admin ?? null,
-			is_active: item.is_active,
-			vendedor: item.vendedor ? String(item.vendedor) : null,
-			sucursal: item.sucursal ? String(item.sucursal) : null,
-		});
-	};
+	const handleEdit = useCallback(
+		(item: UserItem) => {
+			clearMessages();
+			setEditingId(item.id);
+			reset({
+				username: item.username,
+				email: item.email,
+				password: "",
+				url_img: item.url_img ?? "",
+				is_admin: item.is_admin,
+				rol_admin: item.rol_admin ?? null,
+				is_active: item.is_active,
+				vendedor: item.vendedor ? String(item.vendedor) : null,
+				sucursal: item.sucursal ? String(item.sucursal) : null,
+			});
+		},
+		[clearMessages, setEditingId, reset],
+	);
 
 	const onSubmit = handleSubmit(async (payload) => {
 		if (crud.editingId === null && (!payload.password || payload.password.trim().length < 8)) {
@@ -158,7 +168,23 @@ export function useAdminUsers() {
 			return;
 		}
 
-		const cleanPayload = { ...payload };
+		if (payload.is_admin && !payload.rol_admin) {
+			setFieldError("rol_admin", {
+				type: "manual",
+				message: "Debes seleccionar un rol administrativo.",
+			});
+			return;
+		}
+
+		const cleanPayload: UserPayload = payload.is_admin
+			? { ...payload }
+			: {
+					...payload,
+					rol_admin: null,
+					sucursal: null,
+					vendedor: null,
+				};
+
 		if (crud.editingId !== null && (!cleanPayload.password || cleanPayload.password.trim() === "")) {
 			delete cleanPayload.password;
 		}
@@ -173,6 +199,7 @@ export function useAdminUsers() {
 		register,
 		fieldErrors,
 		isSubmitting,
+		currentUserId,
 		onSubmit,
 		isAdminWatch,
 		filtered: crud.filtered,
@@ -188,7 +215,7 @@ export function useAdminUsers() {
 		deletingId: crud.deletingId,
 		error: crud.error,
 		successMsg: crud.successMsg,
-		clearMessages: crud.clearMessages,
+		clearMessages,
 		resetForm,
 		handleEdit,
 		handleDelete,

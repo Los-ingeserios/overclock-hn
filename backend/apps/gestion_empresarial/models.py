@@ -99,7 +99,7 @@ class Sucursal(models.Model):
         max_length=14,
         validators=[MinLengthValidator(14, "El RTN debe tener 14 caracteres")],
     )
-    correo = models.EmailField(max_length=30)
+    correo = models.EmailField(max_length=100)
     hora_apertura = models.TimeField()
     hora_cierre = models.TimeField()
     telefono = models.CharField(max_length=20, unique=True)

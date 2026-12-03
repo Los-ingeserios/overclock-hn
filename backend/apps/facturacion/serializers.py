@@ -85,7 +85,8 @@ class FacturaSerializer(serializers.ModelSerializer):
     # El campo no se establece como read_only=False y se mantiene la sobreescritura del metodo create()
     # En el caso de que se reutilice este serializer para crear facturas en /api/v1/checkout/
     # En /api/v1/facturas/ solo se aceptan metodos GET, HEAD y OPTIONS
-    detalles_facturas = DetalleFacturaSerializer(many=True)
+    # Exigir almenos un detalle en FacturaSerializer
+    detalles_facturas = DetalleFacturaSerializer(many=True, allow_empty=False)
 
     def create(self, validated_data):
         detalles_facturas_data = validated_data.pop('detalles_facturas')

@@ -1,9 +1,6 @@
 import {
-	AlertCircle,
-	CheckCircle2,
-	ChevronLeft,
-	ChevronRight,
-	Edit2,
+	Briefcase,
+	Building2,
 	KeyRound,
 	Loader2,
 	Plus,
@@ -13,13 +10,15 @@ import {
 	Shield,
 	ShieldAlert,
 	ShieldCheck,
-	Trash2,
 	User,
 	UserCheck,
 	UserCog,
 	UserX,
 	X,
 } from "lucide-react";
+import { CrudAlerts } from "../../components/admin/CrudAlerts";
+import { CrudPagination } from "../../components/admin/CrudPagination";
+import { CrudRowActions } from "../../components/admin/CrudRowActions";
 import { useAdminUsers } from "../../hooks/useAdminUsers";
 
 export function AdminUsersPage() {
@@ -27,6 +26,7 @@ export function AdminUsersPage() {
 		register,
 		fieldErrors,
 		isSubmitting,
+		currentUserId,
 		onSubmit,
 		isAdminWatch,
 		filtered,
@@ -78,10 +78,16 @@ export function AdminUsersPage() {
 						<ShieldCheck size={12} /> Supervisor (SUP)
 					</span>
 				);
-			default:
+			case "EMPL":
 				return (
 					<span className="inline-flex items-center gap-1 text-[11px] font-medium px-2.5 py-0.5 rounded-full bg-brand-primary/20 text-brand-primary border border-brand-primary/30">
 						<Shield size={12} /> Empleado (EMPL)
+					</span>
+				);
+			default:
+				return (
+					<span className="inline-flex items-center gap-1 text-[11px] font-medium px-2.5 py-0.5 rounded-full bg-gray-500/15 text-brand-muted border border-brand-divider">
+						<Shield size={12} /> Sin rol
 					</span>
 				);
 		}
@@ -98,7 +104,8 @@ export function AdminUsersPage() {
 					</div>
 					<h1 className="text-3xl font-bold text-brand-white">Usuarios del Sistema</h1>
 					<p className="text-brand-muted text-sm mt-1">
-						Administración de cuentas de acceso, asignación de roles administrativos y vinculación de sucursales.
+						Administración de cuentas de acceso, asignación de roles administrativos y vinculación de
+						sucursales.
 					</p>
 				</div>
 
@@ -113,38 +120,7 @@ export function AdminUsersPage() {
 				</button>
 			</div>
 
-			{/* Alertas */}
-			{error && (
-				<div className="mb-6 p-4 rounded-xl bg-red-500/10 border border-red-500/30 flex items-center justify-between gap-3 text-sm text-red-300">
-					<div className="flex items-center gap-2.5">
-						<AlertCircle size={18} className="shrink-0 text-red-400" />
-						<span>{error}</span>
-					</div>
-					<button
-						type="button"
-						onClick={clearMessages}
-						className="text-red-300/80 hover:text-red-200 cursor-pointer"
-					>
-						<X size={16} />
-					</button>
-				</div>
-			)}
-
-			{successMsg && (
-				<div className="mb-6 p-4 rounded-xl bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-between gap-3 text-sm text-emerald-300">
-					<div className="flex items-center gap-2.5">
-						<CheckCircle2 size={18} className="shrink-0 text-emerald-400" />
-						<span>{successMsg}</span>
-					</div>
-					<button
-						type="button"
-						onClick={clearMessages}
-						className="text-emerald-300/80 hover:text-emerald-200 cursor-pointer"
-					>
-						<X size={16} />
-					</button>
-				</div>
-			)}
+			<CrudAlerts error={error} successMsg={successMsg} onClear={clearMessages} />
 
 			<div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
 				{/* Formulario de Registro / Edición */}
@@ -167,7 +143,10 @@ export function AdminUsersPage() {
 					<form onSubmit={onSubmit} className="space-y-4" noValidate>
 						{/* Nombre de usuario */}
 						<div>
-							<label htmlFor="usuario-username" className="block text-sm font-medium text-brand-white mb-1.5">
+							<label
+								htmlFor="usuario-username"
+								className="block text-sm font-medium text-brand-white mb-1.5"
+							>
 								Nombre de Usuario (Username) *
 							</label>
 							<input
@@ -185,7 +164,10 @@ export function AdminUsersPage() {
 
 						{/* Email */}
 						<div>
-							<label htmlFor="usuario-email" className="block text-sm font-medium text-brand-white mb-1.5">
+							<label
+								htmlFor="usuario-email"
+								className="block text-sm font-medium text-brand-white mb-1.5"
+							>
 								Correo Electrónico *
 							</label>
 							<input
@@ -203,7 +185,10 @@ export function AdminUsersPage() {
 
 						{/* Contraseña */}
 						<div>
-							<label htmlFor="usuario-password" className="block text-sm font-medium text-brand-white mb-1.5 flex items-center justify-between">
+							<label
+								htmlFor="usuario-password"
+								className="text-sm font-medium text-brand-white mb-1.5 flex items-center justify-between"
+							>
 								<span>Contraseña {isEditing ? "(Dejar en blanco para mantener)" : "*"}</span>
 								<KeyRound size={14} className="text-brand-muted" />
 							</label>
@@ -241,7 +226,9 @@ export function AdminUsersPage() {
 						{/* Toggle Administrador */}
 						<div className="flex items-center justify-between bg-brand-bg/60 border border-brand-divider rounded-xl px-4 py-3">
 							<div>
-								<span className="block text-sm font-medium text-brand-white">Acceso Administrativo</span>
+								<span className="block text-sm font-medium text-brand-white">
+									Acceso Administrativo
+								</span>
 								<span className="text-xs text-brand-muted">
 									Habilita permisos para ingresar al panel Admin
 								</span>
@@ -253,7 +240,7 @@ export function AdminUsersPage() {
 									{...register("is_admin")}
 									className="sr-only peer"
 								/>
-								<div className="w-11 h-6 bg-brand-divider peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-brand-primary"></div>
+								<div className="w-11 h-6 bg-brand-divider peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-brand-primary" />
 							</label>
 						</div>
 
@@ -266,7 +253,10 @@ export function AdminUsersPage() {
 
 								{/* Rol Admin */}
 								<div>
-									<label htmlFor="usuario-rol" className="block text-xs font-medium text-brand-white mb-1">
+									<label
+										htmlFor="usuario-rol"
+										className="block text-xs font-medium text-brand-white mb-1"
+									>
 										Rol Administrativo *
 									</label>
 									<select
@@ -287,7 +277,10 @@ export function AdminUsersPage() {
 
 								{/* Sucursal Asignada */}
 								<div>
-									<label htmlFor="usuario-sucursal" className="block text-xs font-medium text-brand-white mb-1">
+									<label
+										htmlFor="usuario-sucursal"
+										className="block text-xs font-medium text-brand-white mb-1"
+									>
 										Sucursal Principal (Opcional)
 									</label>
 									<select
@@ -307,7 +300,10 @@ export function AdminUsersPage() {
 
 								{/* Ficha de Vendedor */}
 								<div>
-									<label htmlFor="usuario-vendedor" className="block text-xs font-medium text-brand-white mb-1">
+									<label
+										htmlFor="usuario-vendedor"
+										className="block text-xs font-medium text-brand-white mb-1"
+									>
 										Ficha de Vendedor Asociada (Opcional)
 									</label>
 									<select
@@ -342,16 +338,16 @@ export function AdminUsersPage() {
 									{...register("is_active")}
 									className="sr-only peer"
 								/>
-								<div className="w-11 h-6 bg-brand-divider peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-emerald-500"></div>
+								<div className="w-11 h-6 bg-brand-divider peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-emerald-500" />
 							</label>
 						</div>
 
-						{/* Botón enviar */}
-						<div className="pt-3">
+						{/* Botones enviar / cancelar */}
+						<div className="pt-3 flex items-center gap-2.5">
 							<button
 								type="submit"
 								disabled={isSubmitting}
-								className="w-full inline-flex items-center justify-center gap-2 bg-brand-primary hover:bg-brand-primary-hover text-brand-white text-sm font-semibold py-2.5 px-5 rounded-full transition-colors disabled:opacity-60 cursor-pointer"
+								className="flex-1 inline-flex items-center justify-center gap-2 bg-brand-primary hover:bg-brand-primary-hover text-brand-white text-sm font-semibold py-2.5 px-5 rounded-full transition-colors disabled:opacity-60 cursor-pointer"
 							>
 								{isSubmitting ? (
 									<Loader2 size={16} className="animate-spin" />
@@ -360,8 +356,21 @@ export function AdminUsersPage() {
 								) : (
 									<Plus size={16} />
 								)}
-								<span>{isSubmitting ? "Guardando..." : isEditing ? "Guardar Cambios" : "Crear Usuario"}</span>
+								<span>
+									{isSubmitting ? "Guardando..." : isEditing ? "Guardar Cambios" : "Crear Usuario"}
+								</span>
 							</button>
+
+							{isEditing && (
+								<button
+									type="button"
+									disabled={isSubmitting}
+									onClick={resetForm}
+									className="px-4 py-2.5 rounded-full border border-brand-divider text-sm text-brand-muted hover:text-brand-white transition-colors disabled:opacity-50 cursor-pointer"
+								>
+									Cancelar
+								</button>
+							)}
 						</div>
 					</form>
 				</div>
@@ -421,6 +430,11 @@ export function AdminUsersPage() {
 																<span className="text-[10px] text-brand-muted font-normal">
 																	(ID #{item.id})
 																</span>
+																{item.id === currentUserId && (
+																	<span className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-brand-primary/20 text-brand-primary border border-brand-primary/30">
+																		Tú
+																	</span>
+																)}
 															</div>
 															<div className="text-xs text-brand-muted">{item.email}</div>
 														</div>
@@ -430,8 +444,18 @@ export function AdminUsersPage() {
 													<div>{getRoleBadge(item.is_admin, item.rol_admin)}</div>
 													{item.is_admin && (
 														<div className="text-[11px] text-brand-muted mt-1 space-y-0.5">
-															{item.sucursal && <div>🏢 {getBranchLabel(item.sucursal)}</div>}
-															{item.vendedor && <div>💼 {getSellerLabel(item.vendedor)}</div>}
+															{item.sucursal && (
+																<div className="inline-flex items-center gap-1 mr-2">
+																	<Building2 size={11} className="shrink-0" />
+																	<span>{getBranchLabel(item.sucursal)}</span>
+																</div>
+															)}
+															{item.vendedor && (
+																<div className="inline-flex items-center gap-1">
+																	<Briefcase size={11} className="shrink-0" />
+																	<span>{getSellerLabel(item.vendedor)}</span>
+																</div>
+															)}
 														</div>
 													)}
 												</td>
@@ -446,30 +470,26 @@ export function AdminUsersPage() {
 														</span>
 													)}
 												</td>
-												<td className="py-3.5 px-3">
-													<div className="flex items-center justify-end gap-1">
+												<td className="py-3.5 px-3 text-right">
+													{item.id === currentUserId ? (
 														<button
 															type="button"
-															onClick={() => handleEdit(item)}
-															className="p-1.5 rounded-lg text-brand-muted hover:text-brand-white hover:bg-brand-glass transition-colors cursor-pointer"
-															title="Editar permisos o datos de usuario"
+															onClick={() => {
+																handleEdit(item);
+																window.scrollTo({ top: 0, behavior: "smooth" });
+															}}
+															className="px-2.5 py-1.5 rounded-lg text-xs text-brand-muted hover:text-brand-white hover:bg-brand-glass transition-colors cursor-pointer"
+															title="Editar tu cuenta"
 														>
-															<Edit2 size={15} />
+															Editar
 														</button>
-														<button
-															type="button"
-															disabled={deletingId === item.id}
-															onClick={() => handleDelete(item.id)}
-															className="p-1.5 rounded-lg text-brand-muted hover:text-red-400 hover:bg-red-500/10 transition-colors disabled:opacity-40 cursor-pointer"
-															title="Eliminar usuario"
-														>
-															{deletingId === item.id ? (
-																<Loader2 size={15} className="animate-spin text-red-400" />
-															) : (
-																<Trash2 size={15} />
-															)}
-														</button>
-													</div>
+													) : (
+														<CrudRowActions
+															onEdit={() => handleEdit(item)}
+															onDelete={() => handleDelete(item.id)}
+															deleting={deletingId === item.id}
+														/>
+													)}
 												</td>
 											</tr>
 										))
@@ -485,28 +505,14 @@ export function AdminUsersPage() {
 						</div>
 					)}
 
-					{/* Paginación */}
-					<div className="flex items-center justify-between pt-5 mt-4 border-t border-brand-divider text-sm">
-						<span className="text-xs text-brand-muted">Página {page}</span>
-						<div className="flex gap-2">
-							<button
-								type="button"
-								disabled={!hasPrevious || loading}
-								onClick={() => setPage((p) => Math.max(1, p - 1))}
-								className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full border border-brand-divider text-xs text-brand-white hover:border-brand-primary disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
-							>
-								<ChevronLeft size={14} /> Anterior
-							</button>
-							<button
-								type="button"
-								disabled={!hasNext || loading}
-								onClick={() => setPage((p) => p + 1)}
-								className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full border border-brand-divider text-xs text-brand-white hover:border-brand-primary disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
-							>
-								Siguiente <ChevronRight size={14} />
-							</button>
-						</div>
-					</div>
+					<CrudPagination
+						page={page}
+						hasPrevious={hasPrevious}
+						hasNext={hasNext}
+						loading={loading}
+						onPrevious={() => setPage((p) => Math.max(1, p - 1))}
+						onNext={() => setPage((p) => p + 1)}
+					/>
 				</div>
 			</div>
 		</section>

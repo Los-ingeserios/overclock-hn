@@ -1,8 +1,6 @@
 import {
 	AlertCircle,
 	CheckCircle2,
-	ChevronLeft,
-	ChevronRight,
 	Clock,
 	FileText,
 	Info,
@@ -16,6 +14,9 @@ import {
 	XCircle,
 } from "lucide-react";
 import { useAdminOrders } from "../../hooks/useAdminOrders";
+import { CrudAlerts } from "../../components/admin/CrudAlerts";
+import { CrudPagination } from "../../components/admin/CrudPagination";
+import { formatLempira } from "../../lib/format";
 
 export function AdminOrdersPage() {
 	const {
@@ -102,7 +103,8 @@ export function AdminOrdersPage() {
 					</div>
 					<h1 className="text-3xl font-bold text-brand-white">Gestión de Pedidos</h1>
 					<p className="text-brand-muted text-sm mt-1">
-						Monitorea las órdenes de compra generadas desde la tienda web, audita productos y actualiza el estado de procesamiento.
+						Monitorea las órdenes de compra generadas desde la tienda web, audita productos y actualiza el
+						estado de procesamiento.
 					</p>
 				</div>
 
@@ -160,41 +162,9 @@ export function AdminOrdersPage() {
 				</div>
 			</div>
 
-			{/* Alertas de Feedback */}
-			{error && (
-				<div className="mb-6 p-4 rounded-xl bg-red-500/10 border border-red-500/30 flex items-center justify-between gap-3 text-sm text-red-300">
-					<div className="flex items-center gap-2.5">
-						<AlertCircle size={18} className="shrink-0 text-red-400" />
-						<span>{error}</span>
-					</div>
-					<button
-						type="button"
-						onClick={clearMessages}
-						className="text-red-300/80 hover:text-red-200 cursor-pointer"
-					>
-						<X size={16} />
-					</button>
-				</div>
-			)}
-
-			{successMsg && (
-				<div className="mb-6 p-4 rounded-xl bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-between gap-3 text-sm text-emerald-300">
-					<div className="flex items-center gap-2.5">
-						<CheckCircle2 size={18} className="shrink-0 text-emerald-400" />
-						<span>{successMsg}</span>
-					</div>
-					<button
-						type="button"
-						onClick={clearMessages}
-						className="text-emerald-300/80 hover:text-emerald-200 cursor-pointer"
-					>
-						<X size={16} />
-					</button>
-				</div>
-			)}
+			<CrudAlerts error={error} successMsg={successMsg} onClear={clearMessages} />
 
 			<div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-			
 				<div className="lg:col-span-4 bg-brand-surface/40 border border-brand-divider rounded-2xl p-5 shadow-xl space-y-5">
 					{editingId && selectedOrder ? (
 						<>
@@ -218,7 +188,6 @@ export function AdminOrdersPage() {
 								</button>
 							</div>
 
-						
 							<form onSubmit={onSubmit} className="space-y-4" noValidate>
 								<div>
 									<label
@@ -240,9 +209,7 @@ export function AdminOrdersPage() {
 										))}
 									</select>
 									{fieldErrors.estado && (
-										<p className="text-xs text-red-400 mt-1.5">
-											{fieldErrors.estado.message}
-										</p>
+										<p className="text-xs text-red-400 mt-1.5">{fieldErrors.estado.message}</p>
 									)}
 								</div>
 
@@ -251,7 +218,8 @@ export function AdminOrdersPage() {
 										htmlFor="pedido-fecha-c"
 										className="block text-xs font-medium text-brand-white mb-1"
 									>
-										Fecha completación {estadoForm === "Completado" ? "*" : "(Solo si está Completado)"}
+										Fecha completación{" "}
+										{estadoForm === "Completado" ? "*" : "(Solo si está Completado)"}
 									</label>
 									<input
 										id="pedido-fecha-c"
@@ -320,30 +288,35 @@ export function AdminOrdersPage() {
 									<div className="flex justify-between text-brand-muted">
 										<span>Fecha emisión:</span>
 										<span className="text-brand-white font-sans">
-											{selectedOrder.fecha_emision ? selectedOrder.fecha_emision.split("T")[0] : "-"}
+											{selectedOrder.fecha_emision
+												? selectedOrder.fecha_emision.split("T")[0]
+												: "-"}
 										</span>
 									</div>
 									<div className="flex justify-between text-brand-muted">
 										<span>Subtotal:</span>
-										<span className="text-brand-white">L. {Number(selectedOrder.subtotal).toFixed(2)}</span>
+										<span className="text-brand-white">
+											{formatLempira(selectedOrder.subtotal ?? 0)}
+										</span>
 									</div>
 									{Number(selectedOrder.descuentos) > 0 && (
 										<div className="flex justify-between text-amber-400">
 											<span>Descuentos:</span>
-											<span>- L. {Number(selectedOrder.descuentos).toFixed(2)}</span>
+											<span>{formatLempira(selectedOrder.descuentos ?? 0)}</span>
 										</div>
 									)}
 									<div className="flex justify-between text-brand-muted">
 										<span>Monto ISV (15%):</span>
-										<span className="text-brand-white">L. {Number(selectedOrder.monto_isv).toFixed(2)}</span>
+										<span className="text-brand-white">
+											{formatLempira(selectedOrder.monto_isv ?? 0)}
+										</span>
 									</div>
 									<div className="flex justify-between text-sm font-bold text-brand-primary pt-1.5 border-t border-brand-divider">
 										<span>Total Final:</span>
-										<span>L. {Number(selectedOrder.total).toFixed(2)}</span>
+										<span>{formatLempira(selectedOrder.total ?? 0)}</span>
 									</div>
 								</div>
 
-							
 								<div>
 									<p className="text-xs font-medium text-brand-muted mb-2">
 										Productos incluidos en el pedido ({invoiceItems.length}):
@@ -360,16 +333,16 @@ export function AdminOrdersPage() {
 															{item.producto_nombre}
 														</p>
 														<p className="text-[11px] text-brand-muted">
-															{item.cantidad} x L. {item.precio_unitario.toFixed(2)}
+															{item.cantidad} x {formatLempira(item.precio_unitario)}
 															{item.monto_descuento > 0 && (
 																<span className="text-amber-400 ml-1">
-																	(-L. {item.monto_descuento.toFixed(2)})
+																	{formatLempira(item.monto_descuento)}
 																</span>
 															)}
 														</p>
 													</div>
 													<span className="font-mono font-semibold text-brand-primary shrink-0">
-														L. {item.subtotal_final.toFixed(2)}
+														{formatLempira(item.subtotal_final)}
 													</span>
 												</div>
 											))}
@@ -387,16 +360,16 @@ export function AdminOrdersPage() {
 							<div className="p-4 rounded-2xl bg-brand-primary/10 text-brand-primary border border-brand-primary/20 w-16 h-16 mx-auto flex items-center justify-center">
 								<Info size={32} />
 							</div>
-							<h3 className="text-base font-semibold text-brand-white">
-								Gestión y Auditoría de Pedidos
-							</h3>
+							<h3 className="text-base font-semibold text-brand-white">Gestión y Auditoría de Pedidos</h3>
 							<p className="text-xs text-brand-muted leading-relaxed max-w-xs mx-auto">
-								Los pedidos se crean automáticamente cuando los clientes completan su orden en la tienda web.
+								Los pedidos se crean automáticamente cuando los clientes completan su orden en la tienda
+								web.
 							</p>
 							<div className="pt-2 text-xs text-brand-primary bg-brand-bg/40 p-3 rounded-xl border border-brand-glass flex items-start gap-2 text-left">
 								<Pencil size={15} className="shrink-0 mt-0.5 text-brand-primary" />
 								<span>
-									Haz clic en el botón de <strong>Editar</strong> de cualquier pedido en la tabla para actualizar su estado o revisar su desglose de productos.
+									Haz clic en el botón de <strong>Editar</strong> de cualquier pedido en la tabla para
+									actualizar su estado o revisar su desglose de productos.
 								</span>
 							</div>
 						</div>
@@ -405,7 +378,6 @@ export function AdminOrdersPage() {
 
 				{/* Tabla Principal de Pedidos */}
 				<div className="lg:col-span-8 bg-brand-surface/40 border border-brand-divider rounded-2xl p-5 shadow-xl">
-				
 					<div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 mb-5">
 						<div className="relative flex-1">
 							<Search
@@ -508,10 +480,14 @@ export function AdminOrdersPage() {
 												{/* Fechas */}
 												<td className="py-3 px-2 text-[11px] whitespace-nowrap">
 													<span className="text-brand-white block" title="Fecha de emisión">
-														Emi: {item.fecha_emision ? item.fecha_emision.split("T")[0] : "-"}
+														Emi:{" "}
+														{item.fecha_emision ? item.fecha_emision.split("T")[0] : "-"}
 													</span>
 													{item.fecha_completacion && (
-														<span className="text-emerald-400 block" title="Fecha de completación">
+														<span
+															className="text-emerald-400 block"
+															title="Fecha de completación"
+														>
 															Com: {item.fecha_completacion.split("T")[0]}
 														</span>
 													)}
@@ -520,16 +496,15 @@ export function AdminOrdersPage() {
 												{/* Total */}
 												<td className="py-3 px-2 whitespace-nowrap">
 													<span className="font-mono font-bold text-xs text-brand-primary block">
-														L. {Number(item.total).toFixed(2)}
+														{formatLempira(item.total ?? 0)}
 													</span>
 													{Number(item.descuentos) > 0 && (
 														<span className="text-[10px] text-amber-400 block">
-															-L. {Number(item.descuentos).toFixed(2)}
+															{formatLempira(item.descuentos ?? 0)}
 														</span>
 													)}
 												</td>
 
-											
 												<td className="py-3 px-2 whitespace-nowrap">
 													{item.entrega_domicilio ? (
 														<span className="inline-flex items-center gap-1 text-[11px] text-blue-400 font-medium px-2 py-0.5 rounded-md bg-blue-500/10 border border-blue-500/20">
@@ -540,10 +515,8 @@ export function AdminOrdersPage() {
 													)}
 												</td>
 
-											
 												<td className="py-3 px-2">{getEstadoBadge(item.estado)}</td>
 
-												
 												<td className="py-3 px-2 text-right">
 													<div className="flex items-center justify-end">
 														<button
@@ -571,22 +544,14 @@ export function AdminOrdersPage() {
 						</span>
 
 						<div className="flex items-center gap-2">
-							<button
-								type="button"
-								disabled={!hasPrevious || loading}
-								onClick={() => setPage((p) => Math.max(1, p - 1))}
-								className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full border border-brand-divider text-xs text-brand-white hover:border-brand-primary disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
-							>
-								<ChevronLeft size={14} /> Anterior
-							</button>
-							<button
-								type="button"
-								disabled={!hasNext || loading}
-								onClick={() => setPage((p) => p + 1)}
-								className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full border border-brand-divider text-xs text-brand-white hover:border-brand-primary disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
-							>
-								Siguiente <ChevronRight size={14} />
-							</button>
+							<CrudPagination
+								page={page}
+								hasPrevious={hasPrevious}
+								hasNext={hasNext}
+								loading={loading}
+								onPrevious={() => setPage((p) => Math.max(1, p - 1))}
+								onNext={() => setPage((p) => p + 1)}
+							/>
 						</div>
 					</div>
 				</div>

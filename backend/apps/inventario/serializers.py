@@ -44,26 +44,30 @@ class ProductoAllSerializer(serializers.ModelSerializer):
             "url_img",
             "estado",
         ]
-        read_only_fields = ["id_producto"]
+
+        read_only_fields = ["id_producto", "fecha_ingreso"]
 
     def validate(self, attrs):
         instance = self.instance
-
         precio_costo = attrs.get(
-            "precio_costo",
-            instance.precio_costo if instance else None
+            "precio_costo", instance.precio_costo if instance else None
         )
-
         precio_venta = attrs.get(
-            "precio_venta",
-            instance.precio_venta if instance else None
+            "precio_venta", instance.precio_venta if instance else None
         )
 
-        if precio_costo and precio_venta and (precio_costo > precio_venta):
+        if (
+            precio_costo is not None
+            and precio_venta is not None
+            and precio_costo > precio_venta
+        ):
             raise serializers.ValidationError(
-                "El precio de costo no puede ser mayor que el precio de venta"
+                {
+                    "precio_venta": (
+                        "El precio de venta no puede ser menor que el precio de costo."
+                    )
+                }
             )
-
         return attrs
 
 class EspecificacionSerializer(serializers.ModelSerializer):
@@ -102,9 +106,25 @@ class PromocionSerializer(serializers.ModelSerializer):
         read_only_fields = ["id_promocion"]
 
     def validate(self, attrs):
-        if attrs['fecha_inicio'] > attrs['fecha_vencimiento']:
+        instance = self.instance
+        fecha_inicio = attrs.get(
+            "fecha_inicio", instance.fecha_inicio if instance else None
+        )
+        fecha_vencimiento = attrs.get(
+            "fecha_vencimiento", instance.fecha_vencimiento if instance else None
+        )
+
+        if (
+            fecha_inicio is not None
+            and fecha_vencimiento is not None
+            and fecha_vencimiento <= fecha_inicio
+        ):
             raise serializers.ValidationError(
-                {"error": "No puede establecer una fecha de inicio posterior a la fecha de vencimiento"}
+                {
+                    "fecha_vencimiento": (
+                        "La fecha de vencimiento debe ser posterior a la fecha de inicio."
+                    )
+                }
             )
         return attrs
 
@@ -144,4 +164,4 @@ class ProductoDetailSerializer(ProductoListSerializer):
     especificaciones = EspecificacionSerializer(many=True, read_only=True)
 
     class Meta(ProductoListSerializer.Meta):
-        fields = ProductoListSerializer.Meta.fields + ["descripcion", "especificaciones"]
+        fields = ProductoListSerializer.Meta.fields + ["especificaciones"]

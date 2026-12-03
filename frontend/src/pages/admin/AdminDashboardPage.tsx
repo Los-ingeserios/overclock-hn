@@ -12,6 +12,7 @@ import {
 	Users,
 } from "lucide-react";
 import { useAdminDashboard } from "../../hooks/useAdminDashboard";
+import { formatLempira } from "../../lib/format";
 
 export function AdminDashboardPage() {
 	const { data, loading, error, recargar } = useAdminDashboard();
@@ -65,7 +66,8 @@ export function AdminDashboardPage() {
 					</div>
 					<h1 className="text-3xl font-bold text-brand-white">Dashboard Gerencial</h1>
 					<p className="text-brand-muted text-sm mt-1">
-						Resumen ejecutivo de ingresos, comportamiento de inventario, rendimiento por sucursal y clientes clave.
+						Resumen ejecutivo de ingresos, comportamiento de inventario, rendimiento por sucursal y clientes
+						clave.
 					</p>
 				</div>
 
@@ -91,10 +93,13 @@ export function AdminDashboardPage() {
 					</div>
 					<div>
 						<div className="text-2xl font-extrabold text-brand-white font-mono">
-							L. {Number(ventas_dia?.ventas_dia || 0).toLocaleString("es-HN", { minimumFractionDigits: 2 })}
+							{formatLempira(ventas_dia?.ventas_dia ?? 0)}
 						</div>
 						<p className="text-xs text-brand-muted mt-1">
-							ISV Recaudado: <span className="text-emerald-400 font-mono">L. {Number(ventas_dia?.isv_dia || 0).toFixed(2)}</span>
+							ISV Recaudado:{" "}
+							<span className="text-emerald-400 font-mono">
+								{formatLempira(ventas_dia?.isv_dia ?? 0)}
+							</span>
 						</p>
 					</div>
 				</div>
@@ -109,10 +114,13 @@ export function AdminDashboardPage() {
 					</div>
 					<div>
 						<div className="text-2xl font-extrabold text-brand-white font-mono">
-							L. {Number(ventas_mes?.ventas_mes || 0).toLocaleString("es-HN", { minimumFractionDigits: 2 })}
+							{formatLempira(ventas_mes?.ventas_mes ?? 0)}
 						</div>
 						<p className="text-xs text-brand-muted mt-1">
-							Impuestos Acumulados: <span className="text-brand-primary font-mono">L. {Number(ventas_mes?.impuestos_mes || 0).toFixed(2)}</span>
+							Impuestos Acumulados:{" "}
+							<span className="text-brand-primary font-mono">
+								{formatLempira(ventas_mes?.impuestos_mes ?? 0)}
+							</span>
 						</p>
 					</div>
 				</div>
@@ -130,7 +138,7 @@ export function AdminDashboardPage() {
 							{alertas_stock_bajo?.length || 0} productos
 						</div>
 						<p className="text-xs text-amber-400 mt-1 flex items-center gap-1">
-							<span>Stock en nivel crítico (&le; 5 uds.)</span>
+							<span>Stock en nivel crítico (menos de o igual a 5 uds.)</span>
 						</p>
 					</div>
 				</div>
@@ -147,9 +155,7 @@ export function AdminDashboardPage() {
 						<div className="text-2xl font-extrabold text-brand-white">
 							{historial_compras_proveedores?.length || 0} órdenes
 						</div>
-						<p className="text-xs text-brand-muted mt-1">
-							Historial reciente registrado
-						</p>
+						<p className="text-xs text-brand-muted mt-1">Historial reciente registrado</p>
 					</div>
 				</div>
 			</div>
@@ -162,10 +168,15 @@ export function AdminDashboardPage() {
 					</span>
 					<div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
 						{Object.entries(estado_pedidos).map(([estado, total]) => (
-							<div key={estado} className="bg-brand-bg/60 border border-brand-glass rounded-xl p-3 text-center">
-								<span className="block text-[11px] font-semibold text-brand-muted uppercase">{estado}</span>
+							<div
+								key={estado}
+								className="bg-brand-bg/60 border border-brand-glass rounded-xl p-3 text-center"
+							>
+								<span className="block text-[11px] font-semibold text-brand-muted uppercase">
+									{estado}
+								</span>
 								<span className="text-base font-bold font-mono text-brand-white mt-1 block">
-									L. {Number(total || 0).toLocaleString("es-HN", { minimumFractionDigits: 2 })}
+									{formatLempira(total ?? 0)}
 								</span>
 							</div>
 						))}
@@ -196,8 +207,8 @@ export function AdminDashboardPage() {
 							</thead>
 							<tbody className="divide-y divide-brand-divider/40">
 								{productos_mas_vendidos && productos_mas_vendidos.length > 0 ? (
-									productos_mas_vendidos.map((prod, idx) => (
-										<tr key={idx} className="hover:bg-brand-bg/40 transition-colors">
+									productos_mas_vendidos.map((prod) => (
+										<tr key={prod.producto_id} className="hover:bg-brand-bg/40 transition-colors">
 											<td className="py-3 px-3 font-semibold text-brand-white">
 												{prod.modelo_producto}
 											</td>
@@ -206,7 +217,7 @@ export function AdminDashboardPage() {
 												{prod.cantidades_vendidas}
 											</td>
 											<td className="py-3 px-3 text-right font-mono text-emerald-400 font-semibold">
-												L. {Number(prod.ganancias_totales).toLocaleString("es-HN", { minimumFractionDigits: 2 })}
+												{formatLempira(prod.ganancias_totales)}
 											</td>
 										</tr>
 									))
@@ -241,13 +252,13 @@ export function AdminDashboardPage() {
 							</thead>
 							<tbody className="divide-y divide-brand-divider/40">
 								{clientes_top && clientes_top.length > 0 ? (
-									clientes_top.map((cli, idx) => (
-										<tr key={idx} className="hover:bg-brand-bg/40 transition-colors">
+									clientes_top.map((cli) => (
+										<tr key={cli.cliente_id} className="hover:bg-brand-bg/40 transition-colors">
 											<td className="py-3 px-3 font-semibold text-brand-white">
 												{cli.razon_social || `${cli.nombre_cliente} ${cli.apellido_cliente}`}
 											</td>
 											<td className="py-3 px-3 text-right font-mono text-brand-primary font-bold">
-												L. {Number(cli.gasto_total).toLocaleString("es-HN", { minimumFractionDigits: 2 })}
+												{formatLempira(cli.gasto_total)}
 											</td>
 										</tr>
 									))
@@ -282,8 +293,8 @@ export function AdminDashboardPage() {
 							</thead>
 							<tbody className="divide-y divide-brand-divider/40">
 								{ventas_por_sucursal && ventas_por_sucursal.length > 0 ? (
-									ventas_por_sucursal.map((suc, idx) => (
-										<tr key={idx} className="hover:bg-brand-bg/40 transition-colors">
+									ventas_por_sucursal.map((suc) => (
+										<tr key={suc.sucursal_id} className="hover:bg-brand-bg/40 transition-colors">
 											<td className="py-3 px-3 font-semibold text-brand-white">
 												RTN: {suc.rtn_sucursal} (ID #{suc.sucursal_id})
 											</td>
@@ -291,7 +302,7 @@ export function AdminDashboardPage() {
 												{suc.total_facturas}
 											</td>
 											<td className="py-3 px-3 text-right font-mono text-brand-primary font-bold">
-												L. {Number(suc.total_ventas).toLocaleString("es-HN", { minimumFractionDigits: 2 })}
+												{formatLempira(suc.total_ventas)}
 											</td>
 										</tr>
 									))
@@ -323,8 +334,8 @@ export function AdminDashboardPage() {
 							</thead>
 							<tbody className="divide-y divide-brand-divider/40">
 								{ventas_por_vendedor && ventas_por_vendedor.length > 0 ? (
-									ventas_por_vendedor.map((vend, idx) => (
-										<tr key={idx} className="hover:bg-brand-bg/40 transition-colors">
+									ventas_por_vendedor.map((vend) => (
+										<tr key={vend.vendedor_id} className="hover:bg-brand-bg/40 transition-colors">
 											<td className="py-3 px-3 font-semibold text-brand-white">
 												{vend.nombre_vendedor} {vend.apellido_vendedor}
 											</td>
@@ -332,7 +343,7 @@ export function AdminDashboardPage() {
 												{vend.total_facturas}
 											</td>
 											<td className="py-3 px-3 text-right font-mono text-brand-primary font-bold">
-												L. {Number(vend.total_ventas).toLocaleString("es-HN", { minimumFractionDigits: 2 })}
+												{formatLempira(vend.total_ventas)}
 											</td>
 										</tr>
 									))
@@ -380,7 +391,7 @@ export function AdminDashboardPage() {
 											</span>
 										</td>
 										<td className="py-3 px-3 text-right font-mono text-brand-white font-medium">
-											L. {Number(item.precio_venta).toFixed(2)}
+											{formatLempira(item.precio_venta)}
 										</td>
 									</tr>
 								))

@@ -191,7 +191,7 @@ export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
 				endpoint: "/api/v1/pagos/",
 				status: "ready",
 				description: "Registro de pagos aplicados a facturas y códigos de autorización.",
-				allowedRoles: ["GEN", "SUP", "EMPL"]
+				allowedRoles: ["GEN", "SUP", "EMPL"],
 			},
 			{
 				path: "metodos-pago",
@@ -211,7 +211,7 @@ export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
 				endpoint: "/api/v1/tarjetas/",
 				status: "ready",
 				description: "Tarjetas de crédito y débito registradas por los clientes.",
-				allowedRoles: ["GEN", "SUP", "EMPL"]
+				allowedRoles: ["GEN", "SUP", "EMPL"],
 			},
 		],
 	},
@@ -293,7 +293,7 @@ export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
 				path: "usuarios",
 				label: "Usuarios",
 				icon: UserCog,
-				table: "usuarios + usuarios_clientes",
+				table: "usuarios_usuario",
 				endpoint: "/api/v1/usuarios/",
 				status: "ready",
 				description: "Cuentas de acceso, permisos de administrador y vínculo con clientes.",

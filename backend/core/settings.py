@@ -69,6 +69,7 @@ INSTALLED_APPS = [
     'apps.proveedores',
     'apps.garantias',
     'apps.checkout',
+    'apps.dashboard'
 ]
 
 MIDDLEWARE = [
@@ -198,9 +199,28 @@ SIMPLE_JWT = {
 # Configuracion iniciales de spectacular
 SPECTACULAR_SETTINGS = {
     'TITLE': 'Overclock-hn API',
-    'DESCRIPCION': 'Si el ingeniero lee esto que nos preste la play para jugar GTA VI',
+    'DESCRIPTION': 'Si el ingeniero lee esto que nos preste la play para jugar GTA VI',
     'VERSION': '1.0.0',
     'SERVE_INCLUDE_SCHEMA': False,
+    'ENUM_NAME_OVERRIDES': {
+        'EstadoPagoEnum': [
+            ('Pendiente', 'Pendiente'),
+            ('Cancelado', 'Cancelado'),
+            ('Completado', 'Completado'),
+        ],
+        'EstadoPedidoEnum': [
+            ('Pendiente', 'Pendiente'),
+            ('Atrasado', 'Atrasado'),
+            ('Completado', 'Completado'),
+            ('Cancelado', 'Cancelado'),
+        ],
+        'EstadoEnvioEnum': [
+            ('En preparacion', 'En preparacion'),
+            ('En camino', 'En camino'),
+            ('Entregado', 'Entregado'),
+            ('Cancelado', 'Cancelado'),
+        ],
+    },
 }
 
 # Configuracion para habilitar el usuario personalizado

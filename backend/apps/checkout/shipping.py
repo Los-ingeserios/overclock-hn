@@ -46,7 +46,7 @@ def registrar_envio_si_aplica(
     if direccion_cliente is None:
         raise CheckoutError(
             "Se requiere una dirección válida para el envío a domicilio.",
-            field="id_direccion",
+            field="id_direccion_envio",
             code="direccion_requerida",
         )
 

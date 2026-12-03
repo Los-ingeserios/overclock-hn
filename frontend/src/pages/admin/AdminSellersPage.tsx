@@ -1,19 +1,9 @@
-import {
-	AlertCircle,
-	Briefcase,
-	CheckCircle2,
-	ChevronLeft,
-	ChevronRight,
-	Loader2,
-	Pencil,
-	Plus,
-	RefreshCw,
-	Search,
-	Trash2,
-	X,
-	XCircle,
-} from "lucide-react";
+import { Briefcase, CheckCircle2, Loader2, Pencil, Plus, RefreshCw, Search, X, XCircle } from "lucide-react";
+import { CrudAlerts } from "../../components/admin/CrudAlerts";
+import { CrudPagination } from "../../components/admin/CrudPagination";
+import { CrudRowActions } from "../../components/admin/CrudRowActions";
 import { useAdminSellers } from "../../hooks/useAdminSellers";
+import { formatClientName } from "../../lib/format";
 
 export function AdminSellersPage() {
 	const {
@@ -67,38 +57,7 @@ export function AdminSellersPage() {
 				</button>
 			</div>
 
-			{/* Alertas */}
-			{error && (
-				<div className="mb-6 p-4 rounded-xl bg-red-500/10 border border-red-500/30 flex items-center justify-between gap-3 text-sm text-red-300">
-					<div className="flex items-center gap-2.5">
-						<AlertCircle size={18} className="shrink-0 text-red-400" />
-						<span>{error}</span>
-					</div>
-					<button
-						type="button"
-						onClick={clearMessages}
-						className="text-red-300/80 hover:text-red-200 cursor-pointer"
-					>
-						<X size={16} />
-					</button>
-				</div>
-			)}
-
-			{successMsg && (
-				<div className="mb-6 p-4 rounded-xl bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-between gap-3 text-sm text-emerald-300">
-					<div className="flex items-center gap-2.5">
-						<CheckCircle2 size={18} className="shrink-0 text-emerald-400" />
-						<span>{successMsg}</span>
-					</div>
-					<button
-						type="button"
-						onClick={clearMessages}
-						className="text-emerald-300/80 hover:text-emerald-200 cursor-pointer"
-					>
-						<X size={16} />
-					</button>
-				</div>
-			)}
+			<CrudAlerts error={error} successMsg={successMsg} onClear={clearMessages} />
 
 			<div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
 				{/* Formulario */}
@@ -140,7 +99,10 @@ export function AdminSellersPage() {
 
 						<div className="grid grid-cols-2 gap-3">
 							<div>
-								<label htmlFor="primer-nombre" className="block text-sm font-medium text-brand-white mb-1.5">
+								<label
+									htmlFor="primer-nombre"
+									className="block text-sm font-medium text-brand-white mb-1.5"
+								>
 									Primer Nombre *
 								</label>
 								<input
@@ -157,7 +119,10 @@ export function AdminSellersPage() {
 								)}
 							</div>
 							<div>
-								<label htmlFor="segundo-nombre" className="block text-sm font-medium text-brand-white mb-1.5">
+								<label
+									htmlFor="segundo-nombre"
+									className="block text-sm font-medium text-brand-white mb-1.5"
+								>
 									Segundo Nombre
 								</label>
 								<input
@@ -174,7 +139,10 @@ export function AdminSellersPage() {
 
 						<div className="grid grid-cols-2 gap-3">
 							<div>
-								<label htmlFor="primer-apellido" className="block text-sm font-medium text-brand-white mb-1.5">
+								<label
+									htmlFor="primer-apellido"
+									className="block text-sm font-medium text-brand-white mb-1.5"
+								>
 									Primer Apellido *
 								</label>
 								<input
@@ -191,7 +159,10 @@ export function AdminSellersPage() {
 								)}
 							</div>
 							<div>
-								<label htmlFor="segundo-apellido" className="block text-sm font-medium text-brand-white mb-1.5">
+								<label
+									htmlFor="segundo-apellido"
+									className="block text-sm font-medium text-brand-white mb-1.5"
+								>
 									Segundo Apellido
 								</label>
 								<input
@@ -208,7 +179,10 @@ export function AdminSellersPage() {
 
 						<div className="grid grid-cols-2 gap-3">
 							<div>
-								<label htmlFor="fecha-contratacion" className="block text-sm font-medium text-brand-white mb-1.5">
+								<label
+									htmlFor="fecha-contratacion"
+									className="block text-sm font-medium text-brand-white mb-1.5"
+								>
 									Contratación *
 								</label>
 								<input
@@ -219,11 +193,16 @@ export function AdminSellersPage() {
 									className="w-full bg-brand-bg border border-brand-glass rounded-xl px-4 py-2.5 text-sm text-brand-white focus:outline-none focus:border-brand-primary transition-colors disabled:opacity-60"
 								/>
 								{fieldErrors.fecha_contratacion && (
-									<p className="text-xs text-red-400 mt-1.5">{fieldErrors.fecha_contratacion.message}</p>
+									<p className="text-xs text-red-400 mt-1.5">
+										{fieldErrors.fecha_contratacion.message}
+									</p>
 								)}
 							</div>
 							<div>
-								<label htmlFor="fecha-nacimiento" className="block text-sm font-medium text-brand-white mb-1.5">
+								<label
+									htmlFor="fecha-nacimiento"
+									className="block text-sm font-medium text-brand-white mb-1.5"
+								>
 									Nacimiento *
 								</label>
 								<input
@@ -234,13 +213,18 @@ export function AdminSellersPage() {
 									className="w-full bg-brand-bg border border-brand-glass rounded-xl px-4 py-2.5 text-sm text-brand-white focus:outline-none focus:border-brand-primary transition-colors disabled:opacity-60"
 								/>
 								{fieldErrors.fecha_nacimiento && (
-									<p className="text-xs text-red-400 mt-1.5">{fieldErrors.fecha_nacimiento.message}</p>
+									<p className="text-xs text-red-400 mt-1.5">
+										{fieldErrors.fecha_nacimiento.message}
+									</p>
 								)}
 							</div>
 						</div>
 
 						<div>
-							<label htmlFor="vendedor-telefono" className="block text-sm font-medium text-brand-white mb-1.5">
+							<label
+								htmlFor="vendedor-telefono"
+								className="block text-sm font-medium text-brand-white mb-1.5"
+							>
 								Teléfono *
 							</label>
 							<input
@@ -271,7 +255,7 @@ export function AdminSellersPage() {
 									{...register("estado")}
 									className="sr-only peer"
 								/>
-								<div className="w-11 h-6 bg-brand-divider peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-brand-primary"></div>
+								<div className="w-11 h-6 bg-brand-divider peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-brand-primary" />
 							</label>
 						</div>
 
@@ -343,15 +327,22 @@ export function AdminSellersPage() {
 								<tbody className="divide-y divide-brand-divider/60 text-sm">
 									{filtered.length > 0 ? (
 										filtered.map((item) => (
-											<tr key={item.id_vendedor} className="hover:bg-brand-bg/40 transition-colors">
+											<tr
+												key={item.id_vendedor}
+												className="hover:bg-brand-bg/40 transition-colors"
+											>
 												<td className="py-3.5 px-3">
 													<div className="font-medium text-brand-white">
-														{item.primer_nombre} {item.segundo_nombre || ""} {item.primer_apellido} {item.segundo_apellido || ""}
+														{formatClientName(item)}
 													</div>
-													<div className="font-mono text-xs text-brand-muted">DNI: {item.dni}</div>
+													<div className="font-mono text-xs text-brand-muted">
+														DNI: {item.dni}
+													</div>
 												</td>
 												<td className="py-3.5 px-3 text-brand-muted">{item.telefono}</td>
-												<td className="py-3.5 px-3 text-brand-muted">{item.fecha_contratacion}</td>
+												<td className="py-3.5 px-3 text-brand-muted">
+													{item.fecha_contratacion}
+												</td>
 												<td className="py-3.5 px-3">
 													{item.estado ? (
 														<span className="inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
@@ -363,30 +354,12 @@ export function AdminSellersPage() {
 														</span>
 													)}
 												</td>
-												<td className="py-3.5 px-3">
-													<div className="flex items-center justify-end gap-2">
-														<button
-															type="button"
-															onClick={() => handleEdit(item)}
-															className="p-2 rounded-lg text-brand-muted hover:text-brand-primary hover:bg-brand-primary/10 transition-colors cursor-pointer"
-															title="Editar"
-														>
-															<Pencil size={16} />
-														</button>
-														<button
-															type="button"
-															disabled={deletingId === item.id_vendedor}
-															onClick={() => handleDelete(item.id_vendedor)}
-															className="p-2 rounded-lg text-brand-muted hover:text-red-400 hover:bg-red-500/10 transition-colors disabled:opacity-40 cursor-pointer"
-															title="Eliminar"
-														>
-															{deletingId === item.id_vendedor ? (
-																<Loader2 size={16} className="animate-spin text-red-400" />
-															) : (
-																<Trash2 size={16} />
-															)}
-														</button>
-													</div>
+												<td className="py-3.5 px-3 text-right">
+													<CrudRowActions
+														onEdit={() => handleEdit(item)}
+														onDelete={() => handleDelete(item.id_vendedor)}
+														deleting={deletingId === item.id_vendedor}
+													/>
 												</td>
 											</tr>
 										))
@@ -402,28 +375,14 @@ export function AdminSellersPage() {
 						</div>
 					)}
 
-					{/* Paginación */}
-					<div className="flex items-center justify-between pt-5 mt-4 border-t border-brand-divider text-sm">
-						<span className="text-xs text-brand-muted">Página {page}</span>
-						<div className="flex gap-2">
-							<button
-								type="button"
-								disabled={!hasPrevious || loading}
-								onClick={() => setPage((p) => Math.max(1, p - 1))}
-								className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full border border-brand-divider text-xs text-brand-white hover:border-brand-primary disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
-							>
-								<ChevronLeft size={14} /> Anterior
-							</button>
-							<button
-								type="button"
-								disabled={!hasNext || loading}
-								onClick={() => setPage((p) => p + 1)}
-								className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full border border-brand-divider text-xs text-brand-white hover:border-brand-primary disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
-							>
-								Siguiente <ChevronRight size={14} />
-							</button>
-						</div>
-					</div>
+					<CrudPagination
+						page={page}
+						hasPrevious={hasPrevious}
+						hasNext={hasNext}
+						loading={loading}
+						onPrevious={() => setPage((p) => Math.max(1, p - 1))}
+						onNext={() => setPage((p) => p + 1)}
+					/>
 				</div>
 			</div>
 		</section>

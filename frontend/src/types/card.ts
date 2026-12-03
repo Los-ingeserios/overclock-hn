@@ -6,6 +6,6 @@ export interface Card {
 	nombre_titular: string;
 	numero_tarjeta: string;
 	fecha_vencimiento: string;
-	cvv: string;
+	cvv?: string;
 	tipo_tarjeta: TipoTarjeta;
 }

@@ -1,20 +1,8 @@
-import {
-	AlertCircle,
-	CheckCircle2,
-	ChevronLeft,
-	ChevronRight,
-	Eye,
-	Loader2,
-	Package,
-	Plus,
-	RefreshCw,
-	Search,
-	ShoppingBag,
-	Trash2,
-	Truck,
-	X,
-} from "lucide-react";
+import { Eye, Loader2, Package, Plus, RefreshCw, Search, ShoppingBag, Trash2, Truck, X } from "lucide-react";
+import { CrudAlerts } from "../../components/admin/CrudAlerts";
+import { CrudPagination } from "../../components/admin/CrudPagination";
 import { useAdminPurchases } from "../../hooks/useAdminPurchases";
+import { formatLempira } from "../../lib/format";
 
 export function AdminPurchasesPage() {
 	const {
@@ -65,7 +53,8 @@ export function AdminPurchasesPage() {
 					</div>
 					<h1 className="text-3xl font-bold text-brand-white">Compras a Proveedores</h1>
 					<p className="text-brand-muted text-sm mt-1">
-						Registro de órdenes de compra maestro-detalle, entrada de stock e historial de facturación de proveedores.
+						Registro de órdenes de compra maestro-detalle, entrada de stock e historial de facturación de
+						proveedores.
 					</p>
 				</div>
 
@@ -80,38 +69,7 @@ export function AdminPurchasesPage() {
 				</button>
 			</div>
 
-			{/* Alertas */}
-			{error && (
-				<div className="mb-6 p-4 rounded-xl bg-red-500/10 border border-red-500/30 flex items-center justify-between gap-3 text-sm text-red-300">
-					<div className="flex items-center gap-2.5">
-						<AlertCircle size={18} className="shrink-0 text-red-400" />
-						<span>{error}</span>
-					</div>
-					<button
-						type="button"
-						onClick={clearMessages}
-						className="text-red-300/80 hover:text-red-200 cursor-pointer"
-					>
-						<X size={16} />
-					</button>
-				</div>
-			)}
-
-			{successMsg && (
-				<div className="mb-6 p-4 rounded-xl bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-between gap-3 text-sm text-emerald-300">
-					<div className="flex items-center gap-2.5">
-						<CheckCircle2 size={18} className="shrink-0 text-emerald-400" />
-						<span>{successMsg}</span>
-					</div>
-					<button
-						type="button"
-						onClick={clearMessages}
-						className="text-emerald-300/80 hover:text-emerald-200 cursor-pointer"
-					>
-						<X size={16} />
-					</button>
-				</div>
-			)}
+			<CrudAlerts error={error} onClear={clearMessages} successMsg={successMsg} />
 
 			<div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
 				{/* Formulario Maestro-Detalle */}
@@ -133,7 +91,10 @@ export function AdminPurchasesPage() {
 						{/* Encabezado: Proveedor y Número de Compra */}
 						<div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
 							<div>
-								<label htmlFor="compra-proveedor" className="block text-sm font-medium text-brand-white mb-1.5">
+								<label
+									htmlFor="compra-proveedor"
+									className="block text-sm font-medium text-brand-white mb-1.5"
+								>
 									Proveedor *
 								</label>
 								<select
@@ -143,11 +104,13 @@ export function AdminPurchasesPage() {
 									className="w-full bg-brand-bg border border-brand-glass rounded-xl px-3.5 py-2.5 text-xs text-brand-white focus:outline-none focus:border-brand-primary transition-colors disabled:opacity-60"
 								>
 									<option value="">-- Selecciona proveedor --</option>
-									{suppliers.map((s) => (
-										<option key={s.id_proveedor} value={s.id_proveedor}>
-											{s.nombre} (RTN: {s.rtn})
-										</option>
-									))}
+									{suppliers
+										.filter((s) => s.estado !== false)
+										.map((s) => (
+											<option key={s.id_proveedor} value={s.id_proveedor}>
+												{s.nombre} (RTN: {s.rtn})
+											</option>
+										))}
 								</select>
 								{fieldErrors.id_proveedor && (
 									<p className="text-xs text-red-400 mt-1.5">{fieldErrors.id_proveedor.message}</p>
@@ -155,7 +118,10 @@ export function AdminPurchasesPage() {
 							</div>
 
 							<div>
-								<label htmlFor="compra-numero" className="block text-sm font-medium text-brand-white mb-1.5">
+								<label
+									htmlFor="compra-numero"
+									className="block text-sm font-medium text-brand-white mb-1.5"
+								>
 									No. Factura / Comprobante *
 								</label>
 								<input
@@ -163,6 +129,7 @@ export function AdminPurchasesPage() {
 									type="text"
 									placeholder="ej. FAC-2026-0041"
 									disabled={isSubmitting}
+									maxLength={20}
 									{...register("numero_compra")}
 									className="w-full bg-brand-bg border border-brand-glass rounded-xl px-4 py-2.5 text-xs text-brand-white placeholder:text-brand-muted focus:outline-none focus:border-brand-primary transition-colors disabled:opacity-60"
 								/>
@@ -200,31 +167,42 @@ export function AdminPurchasesPage() {
 
 								<div className="grid grid-cols-2 sm:grid-cols-3 gap-3 items-end">
 									<div>
-										<label htmlFor="item-cantidad" className="block text-[11px] text-brand-muted mb-1">
+										<label
+											htmlFor="item-cantidad"
+											className="block text-[11px] text-brand-muted mb-1"
+										>
 											Cantidad
 										</label>
 										<input
 											id="item-cantidad"
 											type="number"
 											min="1"
+											step="1"
 											value={currentItem.cantidad}
-											onChange={(e) => setCurrentItem((prev) => ({ ...prev, cantidad: e.target.value }))}
+											onChange={(e) =>
+												setCurrentItem((prev) => ({ ...prev, cantidad: e.target.value }))
+											}
 											className="w-full bg-brand-surface border border-brand-glass rounded-xl px-3 py-2 text-xs text-brand-white focus:outline-none focus:border-brand-primary transition-colors"
 										/>
 									</div>
 
 									<div>
-										<label htmlFor="item-precio" className="block text-[11px] text-brand-muted mb-1">
+										<label
+											htmlFor="item-precio"
+											className="block text-[11px] text-brand-muted mb-1"
+										>
 											Precio Costo (L.)
 										</label>
 										<input
 											id="item-precio"
 											type="number"
 											step="0.01"
-											min="0"
-											placeholder="0.00"
+											min="0.01"
+											placeholder="0.01"
 											value={currentItem.precio_compra}
-											onChange={(e) => setCurrentItem((prev) => ({ ...prev, precio_compra: e.target.value }))}
+											onChange={(e) =>
+												setCurrentItem((prev) => ({ ...prev, precio_compra: e.target.value }))
+											}
 											className="w-full bg-brand-surface border border-brand-glass rounded-xl px-3 py-2 text-xs text-brand-white focus:outline-none focus:border-brand-primary transition-colors"
 										/>
 									</div>
@@ -233,7 +211,11 @@ export function AdminPurchasesPage() {
 										<button
 											type="button"
 											onClick={addLineItem}
-											disabled={!currentItem.id_producto || !currentItem.cantidad || !currentItem.precio_compra}
+											disabled={
+												!currentItem.id_producto ||
+												!currentItem.cantidad ||
+												!currentItem.precio_compra
+											}
 											className="w-full inline-flex items-center justify-center gap-1.5 bg-brand-primary hover:bg-brand-primary-hover text-brand-white text-xs font-semibold py-2 px-3 rounded-xl transition-colors disabled:opacity-40 cursor-pointer"
 										>
 											<Plus size={14} /> Añadir Ítem
@@ -266,12 +248,14 @@ export function AdminPurchasesPage() {
 													<td className="py-2 px-3 font-medium text-brand-white">
 														{getProductLabel(Number(item.id_producto))}
 													</td>
-													<td className="py-2 px-3 text-center text-brand-muted">{item.cantidad}</td>
+													<td className="py-2 px-3 text-center text-brand-muted">
+														{item.cantidad}
+													</td>
 													<td className="py-2 px-3 text-right text-brand-muted">
-														L. {Number(item.precio_compra).toFixed(2)}
+														{formatLempira(item.precio_compra)}
 													</td>
 													<td className="py-2 px-3 text-right font-semibold text-brand-white">
-														L. {item.subtotal.toFixed(2)}
+														{formatLempira(item.subtotal)}
 													</td>
 													<td className="py-2 px-2 text-center">
 														<button
@@ -302,15 +286,15 @@ export function AdminPurchasesPage() {
 						<div className="bg-brand-bg/80 border border-brand-divider rounded-xl p-3.5 space-y-1.5 text-xs">
 							<div className="flex justify-between text-brand-muted">
 								<span>Subtotal:</span>
-								<span className="font-mono text-brand-white">L. {subtotalGlobal.toFixed(2)}</span>
+								<span className="font-mono text-brand-white">{formatLempira(subtotalGlobal)}</span>
 							</div>
 							<div className="flex justify-between text-brand-muted">
 								<span>ISV (15%):</span>
-								<span className="font-mono text-brand-white">L. {montoIsvGlobal.toFixed(2)}</span>
+								<span className="font-mono text-brand-white">{formatLempira(montoIsvGlobal)}</span>
 							</div>
 							<div className="flex justify-between text-sm font-bold text-brand-white pt-1 border-t border-brand-divider">
 								<span>Total Compra:</span>
-								<span className="font-mono text-brand-primary">L. {totalGlobal.toFixed(2)}</span>
+								<span className="font-mono text-brand-primary">{formatLempira(totalGlobal)}</span>
 							</div>
 						</div>
 
@@ -369,8 +353,12 @@ export function AdminPurchasesPage() {
 										filtered.map((item) => (
 											<tr key={item.id_compra} className="hover:bg-brand-bg/40 transition-colors">
 												<td className="py-3.5 px-3">
-													<div className="font-semibold text-brand-white">{item.numero_compra}</div>
-													<div className="text-[11px] text-brand-muted">ID #{item.id_compra}</div>
+													<div className="font-semibold text-brand-white">
+														{item.numero_compra}
+													</div>
+													<div className="text-[11px] text-brand-muted">
+														ID #{item.id_compra}
+													</div>
 												</td>
 												<td className="py-3.5 px-3 text-xs">
 													<div className="font-semibold text-brand-white flex items-center gap-1">
@@ -386,7 +374,7 @@ export function AdminPurchasesPage() {
 													</div>
 												</td>
 												<td className="py-3.5 px-3 text-right font-mono font-bold text-brand-primary text-xs">
-													L. {Number(item.total).toFixed(2)}
+													{formatLempira(item.total)}
 												</td>
 												<td className="py-3.5 px-3 text-right">
 													<button
@@ -412,32 +400,18 @@ export function AdminPurchasesPage() {
 						</div>
 					)}
 
-					{/* Paginación */}
-					<div className="flex items-center justify-between pt-5 mt-4 border-t border-brand-divider text-sm">
-						<span className="text-xs text-brand-muted">Página {page}</span>
-						<div className="flex gap-2">
-							<button
-								type="button"
-								disabled={!hasPrevious || loading}
-								onClick={() => setPage((p) => Math.max(1, p - 1))}
-								className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full border border-brand-divider text-xs text-brand-white hover:border-brand-primary disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
-							>
-								<ChevronLeft size={14} /> Anterior
-							</button>
-							<button
-								type="button"
-								disabled={!hasNext || loading}
-								onClick={() => setPage((p) => p + 1)}
-								className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full border border-brand-divider text-xs text-brand-white hover:border-brand-primary disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
-							>
-								Siguiente <ChevronRight size={14} />
-							</button>
-						</div>
-					</div>
+					<CrudPagination
+						page={page}
+						hasPrevious={hasPrevious}
+						hasNext={hasNext}
+						loading={loading}
+						onPrevious={() => setPage((p) => Math.max(1, p - 1))}
+						onNext={() => setPage((p) => p + 1)}
+					/>
 				</div>
 			</div>
 
-			{/* Modal para detalle compra*/}
+			{/* Modal para detalle compra */}
 			{selectedPurchase && (
 				<div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
 					<div className="bg-brand-surface border border-brand-divider rounded-2xl max-w-xl w-full p-6 shadow-2xl space-y-4">
@@ -492,12 +466,14 @@ export function AdminPurchasesPage() {
 														<span>{getProductLabel(det.id_producto)}</span>
 													</div>
 												</td>
-												<td className="py-2.5 px-3 text-center text-brand-muted">{det.cantidad}</td>
+												<td className="py-2.5 px-3 text-center text-brand-muted">
+													{det.cantidad}
+												</td>
 												<td className="py-2.5 px-3 text-right text-brand-muted">
-													L. {Number(det.precio_compra).toFixed(2)}
+													{formatLempira(det.precio_compra)}
 												</td>
 												<td className="py-2.5 px-3 text-right font-mono font-semibold text-brand-white">
-													L. {Number(det.subtotal).toFixed(2)}
+													{formatLempira(det.subtotal)}
 												</td>
 											</tr>
 										))}
@@ -511,19 +487,19 @@ export function AdminPurchasesPage() {
 							<div className="flex justify-between text-brand-muted">
 								<span>Subtotal:</span>
 								<span className="font-mono text-brand-white">
-									L. {Number(selectedPurchase.subtotal).toFixed(2)}
+									{formatLempira(selectedPurchase.subtotal)}
 								</span>
 							</div>
 							<div className="flex justify-between text-brand-muted">
 								<span>ISV (15%):</span>
 								<span className="font-mono text-brand-white">
-									L. {Number(selectedPurchase.monto_isv).toFixed(2)}
+									{formatLempira(selectedPurchase.monto_isv)}
 								</span>
 							</div>
 							<div className="flex justify-between text-sm font-bold text-brand-white pt-1 border-t border-brand-divider">
 								<span>Total General:</span>
 								<span className="font-mono text-brand-primary">
-									L. {Number(selectedPurchase.total).toFixed(2)}
+									{formatLempira(selectedPurchase.total)}
 								</span>
 							</div>
 						</div>

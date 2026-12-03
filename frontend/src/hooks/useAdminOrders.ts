@@ -10,13 +10,7 @@ import {
 	type EstadoPedido,
 } from "../schemas/order.schema";
 import { orderService } from "../services/orderService";
-import type {
-	Order,
-	InvoiceOption,
-	InvoiceDetail,
-	InvoiceItemDisplay,
-	ProductOptionRef,
-} from "../types/order";
+import type { Order, InvoiceOption, InvoiceDetail, InvoiceItemDisplay, ProductOptionRef } from "../types/order";
 import { parseApiError } from "../lib/apiError";
 
 const ORDER_MESSAGES: CrudMessages = {
@@ -27,8 +21,7 @@ const ORDER_MESSAGES: CrudMessages = {
 	updateError: "No se pudo actualizar la información del pedido.",
 	deleteConfirm: (id) => `¿Seguro que deseas eliminar el pedido #${id}?`,
 	deleteSuccess: (id) => `Pedido #${id} eliminado correctamente.`,
-	deleteError:
-		"No se pueden eliminar pedidos directamente. Utiliza la opción de cambiar estado a Cancelado.",
+	deleteError: "No se pueden eliminar pedidos directamente. Utiliza la opción de cambiar estado a Cancelado.",
 };
 
 const DEFAULT_VALUES: UpdateOrderFormInput = {
@@ -43,13 +36,13 @@ const getLocalToday = () => {
 	return new Date(now.getTime() - offset).toISOString().split("T")[0];
 };
 
+const passthroughFilter = () => true;
+
 export function useAdminOrders() {
 	const [invoices, setInvoices] = useState<InvoiceOption[]>([]);
 	const [products, setProducts] = useState<ProductOptionRef[]>([]);
 	const [loadingOptions, setLoadingOptions] = useState(true);
-
 	const [estadoFilter, setEstadoFilter] = useState<string>("TODOS");
-	const [invoiceItems, setInvoiceItems] = useState<InvoiceItemDisplay[]>([]);
 
 	const invoiceObjectMap = useMemo(() => {
 		const map = new Map<number, InvoiceOption>();
@@ -87,15 +80,13 @@ export function useAdminOrders() {
 		[getInvoiceParts],
 	);
 
-	const passthroughFilter = useCallback(() => true, []);
-
 	const crud = useCrudResource<Order, UpdateOrderPayload>({
 		service: orderService,
 		filterItem: passthroughFilter,
 		messages: ORDER_MESSAGES,
 	});
 
-	const { setError: setCrudError } = crud;
+	const { setError: setCrudError, setEditingId, clearMessages } = crud;
 
 	useEffect(() => {
 		let active = true;
@@ -111,9 +102,7 @@ export function useAdminOrders() {
 			})
 			.catch((err) => {
 				if (active) {
-					setCrudError(
-						parseApiError(err, "No se pudieron cargar los datos auxiliares de facturas."),
-					);
+					setCrudError(parseApiError(err, "No se pudieron cargar los datos auxiliares de facturas."));
 				}
 			})
 			.finally(() => {
@@ -147,6 +136,34 @@ export function useAdminOrders() {
 		return crud.items.find((o) => o.id_pedido === crud.editingId) ?? null;
 	}, [crud.editingId, crud.items]);
 
+	const invoiceItems = useMemo<InvoiceItemDisplay[]>(() => {
+		if (!selectedOrder) return [];
+
+		const inv = invoiceObjectMap.get(selectedOrder.id_factura);
+		const rawDetails: InvoiceDetail[] =
+			inv?.detalles_facturas && inv.detalles_facturas.length > 0
+				? inv.detalles_facturas
+				: ((selectedOrder as Order & { detalles_pedidos?: InvoiceDetail[] }).detalles_pedidos ?? []);
+
+		return rawDetails.map((d) => {
+			const prodName = productMap.get(Number(d.id_producto)) || `Producto #${d.id_producto}`;
+			const pu = Number(d.precio_venta) || 0;
+			const cant = Number(d.cantidad) || 0;
+			const desc = Number(d.monto_descuento ?? d.descuento) || 0;
+			const sub = Number(d.subtotal_descuento ?? d.subtotal) || cant * pu - desc;
+
+			return {
+				id_detalle_factura: d.id_detalle_factura,
+				id_producto: d.id_producto,
+				producto_nombre: prodName,
+				cantidad: cant,
+				precio_unitario: pu,
+				monto_descuento: desc,
+				subtotal_final: sub,
+			};
+		});
+	}, [selectedOrder, invoiceObjectMap, productMap]);
+
 	useEffect(() => {
 		if (estadoForm === "Completado") {
 			if (!fechaCompletacionForm || fechaCompletacionForm.trim() === "") {
@@ -157,48 +174,14 @@ export function useAdminOrders() {
 		}
 	}, [estadoForm, fechaCompletacionForm, setValue]);
 
-	const loadInvoiceItems = useCallback(
-		(facturaId: number) => {
-			if (!facturaId) {
-				setInvoiceItems([]);
-				return;
-			}
-
-			const inv = invoiceObjectMap.get(facturaId);
-			const matchedDetails: InvoiceDetail[] = inv?.detalles_facturas || [];
-
-			const displayList: InvoiceItemDisplay[] = matchedDetails.map((d) => {
-				const prodName = productMap.get(Number(d.id_producto)) || `Producto #${d.id_producto}`;
-				const pu = Number(d.precio_venta) || 0;
-				const cant = Number(d.cantidad) || 0;
-				const desc = Number(d.monto_descuento ?? d.descuento) || 0;
-				const sub = Number(d.subtotal_descuento ?? d.subtotal) || cant * pu - desc;
-
-				return {
-					id_detalle_factura: d.id_detalle_factura,
-					id_producto: d.id_producto,
-					producto_nombre: prodName,
-					cantidad: cant,
-					precio_unitario: pu,
-					monto_descuento: desc,
-					subtotal_final: sub,
-				};
-			});
-
-			setInvoiceItems(displayList);
-		},
-		[invoiceObjectMap, productMap],
-	);
-
 	const resetForm = useCallback(() => {
-		crud.setEditingId(null);
-		setInvoiceItems([]);
+		setEditingId(null);
 		reset(DEFAULT_VALUES);
-	}, [crud, reset]);
+	}, [setEditingId, reset]);
 
 	const handleEdit = (item: Order) => {
-		crud.clearMessages();
-		crud.setEditingId(item.id_pedido);
+		clearMessages();
+		setEditingId(item.id_pedido);
 
 		const fechaComp =
 			item.estado === "Completado"
@@ -213,7 +196,6 @@ export function useAdminOrders() {
 			fecha_completacion: fechaComp,
 		});
 
-		loadInvoiceItems(item.id_factura);
 		window.scrollTo({ top: 0, behavior: "smooth" });
 	};
 
@@ -231,7 +213,7 @@ export function useAdminOrders() {
 			payload.estado === "Completado" && payload.fecha_completacion
 				? payload.fecha_completacion === localToday
 					? new Date().toISOString()
-					: `${payload.fecha_completacion}T23:59:59`
+					: `${payload.fecha_completacion}T23:59:59Z`
 				: null;
 
 		const saved = await crud.saveItem({
@@ -244,21 +226,18 @@ export function useAdminOrders() {
 	const filtered = useMemo(() => {
 		let list = crud.items;
 
-	
 		if (estadoFilter !== "TODOS") {
 			list = list.filter((item) => item.estado === estadoFilter);
 		}
 
 		const rawQuery = crud.search.trim().toLowerCase();
 		if (rawQuery) {
-		
 			const exactIdMatch = /^(?:pedidos?\s*#?|#)\s*(\d+)$/i.exec(rawQuery);
 			if (exactIdMatch) {
 				const targetId = Number(exactIdMatch[1]);
 				return list.filter((item) => item.id_pedido === targetId);
 			}
 
-	
 			const cleanedQuery = rawQuery
 				.replace(/\b(pedidos?|facturas?|l\.)\b/gi, " ")
 				.replace(/#/g, " ")
@@ -313,21 +292,16 @@ export function useAdminOrders() {
 		entregaForm,
 		onSubmit,
 		setValue,
-
 		invoices,
 		loadingOptions,
 		getInvoiceLabel,
 		getInvoiceParts,
-
 		selectedOrder,
 		invoiceItems,
-
 		estadoFilter,
 		setEstadoFilter,
 		ESTADOS_PEDIDO,
-
 		stats,
-
 		filtered,
 		totalCount: crud.totalCount,
 		search: crud.search,
@@ -340,8 +314,7 @@ export function useAdminOrders() {
 		loading: crud.loading,
 		error: crud.error,
 		successMsg: crud.successMsg,
-
-		clearMessages: crud.clearMessages,
+		clearMessages,
 		resetForm,
 		handleEdit,
 		recargar: crud.recargar,

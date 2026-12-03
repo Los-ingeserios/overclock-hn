@@ -95,9 +95,9 @@ def validar_metodo_pago_y_tarjeta(cliente: Cliente, data: dict) -> tuple[MetodoP
             code="tarjeta_invalida",
         )
 
-    if tarjeta.fecha_vencimiento <= timezone.localdate():
+    if tarjeta.fecha_vencimiento < timezone.localdate():
         raise CheckoutError(
-            "La tarjeta está vencida o vence hoy y no puede utilizarse.",
+            "La tarjeta está vencida y no puede utilizarse.",
             field="id_tarjeta",
             code="tarjeta_vencida",
         )

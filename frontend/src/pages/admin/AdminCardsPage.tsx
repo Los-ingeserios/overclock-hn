@@ -1,19 +1,7 @@
-import {
-	CreditCard,
-	Eye,
-	Loader2,
-	Lock,
-	RefreshCw,
-	Search,
-	ShieldCheck,
-	UserCheck,
-	Wifi,
-	X,
-} from "lucide-react";
+import { CreditCard, Eye, Loader2, Lock, RefreshCw, Search, ShieldCheck, UserCheck, Wifi, X } from "lucide-react";
 import { CrudAlerts } from "../../components/admin/CrudAlerts";
 import { CrudPagination } from "../../components/admin/CrudPagination";
 import { useAdminCards } from "../../hooks/useAdminCards";
-
 
 export function AdminCardsPage() {
 	const {
@@ -294,9 +282,7 @@ export function AdminCardsPage() {
 						<div className="flex items-center justify-between pb-4 border-b border-brand-divider">
 							<div className="flex items-center gap-2">
 								<CreditCard size={20} className="text-brand-primary" />
-								<h3 className="text-base font-bold text-brand-white">
-									Simulación de Tarjeta Plástica
-								</h3>
+								<h3 className="text-base font-bold text-brand-white">Simulación de Tarjeta Plástica</h3>
 							</div>
 							<button
 								type="button"
@@ -390,13 +376,14 @@ export function AdminCardsPage() {
 								<div className="flex justify-between items-center text-brand-muted">
 									<span>Código de Seguridad (CVV):</span>
 									<span className="font-mono font-semibold text-brand-primary flex items-center gap-1">
-										<Lock size={12} /> Protegido ({selectedCard.cvv ? "***" : "N/A"})
+										<Lock size={12} /> Protegido (•••)
 									</span>
 								</div>
 								<div className="pt-2 border-t border-brand-divider text-[11px] text-brand-muted/80 flex items-center gap-1.5">
 									<ShieldCheck size={14} className="text-emerald-400 shrink-0" />
 									<span>
-										Los administradores solo pueden consultar la información registrada por el cliente.
+										Los administradores solo pueden consultar la información registrada por el
+										cliente.
 									</span>
 								</div>
 							</div>

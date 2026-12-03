@@ -113,7 +113,7 @@ class Pedido(models.Model):
         validators=[MinValueValidator(Decimal("0.0001"))],
     )
     isv = models.DecimalField(
-        max_digits=3,
+        max_digits=5,
         decimal_places=2,
         db_default=Decimal("0.15"),
         validators=[
@@ -180,7 +180,7 @@ class DetallePedido(models.Model):
         validators=[MinValueValidator(Decimal("0.0001"))],
     )
     descuento = models.DecimalField(
-        max_digits=3,
+        max_digits=5,
         decimal_places=2,
         validators=[
             MinValueValidator(Decimal("0.00")),

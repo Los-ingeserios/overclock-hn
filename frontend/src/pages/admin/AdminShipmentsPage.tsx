@@ -1,20 +1,6 @@
-import {
-	AlertCircle,
-	Box,
-	CheckCircle2,
-	ChevronLeft,
-	ChevronRight,
-	Clock,
-	Loader2,
-	Pencil,
-	Plus,
-	RefreshCw,
-	Search,
-	Trash2,
-	Truck,
-	X,
-	XCircle,
-} from "lucide-react";
+import { Box, CheckCircle2, Clock, Loader2, Pencil, Plus, RefreshCw, Search, Truck, X, XCircle } from "lucide-react";
+import { CrudAlerts } from "../../components/admin/CrudAlerts";
+import { CrudPagination } from "../../components/admin/CrudPagination";
 import { useAdminShipments } from "../../hooks/useAdminShipments";
 import { ESTADOS_ENVIO } from "../../schemas/shipment.schema";
 
@@ -23,6 +9,7 @@ export function AdminShipmentsPage() {
 		register,
 		fieldErrors,
 		isSubmitting,
+		editingShipment,
 		onSubmit,
 		filtered,
 		orders,
@@ -42,13 +29,11 @@ export function AdminShipmentsPage() {
 		hasNext,
 		hasPrevious,
 		loading,
-		deletingId,
 		error,
 		successMsg,
 		clearMessages,
 		resetForm,
 		handleEdit,
-		handleDelete,
 		recargar,
 	} = useAdminShipments();
 
@@ -93,7 +78,6 @@ export function AdminShipmentsPage() {
 
 	return (
 		<section className="max-w-full mx-auto px-5 py-8">
-	
 			<div className="mb-8 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
 				<div>
 					<div className="flex items-center gap-2.5 text-brand-primary mb-1">
@@ -118,7 +102,6 @@ export function AdminShipmentsPage() {
 					<span>Actualizar</span>
 				</button>
 			</div>
-
 
 			<div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
 				<div className="bg-brand-surface/40 border border-brand-divider rounded-2xl p-4 flex items-center gap-3.5">
@@ -162,41 +145,9 @@ export function AdminShipmentsPage() {
 				</div>
 			</div>
 
-	
-			{error && (
-				<div className="mb-6 p-4 rounded-xl bg-red-500/10 border border-red-500/30 flex items-center justify-between gap-3 text-sm text-red-300">
-					<div className="flex items-center gap-2.5">
-						<AlertCircle size={18} className="shrink-0 text-red-400" />
-						<span>{error}</span>
-					</div>
-					<button
-						type="button"
-						onClick={clearMessages}
-						className="text-red-300/80 hover:text-red-200 cursor-pointer"
-					>
-						<X size={16} />
-					</button>
-				</div>
-			)}
-
-			{successMsg && (
-				<div className="mb-6 p-4 rounded-xl bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-between gap-3 text-sm text-emerald-300">
-					<div className="flex items-center gap-2.5">
-						<CheckCircle2 size={18} className="shrink-0 text-emerald-400" />
-						<span>{successMsg}</span>
-					</div>
-					<button
-						type="button"
-						onClick={clearMessages}
-						className="text-emerald-300/80 hover:text-emerald-200 cursor-pointer"
-					>
-						<X size={16} />
-					</button>
-				</div>
-			)}
+			<CrudAlerts error={error} successMsg={successMsg} onClear={clearMessages} />
 
 			<div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-	
 				<div className="lg:col-span-4 bg-brand-surface/40 border border-brand-divider rounded-2xl p-6 shadow-xl">
 					<div className="flex items-center justify-between mb-5">
 						<h2 className="text-lg font-semibold text-brand-white">
@@ -215,45 +166,66 @@ export function AdminShipmentsPage() {
 					</div>
 
 					<form onSubmit={onSubmit} className="space-y-4" noValidate>
-		
 						<div>
-							<label htmlFor="envio-guia" className="block text-sm font-medium text-brand-white mb-1.5">
-								Número de guía *
-							</label>
+							<div className="flex items-center justify-between mb-1.5">
+								<label htmlFor="envio-guia" className="block text-sm font-medium text-brand-white">
+									Número de guía *
+								</label>
+								{editingId && (
+									<span className="text-[11px] text-brand-muted">Solo lectura al editar</span>
+								)}
+							</div>
 							<input
 								id="envio-guia"
 								type="text"
 								maxLength={20}
 								disabled={isSubmitting}
+								readOnly={Boolean(editingId)}
 								placeholder="Ej. GUIA-2026-001"
 								{...register("numero_guia")}
-								className="w-full bg-brand-bg border border-brand-glass rounded-xl px-4 py-2.5 text-sm font-mono text-brand-white placeholder:text-brand-muted focus:outline-none focus:border-brand-primary transition-colors disabled:opacity-60"
+								className={`w-full bg-brand-bg border border-brand-glass rounded-xl px-4 py-2.5 text-sm font-mono text-brand-white placeholder:text-brand-muted focus:outline-none focus:border-brand-primary transition-colors disabled:opacity-60 ${
+									editingId ? "opacity-60 cursor-not-allowed" : ""
+								}`}
 							/>
 							{fieldErrors.numero_guia && (
 								<p className="text-xs text-red-400 mt-1.5">{fieldErrors.numero_guia.message}</p>
 							)}
 						</div>
 
-					
 						<div>
-							<label htmlFor="envio-pedido" className="block text-sm font-medium text-brand-white mb-1.5">
-								Pedido asociado *
-							</label>
+							<div className="flex items-center justify-between mb-1.5">
+								<label htmlFor="envio-pedido" className="block text-sm font-medium text-brand-white">
+									Pedido asociado *
+								</label>
+								{editingId && (
+									<span className="text-[11px] text-brand-muted">Solo lectura al editar</span>
+								)}
+							</div>
 							<select
 								id="envio-pedido"
 								disabled={isSubmitting || loadingOptions}
+								tabIndex={editingId ? -1 : undefined}
 								{...register("id_pedido")}
-								className="w-full bg-brand-bg border border-brand-glass rounded-xl px-4 py-2.5 text-sm text-brand-white focus:outline-none focus:border-brand-primary transition-colors disabled:opacity-60"
+								className={`w-full bg-brand-bg border border-brand-glass rounded-xl px-4 py-2.5 text-sm text-brand-white focus:outline-none focus:border-brand-primary transition-colors disabled:opacity-60 ${
+									editingId ? "pointer-events-none opacity-60" : ""
+								}`}
 							>
 								<option value="">
 									{loadingOptions ? "Cargando pedidos..." : "Selecciona un pedido..."}
 								</option>
 								{orders
-									.filter((o) => o.entrega_domicilio && o.estado !== "Cancelado" && o.estado !== "Completado")
+									.filter(
+										(o) =>
+											(o.entrega_domicilio &&
+												o.estado !== "Cancelado" &&
+												o.estado !== "Completado") ||
+											o.id_pedido === editingShipment?.id_pedido,
+									)
 									.map((order) => (
 										<option key={order.id_pedido} value={String(order.id_pedido)}>
 											Pedido #{order.id_pedido}
 											{order.cliente_nombre ? ` - ${order.cliente_nombre}` : ""}
+											{order.estado === "Completado" ? " (Completado)" : ""}
 										</option>
 									))}
 							</select>
@@ -264,7 +236,10 @@ export function AdminShipmentsPage() {
 
 						{/* Repartidor */}
 						<div>
-							<label htmlFor="envio-repartidor" className="block text-sm font-medium text-brand-white mb-1.5">
+							<label
+								htmlFor="envio-repartidor"
+								className="block text-sm font-medium text-brand-white mb-1.5"
+							>
 								Repartidor asignado *
 							</label>
 							<select
@@ -277,7 +252,7 @@ export function AdminShipmentsPage() {
 									{loadingOptions ? "Cargando repartidores..." : "Selecciona un repartidor..."}
 								</option>
 								{drivers
-									.filter((d) => d.estado)
+									.filter((d) => d.estado || d.id_repartidor === editingShipment?.id_repartidor)
 									.map((driver) => {
 										const name =
 											driver.nombre_completo ||
@@ -296,16 +271,23 @@ export function AdminShipmentsPage() {
 							)}
 						</div>
 
-				
 						<div>
-							<label htmlFor="envio-direccion" className="block text-sm font-medium text-brand-white mb-1.5">
-								Dirección de entrega *
-							</label>
+							<div className="flex items-center justify-between mb-1.5">
+								<label htmlFor="envio-direccion" className="block text-sm font-medium text-brand-white">
+									Dirección de entrega *
+								</label>
+								{editingId && (
+									<span className="text-[11px] text-brand-muted">Solo lectura al editar</span>
+								)}
+							</div>
 							<select
 								id="envio-direccion"
 								disabled={isSubmitting || loadingOptions}
+								tabIndex={editingId ? -1 : undefined}
 								{...register("id_direccion")}
-								className="w-full bg-brand-bg border border-brand-glass rounded-xl px-4 py-2.5 text-sm text-brand-white focus:outline-none focus:border-brand-primary transition-colors disabled:opacity-60"
+								className={`w-full bg-brand-bg border border-brand-glass rounded-xl px-4 py-2.5 text-sm text-brand-white focus:outline-none focus:border-brand-primary transition-colors disabled:opacity-60 ${
+									editingId ? "pointer-events-none opacity-60" : ""
+								}`}
 							>
 								<option value="">
 									{loadingOptions ? "Cargando direcciones..." : "Selecciona una dirección..."}
@@ -327,7 +309,6 @@ export function AdminShipmentsPage() {
 							)}
 						</div>
 
-					
 						<div>
 							<label htmlFor="envio-estado" className="block text-sm font-medium text-brand-white mb-1.5">
 								Estado logístico *
@@ -349,9 +330,11 @@ export function AdminShipmentsPage() {
 							)}
 						</div>
 
-					
 						<div>
-							<label htmlFor="envio-observaciones" className="block text-sm font-medium text-brand-white mb-1.5">
+							<label
+								htmlFor="envio-observaciones"
+								className="block text-sm font-medium text-brand-white mb-1.5"
+							>
 								Observaciones o notas
 							</label>
 							<textarea
@@ -398,15 +381,10 @@ export function AdminShipmentsPage() {
 					</form>
 				</div>
 
-		
 				<div className="lg:col-span-8 bg-brand-surface/40 border border-brand-divider rounded-2xl p-6 shadow-xl">
-			
 					<div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 mb-6">
 						<div className="relative flex-1">
-							<Search
-								size={16}
-								className="absolute left-3.5 top-1/2 -translate-y-1/2 text-brand-muted"
-							/>
+							<Search size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-brand-muted" />
 							<input
 								type="text"
 								value={search}
@@ -432,7 +410,6 @@ export function AdminShipmentsPage() {
 						</div>
 					</div>
 
-		
 					<div className="overflow-x-auto">
 						<table className="w-full text-left text-sm">
 							<thead>
@@ -468,7 +445,6 @@ export function AdminShipmentsPage() {
 											key={item.id_envio}
 											className="hover:bg-brand-glass/30 transition-colors group"
 										>
-							
 											<td className="py-3.5 px-3">
 												<span className="font-mono font-semibold text-brand-white block">
 													{item.numero_guia}
@@ -478,29 +454,24 @@ export function AdminShipmentsPage() {
 												</span>
 											</td>
 
-										
 											<td className="py-3.5 px-3">
 												<span className="text-brand-white font-medium block">
 													{getOrderLabel(item.id_pedido)}
 												</span>
 											</td>
 
-									
 											<td className="py-3.5 px-3">
 												<span className="text-brand-white block">
 													{getDriverName(item.id_repartidor)}
 												</span>
 											</td>
 
-										
 											<td className="py-3.5 px-3">{getEstadoBadge(item.estado)}</td>
 
-									
 											<td className="py-3.5 px-3 max-w-45 truncate text-brand-muted text-xs">
 												{item.observaciones || "-"}
 											</td>
 
-							
 											<td className="py-3.5 px-3 text-right">
 												<div className="flex items-center justify-end gap-1.5">
 													<button
@@ -511,19 +482,6 @@ export function AdminShipmentsPage() {
 													>
 														<Pencil size={15} />
 													</button>
-													<button
-														type="button"
-														onClick={() => handleDelete(item.id_envio)}
-														disabled={deletingId === item.id_envio}
-														className="p-2 rounded-lg text-brand-muted hover:text-red-400 hover:bg-red-500/10 transition-colors cursor-pointer disabled:opacity-40"
-														title="Eliminar envío"
-													>
-														{deletingId === item.id_envio ? (
-															<Loader2 size={15} className="animate-spin" />
-														) : (
-															<Trash2 size={15} />
-														)}
-													</button>
 												</div>
 											</td>
 										</tr>
@@ -533,28 +491,14 @@ export function AdminShipmentsPage() {
 						</table>
 					</div>
 
-			
-					<div className="flex items-center justify-between pt-5 mt-4 border-t border-brand-divider text-sm">
-						<span className="text-xs text-brand-muted">Página {page}</span>
-						<div className="flex gap-2">
-							<button
-								type="button"
-								disabled={!hasPrevious || loading}
-								onClick={() => setPage((p) => Math.max(1, p - 1))}
-								className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full border border-brand-divider text-xs text-brand-white hover:border-brand-primary disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
-							>
-								<ChevronLeft size={14} /> Anterior
-							</button>
-							<button
-								type="button"
-								disabled={!hasNext || loading}
-								onClick={() => setPage((p) => p + 1)}
-								className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full border border-brand-divider text-xs text-brand-white hover:border-brand-primary disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
-							>
-								Siguiente <ChevronRight size={14} />
-							</button>
-						</div>
-					</div>
+					<CrudPagination
+						page={page}
+						hasPrevious={hasPrevious}
+						hasNext={hasNext}
+						loading={loading}
+						onPrevious={() => setPage((p) => Math.max(1, p - 1))}
+						onNext={() => setPage((p) => p + 1)}
+					/>
 				</div>
 			</div>
 		</section>

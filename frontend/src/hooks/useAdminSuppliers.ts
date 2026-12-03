@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { useForm, useWatch } from "react-hook-form";
+import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { supplierService } from "../services/supplierService";
 import type { Supplier, SupplierPayload } from "../types/supplier";
@@ -21,7 +21,7 @@ const SUPPLIER_MESSAGES: CrudMessages = {
 
 export function useAdminSuppliers() {
 	const [addresses, setAddresses] = useState<Address[]>([]);
-	const [loadingAddresses, setLoadingAddresses] = useState(false);
+	const [loadingAddresses, setLoadingAddresses] = useState(true);
 
 	const addressLabelMap = useMemo(() => {
 		const map = new Map<number, string>();
@@ -33,7 +33,8 @@ export function useAdminSuppliers() {
 	}, [addresses]);
 
 	const getAddressLabel = useCallback(
-		(id: number | null | undefined) => (id ? addressLabelMap.get(id) ?? `Dirección #${id}` : "Sin dirección asignada"),
+		(id: number | null | undefined) =>
+			id ? (addressLabelMap.get(id) ?? `Dirección #${id}`) : "Sin dirección asignada",
 		[addressLabelMap],
 	);
 
@@ -53,22 +54,23 @@ export function useAdminSuppliers() {
 		messages: SUPPLIER_MESSAGES,
 	});
 
-	const { setError } = crud;
+	const { setError, setEditingId, clearMessages } = crud;
 
 	useEffect(() => {
 		let active = true;
-		setLoadingAddresses(true);
-		supplierService
-			.getAllAddresses()
-			.then((list) => {
+
+		async function loadAddresses() {
+			try {
+				const list = await supplierService.getAllAddresses();
 				if (active && list) setAddresses(list);
-			})
-			.catch((err) => {
+			} catch (err) {
 				if (active) setError(parseApiError(err, "No se pudieron cargar las direcciones de catálogo."));
-			})
-			.finally(() => {
+			} finally {
 				if (active) setLoadingAddresses(false);
-			});
+			}
+		}
+
+		void loadAddresses();
 
 		return () => {
 			active = false;
@@ -77,7 +79,6 @@ export function useAdminSuppliers() {
 
 	const {
 		register,
-		control,
 		handleSubmit,
 		reset,
 		formState: { errors: fieldErrors, isSubmitting },
@@ -93,10 +94,8 @@ export function useAdminSuppliers() {
 		},
 	});
 
-	const estadoActual = useWatch({ control, name: "estado" });
-
 	const resetForm = useCallback(() => {
-		crud.setEditingId(null);
+		setEditingId(null);
 		reset({
 			id_direccion: "",
 			rtn: "",
@@ -105,20 +104,23 @@ export function useAdminSuppliers() {
 			correo: "",
 			estado: true,
 		});
-	}, [crud, reset]);
+	}, [setEditingId, reset]);
 
-	const handleEdit = (item: Supplier) => {
-		crud.clearMessages();
-		crud.setEditingId(item.id_proveedor);
-		reset({
-			id_direccion: item.id_direccion ? String(item.id_direccion) : "",
-			rtn: item.rtn,
-			nombre: item.nombre,
-			telefono: item.telefono,
-			correo: item.correo,
-			estado: item.estado,
-		});
-	};
+	const handleEdit = useCallback(
+		(item: Supplier) => {
+			clearMessages();
+			setEditingId(item.id_proveedor);
+			reset({
+				id_direccion: item.id_direccion ? String(item.id_direccion) : "",
+				rtn: item.rtn,
+				nombre: item.nombre,
+				telefono: item.telefono,
+				correo: item.correo,
+				estado: item.estado,
+			});
+		},
+		[clearMessages, setEditingId, reset],
+	);
 
 	const onSubmit = handleSubmit(async (payload) => {
 		const saved = await crud.saveItem(payload);
@@ -132,7 +134,6 @@ export function useAdminSuppliers() {
 		fieldErrors,
 		isSubmitting,
 		onSubmit,
-		estadoActual,
 		filtered: crud.filtered,
 		totalCount: crud.totalCount,
 		search: crud.search,
@@ -146,7 +147,7 @@ export function useAdminSuppliers() {
 		deletingId: crud.deletingId,
 		error: crud.error,
 		successMsg: crud.successMsg,
-		clearMessages: crud.clearMessages,
+		clearMessages,
 		resetForm,
 		handleEdit,
 		handleDelete,

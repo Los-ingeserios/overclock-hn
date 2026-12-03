@@ -1,8 +1,8 @@
 from rest_framework import viewsets, permissions, filters
 from core.permissions import (
-    IsAdminAndHasARole, 
-    IsManagerOrSupervisor, 
-    IsManagerOrSupervisorOrReadOnly
+    IsEmployeeOrManagerOrSupervisor,
+    IsManagerOrSupervisor,
+    IsManagerOrSupervisorOrReadOnly,
 )
 from apps.inventario.models import (
     Categoria, Marca, Producto, Especificacion,
@@ -45,17 +45,11 @@ class ProductoAdminViewSet(viewsets.ModelViewSet):
         .order_by("codigo_sku", "id_producto")
     )
     serializer_class = ProductoAllSerializer
-    permission_classes = [
-        permissions.IsAdminUser
-    ]
+    permission_classes = [IsEmployeeOrManagerOrSupervisor]
 
     def get_permissions(self):
         if self.request.method not in permissions.SAFE_METHODS:
-            return [
-                permissions.IsAuthenticated(),
-                IsAdminAndHasARole(),
-                IsManagerOrSupervisor(),
-            ]
+            return [IsManagerOrSupervisor()]
         return super().get_permissions()
 
 class EspecificacionViewSet(viewsets.ModelViewSet):

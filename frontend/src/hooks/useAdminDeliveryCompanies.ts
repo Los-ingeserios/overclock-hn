@@ -2,7 +2,11 @@ import { useCallback } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useCrudResource, type CrudMessages } from "./useCrudResource";
-import {deliveryCompanySchema,type DeliveryCompanyFormInput,type DeliveryCompanyPayload,} from "../schemas/deliveryCompany.schema";
+import {
+	deliveryCompanySchema,
+	type DeliveryCompanyFormInput,
+	type DeliveryCompanyPayload,
+} from "../schemas/deliveryCompany.schema";
 import { deliveryCompanyService } from "../services/deliveryCompanyService";
 import type { DeliveryCompany } from "../types/deliveryCompany";
 
@@ -17,15 +21,21 @@ const DELIVERY_COMPANY_MESSAGES: CrudMessages = {
 	deleteError: "No se pudo eliminar la empresa repartidora. Verifica que no tenga repartidores o envíos asociados.",
 };
 
-const DEFAULT_VALUES: DeliveryCompanyFormInput = {
+const getLocalToday = () => {
+	const now = new Date();
+	const offset = now.getTimezoneOffset() * 60000;
+	return new Date(now.getTime() - offset).toISOString().split("T")[0];
+};
+
+const getDefaultValues = (): DeliveryCompanyFormInput => ({
 	id_direccion: "",
 	rtn: "",
 	nombre: "",
 	correo: "",
 	telefono: "",
-	fecha_registro: new Date().toISOString().split("T")[0],
+	fecha_registro: getLocalToday(),
 	estado: true,
-};
+});
 
 const filterDeliveryCompany = (item: DeliveryCompany, q: string) =>
 	item.nombre.toLowerCase().includes(q) ||
@@ -40,6 +50,8 @@ export function useAdminDeliveryCompanies() {
 		messages: DELIVERY_COMPANY_MESSAGES,
 	});
 
+	const { setEditingId, clearMessages } = crud;
+
 	const {
 		register,
 		control,
@@ -48,29 +60,32 @@ export function useAdminDeliveryCompanies() {
 		formState: { errors: fieldErrors, isSubmitting },
 	} = useForm<DeliveryCompanyFormInput, unknown, DeliveryCompanyPayload>({
 		resolver: zodResolver(deliveryCompanySchema),
-		defaultValues: DEFAULT_VALUES,
+		defaultValues: getDefaultValues(),
 	});
 
 	const estadoActual = useWatch({ control, name: "estado" });
 
 	const resetForm = useCallback(() => {
-		crud.setEditingId(null);
-		reset(DEFAULT_VALUES);
-	}, [crud, reset]);
+		setEditingId(null);
+		reset(getDefaultValues());
+	}, [setEditingId, reset]);
 
-	const handleEdit = (item: DeliveryCompany) => {
-		crud.clearMessages();
-		crud.setEditingId(item.id_empresa);
-		reset({
-			id_direccion: item.id_direccion ? String(item.id_direccion) : "",
-			rtn: item.rtn,
-			nombre: item.nombre,
-			correo: item.correo,
-			telefono: item.telefono,
-			fecha_registro: item.fecha_registro,
-			estado: item.estado,
-		});
-	};
+	const handleEdit = useCallback(
+		(item: DeliveryCompany) => {
+			clearMessages();
+			setEditingId(item.id_empresa);
+			reset({
+				id_direccion: item.id_direccion ? String(item.id_direccion) : "",
+				rtn: item.rtn,
+				nombre: item.nombre,
+				correo: item.correo,
+				telefono: item.telefono,
+				fecha_registro: item.fecha_registro,
+				estado: item.estado,
+			});
+		},
+		[clearMessages, setEditingId, reset],
+	);
 
 	const onSubmit = handleSubmit(async (payload) => {
 		const saved = await crud.saveItem(payload);
@@ -80,7 +95,7 @@ export function useAdminDeliveryCompanies() {
 	const handleDelete = (id: number) => crud.deleteItem(id, resetForm);
 
 	return {
-	register,
+		register,
 		fieldErrors,
 		isSubmitting,
 		estadoActual,
@@ -98,7 +113,7 @@ export function useAdminDeliveryCompanies() {
 		deletingId: crud.deletingId,
 		error: crud.error,
 		successMsg: crud.successMsg,
-		clearMessages: crud.clearMessages,
+		clearMessages,
 		resetForm,
 		handleEdit,
 		handleDelete,

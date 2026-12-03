@@ -1,18 +1,7 @@
-import {
-	AlertCircle,
-	CheckCircle2,
-	ChevronLeft,
-	ChevronRight,
-	Loader2,
-	Pencil,
-	Plus,
-	RefreshCw,
-	Search,
-	Store,
-	Trash2,
-	X,
-	XCircle,
-} from "lucide-react";
+import { CheckCircle2, Loader2, Pencil, Plus, RefreshCw, Search, Store, X, XCircle } from "lucide-react";
+import { CrudAlerts } from "../../components/admin/CrudAlerts";
+import { CrudPagination } from "../../components/admin/CrudPagination";
+import { CrudRowActions } from "../../components/admin/CrudRowActions";
 import { useAdminBranches } from "../../hooks/useAdminBranches";
 
 export function AdminBranchesPage() {
@@ -70,38 +59,7 @@ export function AdminBranchesPage() {
 				</button>
 			</div>
 
-			{/* Alertas */}
-			{error && (
-				<div className="mb-6 p-4 rounded-xl bg-red-500/10 border border-red-500/30 flex items-center justify-between gap-3 text-sm text-red-300">
-					<div className="flex items-center gap-2.5">
-						<AlertCircle size={18} className="shrink-0 text-red-400" />
-						<span>{error}</span>
-					</div>
-					<button
-						type="button"
-						onClick={clearMessages}
-						className="text-red-300/80 hover:text-red-200 cursor-pointer"
-					>
-						<X size={16} />
-					</button>
-				</div>
-			)}
-
-			{successMsg && (
-				<div className="mb-6 p-4 rounded-xl bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-between gap-3 text-sm text-emerald-300">
-					<div className="flex items-center gap-2.5">
-						<CheckCircle2 size={18} className="shrink-0 text-emerald-400" />
-						<span>{successMsg}</span>
-					</div>
-					<button
-						type="button"
-						onClick={clearMessages}
-						className="text-emerald-300/80 hover:text-emerald-200 cursor-pointer"
-					>
-						<X size={16} />
-					</button>
-				</div>
-			)}
+			<CrudAlerts error={error} successMsg={successMsg} onClear={clearMessages} />
 
 			<div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
 				{/* Formulario */}
@@ -124,7 +82,10 @@ export function AdminBranchesPage() {
 
 					<form onSubmit={onSubmit} className="space-y-4" noValidate>
 						<div>
-							<label htmlFor="sucursal-direccion" className="block text-sm font-medium text-brand-white mb-1.5">
+							<label
+								htmlFor="sucursal-direccion"
+								className="block text-sm font-medium text-brand-white mb-1.5"
+							>
 								Dirección *
 							</label>
 							<select
@@ -166,13 +127,16 @@ export function AdminBranchesPage() {
 						</div>
 
 						<div>
-							<label htmlFor="sucursal-correo" className="block text-sm font-medium text-brand-white mb-1.5">
+							<label
+								htmlFor="sucursal-correo"
+								className="block text-sm font-medium text-brand-white mb-1.5"
+							>
 								Correo electrónico *
 							</label>
 							<input
 								id="sucursal-correo"
 								type="email"
-								maxLength={30}
+								maxLength={100}
 								disabled={isSubmitting}
 								placeholder="sucursal@overclock.hn"
 								{...register("correo")}
@@ -185,7 +149,10 @@ export function AdminBranchesPage() {
 
 						<div className="grid grid-cols-2 gap-3">
 							<div>
-								<label htmlFor="hora-apertura" className="block text-sm font-medium text-brand-white mb-1.5">
+								<label
+									htmlFor="hora-apertura"
+									className="block text-sm font-medium text-brand-white mb-1.5"
+								>
 									Apertura *
 								</label>
 								<input
@@ -200,7 +167,10 @@ export function AdminBranchesPage() {
 								)}
 							</div>
 							<div>
-								<label htmlFor="hora-cierre" className="block text-sm font-medium text-brand-white mb-1.5">
+								<label
+									htmlFor="hora-cierre"
+									className="block text-sm font-medium text-brand-white mb-1.5"
+								>
 									Cierre *
 								</label>
 								<input
@@ -218,7 +188,10 @@ export function AdminBranchesPage() {
 
 						<div className="grid grid-cols-2 gap-3">
 							<div>
-								<label htmlFor="sucursal-telefono" className="block text-sm font-medium text-brand-white mb-1.5">
+								<label
+									htmlFor="sucursal-telefono"
+									className="block text-sm font-medium text-brand-white mb-1.5"
+								>
 									Teléfono *
 								</label>
 								<input
@@ -235,7 +208,10 @@ export function AdminBranchesPage() {
 								)}
 							</div>
 							<div>
-								<label htmlFor="fecha-inauguracion" className="block text-sm font-medium text-brand-white mb-1.5">
+								<label
+									htmlFor="fecha-inauguracion"
+									className="block text-sm font-medium text-brand-white mb-1.5"
+								>
 									Inauguración *
 								</label>
 								<input
@@ -246,14 +222,18 @@ export function AdminBranchesPage() {
 									className="w-full bg-brand-bg border border-brand-glass rounded-xl px-4 py-2.5 text-sm text-brand-white focus:outline-none focus:border-brand-primary transition-colors disabled:opacity-60"
 								/>
 								{fieldErrors.fecha_inauguracion && (
-									<p className="text-xs text-red-400 mt-1.5">{fieldErrors.fecha_inauguracion.message}</p>
+									<p className="text-xs text-red-400 mt-1.5">
+										{fieldErrors.fecha_inauguracion.message}
+									</p>
 								)}
 							</div>
 						</div>
 
 						<div className="flex items-center justify-between bg-brand-bg/60 border border-brand-divider rounded-xl px-4 py-3">
 							<div>
-								<span className="block text-sm font-medium text-brand-white">Estado de la sucursal</span>
+								<span className="block text-sm font-medium text-brand-white">
+									Estado de la sucursal
+								</span>
 								<span className="text-xs text-brand-muted">
 									{estadoActual ? "Abierta / Operativa" : "Cerrada / Inactiva"}
 								</span>
@@ -265,7 +245,7 @@ export function AdminBranchesPage() {
 									{...register("estado")}
 									className="sr-only peer"
 								/>
-								<div className="w-11 h-6 bg-brand-divider peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-brand-primary"></div>
+								<div className="w-11 h-6 bg-brand-divider peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-brand-primary" />
 							</label>
 						</div>
 
@@ -337,15 +317,18 @@ export function AdminBranchesPage() {
 								<tbody className="divide-y divide-brand-divider/60 text-sm">
 									{filtered.length > 0 ? (
 										filtered.map((item) => (
-											<tr key={item.id_sucursal} className="hover:bg-brand-bg/40 transition-colors">
+											<tr
+												key={item.id_sucursal}
+												className="hover:bg-brand-bg/40 transition-colors"
+											>
 												<td className="py-3.5 px-3">
 													<div className="font-medium text-brand-white">RTN: {item.rtn}</div>
 													<div className="text-xs text-brand-muted">
 														{getAddressLabel(item.id_direccion)}
 													</div>
 												</td>
-												<td className="py-3.5 px-3 text-brand-muted">
-													{item.hora_apertura} - {item.hora_cierre}
+												<td className="py-3.5 px-3 text-brand-muted whitespace-nowrap">
+													{item.hora_apertura.slice(0, 5)} - {item.hora_cierre.slice(0, 5)}
 												</td>
 												<td className="py-3.5 px-3">
 													<div className="text-brand-white text-xs">{item.correo}</div>
@@ -362,30 +345,12 @@ export function AdminBranchesPage() {
 														</span>
 													)}
 												</td>
-												<td className="py-3.5 px-3">
-													<div className="flex items-center justify-end gap-2">
-														<button
-															type="button"
-															onClick={() => handleEdit(item)}
-															className="p-2 rounded-lg text-brand-muted hover:text-brand-primary hover:bg-brand-primary/10 transition-colors cursor-pointer"
-															title="Editar"
-														>
-															<Pencil size={16} />
-														</button>
-														<button
-															type="button"
-															disabled={deletingId === item.id_sucursal}
-															onClick={() => handleDelete(item.id_sucursal)}
-															className="p-2 rounded-lg text-brand-muted hover:text-red-400 hover:bg-red-500/10 transition-colors disabled:opacity-40 cursor-pointer"
-															title="Eliminar"
-														>
-															{deletingId === item.id_sucursal ? (
-																<Loader2 size={16} className="animate-spin text-red-400" />
-															) : (
-																<Trash2 size={16} />
-															)}
-														</button>
-													</div>
+												<td className="py-3.5 px-3 text-right">
+													<CrudRowActions
+														onEdit={() => handleEdit(item)}
+														onDelete={() => handleDelete(item.id_sucursal)}
+														deleting={deletingId === item.id_sucursal}
+													/>
 												</td>
 											</tr>
 										))
@@ -401,28 +366,14 @@ export function AdminBranchesPage() {
 						</div>
 					)}
 
-					{/* Paginación */}
-					<div className="flex items-center justify-between pt-5 mt-4 border-t border-brand-divider text-sm">
-						<span className="text-xs text-brand-muted">Página {page}</span>
-						<div className="flex gap-2">
-							<button
-								type="button"
-								disabled={!hasPrevious || loading}
-								onClick={() => setPage((p) => Math.max(1, p - 1))}
-								className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full border border-brand-divider text-xs text-brand-white hover:border-brand-primary disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
-							>
-								<ChevronLeft size={14} /> Anterior
-							</button>
-							<button
-								type="button"
-								disabled={!hasNext || loading}
-								onClick={() => setPage((p) => p + 1)}
-								className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full border border-brand-divider text-xs text-brand-white hover:border-brand-primary disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
-							>
-								Siguiente <ChevronRight size={14} />
-							</button>
-						</div>
-					</div>
+					<CrudPagination
+						page={page}
+						hasPrevious={hasPrevious}
+						hasNext={hasNext}
+						loading={loading}
+						onPrevious={() => setPage((p) => Math.max(1, p - 1))}
+						onNext={() => setPage((p) => p + 1)}
+					/>
 				</div>
 			</div>
 		</section>

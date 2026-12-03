@@ -2,11 +2,16 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useCrudResource, type CrudMessages } from "./useCrudResource";
-import {deliveryDriverSchema,type DeliveryDriverFormInput,type DeliveryDriverPayload,} from "../schemas/deliveryDriver.schema";
+import {
+	deliveryDriverSchema,
+	type DeliveryDriverFormInput,
+	type DeliveryDriverPayload,
+} from "../schemas/deliveryDriver.schema";
 import { deliveryDriverService } from "../services/deliveryDriverService";
 import type { DeliveryDriver } from "../types/deliveryDriver";
 import type { DeliveryCompany } from "../types/deliveryCompany";
 import { parseApiError } from "../lib/apiError";
+import { formatClientName } from "../lib/format";
 
 const DELIVERY_DRIVER_MESSAGES: CrudMessages = {
 	loadError: "No se pudieron cargar los repartidores.",
@@ -44,20 +49,18 @@ export function useAdminDeliveryDrivers() {
 	}, [companies]);
 
 	const getCompanyName = useCallback(
-		(id: number) => companyNameMap.get(id) ?? `Empresa #${id}`,
+		(id?: number | null) => {
+			if (!id) return "Independiente";
+			return companyNameMap.get(id) ?? `Empresa #${id}`;
+		},
 		[companyNameMap],
 	);
 
 	const filterDriver = useCallback(
 		(item: DeliveryDriver, q: string) => {
-			const fullName = `${item.primer_nombre} ${item.segundo_nombre ?? ""} ${item.primer_apellido} ${item.segundo_apellido ?? ""}`.toLowerCase();
+			const fullName = formatClientName(item).toLowerCase();
 			const companyName = getCompanyName(item.id_empresa).toLowerCase();
-			return (
-				fullName.includes(q) ||
-				item.dni.includes(q) ||
-				item.telefono.includes(q) ||
-				companyName.includes(q)
-			);
+			return fullName.includes(q) || item.dni.includes(q) || item.telefono.includes(q) || companyName.includes(q);
 		},
 		[getCompanyName],
 	);
@@ -68,22 +71,23 @@ export function useAdminDeliveryDrivers() {
 		messages: DELIVERY_DRIVER_MESSAGES,
 	});
 
-	const { setError } = crud;
+	const { setError, setEditingId, clearMessages } = crud;
 
 	useEffect(() => {
 		let active = true;
 
-		deliveryDriverService
-			.getCompanyOptions()
-			.then((list) => {
+		async function loadCompanies() {
+			try {
+				const list = await deliveryDriverService.getCompanyOptions();
 				if (active && list) setCompanies(list);
-			})
-			.catch((err) => {
+			} catch (err) {
 				if (active) setError(parseApiError(err, "No se pudieron cargar las empresas repartidoras."));
-			})
-			.finally(() => {
+			} finally {
 				if (active) setLoadingCompanies(false);
-			});
+			}
+		}
+
+		void loadCompanies();
 
 		return () => {
 			active = false;
@@ -104,25 +108,28 @@ export function useAdminDeliveryDrivers() {
 	const estadoActual = useWatch({ control, name: "estado" });
 
 	const resetForm = useCallback(() => {
-		crud.setEditingId(null);
+		setEditingId(null);
 		reset(DEFAULT_VALUES);
-	}, [crud, reset]);
+	}, [setEditingId, reset]);
 
-	const handleEdit = (item: DeliveryDriver) => {
-		crud.clearMessages();
-		crud.setEditingId(item.id_repartidor);
-		reset({
-			id_empresa: String(item.id_empresa),
-			dni: item.dni,
-			primer_nombre: item.primer_nombre,
-			segundo_nombre: item.segundo_nombre ?? "",
-			primer_apellido: item.primer_apellido,
-			segundo_apellido: item.segundo_apellido ?? "",
-			fecha_nacimiento: item.fecha_nacimiento ?? "",
-			telefono: item.telefono,
-			estado: item.estado,
-		});
-	};
+	const handleEdit = useCallback(
+		(item: DeliveryDriver) => {
+			clearMessages();
+			setEditingId(item.id_repartidor);
+			reset({
+				id_empresa: item.id_empresa ? String(item.id_empresa) : "",
+				dni: item.dni,
+				primer_nombre: item.primer_nombre,
+				segundo_nombre: item.segundo_nombre ?? "",
+				primer_apellido: item.primer_apellido,
+				segundo_apellido: item.segundo_apellido ?? "",
+				fecha_nacimiento: item.fecha_nacimiento ?? "",
+				telefono: item.telefono,
+				estado: item.estado,
+			});
+		},
+		[clearMessages, setEditingId, reset],
+	);
 
 	const onSubmit = handleSubmit(async (payload) => {
 		const saved = await crud.saveItem(payload);
@@ -153,7 +160,7 @@ export function useAdminDeliveryDrivers() {
 		deletingId: crud.deletingId,
 		error: crud.error,
 		successMsg: crud.successMsg,
-		clearMessages: crud.clearMessages,
+		clearMessages,
 		resetForm,
 		handleEdit,
 		handleDelete,

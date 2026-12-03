@@ -1,70 +1,67 @@
-from rest_framework import viewsets, permissions
-from rest_framework.decorators import action
-from rest_framework.response import Response
 from http import HTTPMethod
 
-from core.permissions import (
-    IsAdminAndHasARole,
-    IsEmployeeOrManagerOrSupervisor,
-    IsManagerOrSupervisor,
-    IsManagerOrSupervisorOrReadOnly
-)
+from drf_spectacular.utils import extend_schema
+from rest_framework import permissions, viewsets
+from rest_framework.decorators import action
+from rest_framework.response import Response
 
 from apps.gestion_empresarial.models import (
     Cliente,
-    Vendedor,
+    DireccionCliente,
     Sucursal,
+    Vendedor,
 )
 from apps.gestion_empresarial.serializers import (
-    ClienteSerializer,
     ClienteHistorialSerializer,
+    ClienteSerializer,
     DireccionClienteSerializer,
-    VendedorSerializer,
     SucursalSerializer,
-    DireccionCliente
+    VendedorSerializer,
+)
+from core.permissions import (
+    IsEmployeeOrManagerOrSupervisor,
+    IsManagerOrSupervisor,
+    IsManagerOrSupervisorOrReadOnly,
 )
 
-# Create your views here.
-# -- ADMINISTRADOR --
-# Vista administrativa para visualizar todos los clientes
+
 class ClienteViewSet(viewsets.ModelViewSet):
     queryset = (
         Cliente.objects
         .all()
         .order_by("primer_nombre", "primer_apellido", "id_cliente")
     )
-
     serializer_class = ClienteSerializer
     permission_classes = [IsEmployeeOrManagerOrSupervisor]
 
     def get_queryset(self):
         qs = super().get_queryset()
         if self.action == "facturas":
-            return qs.prefetch_related("direcciones_clientes__id_direccion", "facturas")
+            return qs.prefetch_related(
+                "direcciones_clientes__id_direccion",
+                "facturas__detalles_facturas",
+            )
         return qs
 
     def get_permissions(self):
-        if self.action == "update" or self.action == "partial_update" or self.action == "destroy":
+        if self.action in ("update", "partial_update", "destroy"):
             return [IsManagerOrSupervisor()]
         return super().get_permissions()
 
-    # Se agrega un endpoint extra al de cliente, que seria /clientes/{pk}/facturas
-    # Muestra un serializar distinto para dicho endpoint
+    @extend_schema(responses=ClienteHistorialSerializer)
     @action(detail=True, methods=[HTTPMethod.GET])
     def facturas(self, request, pk=None):
         cliente = self.get_object()
         serializer = ClienteHistorialSerializer(cliente)
-
         return Response(serializer.data)
 
-# Vistas de vendedores y sucursales
+
 class VendedorViewSet(viewsets.ModelViewSet):
     queryset = (
         Vendedor.objects
         .all()
         .order_by("primer_nombre", "primer_apellido", "id_vendedor")
     )
-
     serializer_class = VendedorSerializer
     permission_classes = [IsEmployeeOrManagerOrSupervisor]
 
@@ -73,18 +70,16 @@ class VendedorViewSet(viewsets.ModelViewSet):
             return [IsManagerOrSupervisor()]
         return super().get_permissions()
 
-# -- ADMINISTRADOR Y CLIENTE --
-# Los administradores pueden manejar el CRUD completo de las sucursales
-# Mientras que los clientes pueden consultar las sucursales disponibles incluso sin autenticacion
+
 class SucursalViewSet(viewsets.ModelViewSet):
     queryset = (
         Sucursal.objects
         .all()
         .order_by("fecha_inauguracion", "id_sucursal")
     )
-
     serializer_class = SucursalSerializer
     permission_classes = [IsManagerOrSupervisorOrReadOnly]
+
 
 class DireccionClienteViewSet(viewsets.ModelViewSet):
     queryset = (

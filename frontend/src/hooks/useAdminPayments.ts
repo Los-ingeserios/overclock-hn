@@ -25,19 +25,19 @@ export function useAdminPayments() {
 
 	useEffect(() => {
 		let isMounted = true;
-		setLoadingMetodos(true);
 
-		paymentService
-			.getMetodosPagoOptions()
-			.then((data) => {
+		async function loadMetodos() {
+			try {
+				const data = await paymentService.getMetodosPagoOptions();
 				if (isMounted) setMetodosPago(data);
-			})
-			.catch(() => {
+			} catch {
 				if (isMounted) setMetodosPago([]);
-			})
-			.finally(() => {
+			} finally {
 				if (isMounted) setLoadingMetodos(false);
-			});
+			}
+		}
+
+		void loadMetodos();
 
 		return () => {
 			isMounted = false;
@@ -61,20 +61,25 @@ export function useAdminPayments() {
 		[metodoPagoMap],
 	);
 
-	const filterItem = useCallback((item: Payment, query: string) => {
-		const q = query.toLowerCase();
-		const codigo = (item.codigo_pago || "").toLowerCase();
-		const facturaStr = `factura #${item.id_factura} ${item.id_factura}`.toLowerCase();
-		const estado = (item.estado || "").toLowerCase();
-		const monto = (item.monto_pagado || "").toString();
+	const filterItem = useCallback(
+		(item: Payment, query: string) => {
+			const q = query.toLowerCase();
+			const codigo = (item.codigo_pago || "").toLowerCase();
+			const facturaStr = `factura #${item.id_factura} ${item.id_factura}`.toLowerCase();
+			const metodo = getMetodoPagoLabel(item.id_metodo_pago).toLowerCase();
+			const estado = (item.estado || "").toLowerCase();
+			const monto = (item.monto_pagado || "").toString();
 
-		return (
-			codigo.includes(q) ||
-			facturaStr.includes(q) ||
-			estado.includes(q) ||
-			monto.includes(q)
-		);
-	}, []);
+			return (
+				codigo.includes(q) ||
+				facturaStr.includes(q) ||
+				metodo.includes(q) ||
+				estado.includes(q) ||
+				monto.includes(q)
+			);
+		},
+		[getMetodoPagoLabel],
+	);
 
 	const crud = useCrudResource<Payment, never>({
 		service: paymentService,

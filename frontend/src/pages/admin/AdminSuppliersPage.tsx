@@ -1,9 +1,6 @@
 import {
-	AlertCircle,
 	Building,
 	CheckCircle2,
-	ChevronLeft,
-	ChevronRight,
 	Edit2,
 	Loader2,
 	Mail,
@@ -12,10 +9,11 @@ import {
 	Plus,
 	RefreshCw,
 	Search,
-	Trash2,
-	X,
 	XCircle,
 } from "lucide-react";
+import { CrudAlerts } from "../../components/admin/CrudAlerts";
+import { CrudPagination } from "../../components/admin/CrudPagination";
+import { CrudRowActions } from "../../components/admin/CrudRowActions";
 import { useAdminSuppliers } from "../../hooks/useAdminSuppliers";
 
 export function AdminSuppliersPage() {
@@ -75,38 +73,7 @@ export function AdminSuppliersPage() {
 				</button>
 			</div>
 
-			{/* Alertas de Alerta/Éxito */}
-			{error && (
-				<div className="mb-6 p-4 rounded-xl bg-red-500/10 border border-red-500/30 flex items-center justify-between gap-3 text-sm text-red-300">
-					<div className="flex items-center gap-2.5">
-						<AlertCircle size={18} className="shrink-0 text-red-400" />
-						<span>{error}</span>
-					</div>
-					<button
-						type="button"
-						onClick={clearMessages}
-						className="text-red-300/80 hover:text-red-200 cursor-pointer"
-					>
-						<X size={16} />
-					</button>
-				</div>
-			)}
-
-			{successMsg && (
-				<div className="mb-6 p-4 rounded-xl bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-between gap-3 text-sm text-emerald-300">
-					<div className="flex items-center gap-2.5">
-						<CheckCircle2 size={18} className="shrink-0 text-emerald-400" />
-						<span>{successMsg}</span>
-					</div>
-					<button
-						type="button"
-						onClick={clearMessages}
-						className="text-emerald-300/80 hover:text-emerald-200 cursor-pointer"
-					>
-						<X size={16} />
-					</button>
-				</div>
-			)}
+			<CrudAlerts error={error} successMsg={successMsg} onClear={clearMessages} />
 
 			<div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
 				{/* Formulario de Creación / Edición */}
@@ -115,26 +82,21 @@ export function AdminSuppliersPage() {
 						<h2 className="text-lg font-semibold text-brand-white">
 							{isEditing ? "Editar Proveedor" : "Registrar Nuevo Proveedor"}
 						</h2>
-						{isEditing && (
-							<button
-								type="button"
-								onClick={resetForm}
-								className="text-xs text-brand-muted hover:text-brand-white flex items-center gap-1 transition-colors cursor-pointer"
-							>
-								<X size={14} /> Cancelar
-							</button>
-						)}
 					</div>
 
 					<form onSubmit={onSubmit} className="space-y-4" noValidate>
 						{/* Nombre del Proveedor */}
 						<div>
-							<label htmlFor="nombre-proveedor" className="block text-sm font-medium text-brand-white mb-1.5">
+							<label
+								htmlFor="nombre-proveedor"
+								className="block text-sm font-medium text-brand-white mb-1.5"
+							>
 								Nombre Comercial / Empresa *
 							</label>
 							<input
 								id="nombre-proveedor"
 								type="text"
+								maxLength={100}
 								disabled={isSubmitting}
 								placeholder="Ej. TecnoExpress HN S. de R.L."
 								{...register("nombre")}
@@ -147,7 +109,10 @@ export function AdminSuppliersPage() {
 
 						{/* RTN */}
 						<div>
-							<label htmlFor="rtn-proveedor" className="block text-sm font-medium text-brand-white mb-1.5">
+							<label
+								htmlFor="rtn-proveedor"
+								className="block text-sm font-medium text-brand-white mb-1.5"
+							>
 								RTN de la Empresa (14 dígitos) *
 							</label>
 							<input
@@ -167,12 +132,16 @@ export function AdminSuppliersPage() {
 						{/* Correo Electrónico y Teléfono */}
 						<div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
 							<div>
-								<label htmlFor="correo-proveedor" className="block text-xs font-medium text-brand-white mb-1">
+								<label
+									htmlFor="correo-proveedor"
+									className="block text-xs font-medium text-brand-white mb-1"
+								>
 									Correo Comercial *
 								</label>
 								<input
 									id="correo-proveedor"
 									type="email"
+									maxLength={50}
 									disabled={isSubmitting}
 									placeholder="contacto@empresa.com"
 									{...register("correo")}
@@ -184,12 +153,16 @@ export function AdminSuppliersPage() {
 							</div>
 
 							<div>
-								<label htmlFor="telefono-proveedor" className="block text-xs font-medium text-brand-white mb-1">
+								<label
+									htmlFor="telefono-proveedor"
+									className="block text-xs font-medium text-brand-white mb-1"
+								>
 									Teléfono de Contacto *
 								</label>
 								<input
 									id="telefono-proveedor"
 									type="text"
+									maxLength={20}
 									disabled={isSubmitting}
 									placeholder="+504 2234-5678"
 									{...register("telefono")}
@@ -203,7 +176,10 @@ export function AdminSuppliersPage() {
 
 						{/* Dirección Física (Opcional) */}
 						<div>
-							<label htmlFor="id-direccion-proveedor" className="block text-xs font-medium text-brand-white mb-1">
+							<label
+								htmlFor="id-direccion-proveedor"
+								className="block text-xs font-medium text-brand-white mb-1"
+							>
 								Dirección Física (Opcional)
 							</label>
 							<select
@@ -228,9 +204,7 @@ export function AdminSuppliersPage() {
 						<div className="flex items-center justify-between bg-brand-bg/60 border border-brand-divider rounded-xl px-4 py-3">
 							<div>
 								<span className="block text-sm font-medium text-brand-white">Estado</span>
-								<span className="text-xs text-brand-muted">
-									Estado del proveedor en el sistema
-								</span>
+								<span className="text-xs text-brand-muted">Estado del proveedor en el sistema</span>
 							</div>
 							<label className="relative inline-flex items-center cursor-pointer">
 								<input
@@ -239,16 +213,16 @@ export function AdminSuppliersPage() {
 									{...register("estado")}
 									className="sr-only peer"
 								/>
-								<div className="w-11 h-6 bg-brand-divider peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-brand-primary"></div>
+								<div className="w-11 h-6 bg-brand-divider peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-brand-primary" />
 							</label>
 						</div>
 
-						{/* Botón de envío */}
-						<div className="pt-3">
+						{/* Botones de envío / cancelar */}
+						<div className="pt-3 flex items-center gap-2.5">
 							<button
 								type="submit"
 								disabled={isSubmitting}
-								className="w-full inline-flex items-center justify-center gap-2 bg-brand-primary hover:bg-brand-primary-hover text-brand-white text-sm font-semibold py-2.5 px-5 rounded-full transition-colors disabled:opacity-60 cursor-pointer"
+								className="flex-1 inline-flex items-center justify-center gap-2 bg-brand-primary hover:bg-brand-primary-hover text-brand-white text-sm font-semibold py-2.5 px-5 rounded-full transition-colors disabled:opacity-60 cursor-pointer"
 							>
 								{isSubmitting ? (
 									<Loader2 size={16} className="animate-spin" />
@@ -257,8 +231,21 @@ export function AdminSuppliersPage() {
 								) : (
 									<Plus size={16} />
 								)}
-								<span>{isSubmitting ? "Guardando..." : isEditing ? "Guardar Cambios" : "Crear Proveedor"}</span>
+								<span>
+									{isSubmitting ? "Guardando..." : isEditing ? "Guardar Cambios" : "Crear Proveedor"}
+								</span>
 							</button>
+
+							{isEditing && (
+								<button
+									type="button"
+									disabled={isSubmitting}
+									onClick={resetForm}
+									className="px-4 py-2.5 rounded-full border border-brand-divider text-sm text-brand-muted hover:text-brand-white transition-colors disabled:opacity-50 cursor-pointer"
+								>
+									Cancelar
+								</button>
+							)}
 						</div>
 					</form>
 				</div>
@@ -298,7 +285,10 @@ export function AdminSuppliersPage() {
 								<tbody className="divide-y divide-brand-divider/60 text-sm">
 									{filtered.length > 0 ? (
 										filtered.map((item) => (
-											<tr key={item.id_proveedor} className="hover:bg-brand-bg/40 transition-colors">
+											<tr
+												key={item.id_proveedor}
+												className="hover:bg-brand-bg/40 transition-colors"
+											>
 												<td className="py-3.5 px-3">
 													<div className="font-semibold text-brand-white flex items-center gap-1.5">
 														<Building size={14} className="text-brand-primary shrink-0" />
@@ -310,7 +300,9 @@ export function AdminSuppliersPage() {
 													{item.id_direccion && (
 														<div className="text-[10px] text-brand-muted/80 flex items-center gap-1 mt-0.5 truncate max-w-48">
 															<MapPin size={10} className="shrink-0" />
-															<span className="truncate">{getAddressLabel(item.id_direccion)}</span>
+															<span className="truncate">
+																{getAddressLabel(item.id_direccion)}
+															</span>
 														</div>
 													)}
 												</td>
@@ -335,30 +327,12 @@ export function AdminSuppliersPage() {
 														</span>
 													)}
 												</td>
-												<td className="py-3.5 px-3">
-													<div className="flex items-center justify-end gap-1">
-														<button
-															type="button"
-															onClick={() => handleEdit(item)}
-															className="p-1.5 rounded-lg text-brand-muted hover:text-brand-white hover:bg-brand-glass transition-colors cursor-pointer"
-															title="Editar proveedor"
-														>
-															<Edit2 size={15} />
-														</button>
-														<button
-															type="button"
-															disabled={deletingId === item.id_proveedor}
-															onClick={() => handleDelete(item.id_proveedor)}
-															className="p-1.5 rounded-lg text-brand-muted hover:text-red-400 hover:bg-red-500/10 transition-colors disabled:opacity-40 cursor-pointer"
-															title="Eliminar proveedor"
-														>
-															{deletingId === item.id_proveedor ? (
-																<Loader2 size={15} className="animate-spin text-red-400" />
-															) : (
-																<Trash2 size={15} />
-															)}
-														</button>
-													</div>
+												<td className="py-3.5 px-3 text-right">
+													<CrudRowActions
+														onEdit={() => handleEdit(item)}
+														onDelete={() => handleDelete(item.id_proveedor)}
+														deleting={deletingId === item.id_proveedor}
+													/>
 												</td>
 											</tr>
 										))
@@ -374,28 +348,14 @@ export function AdminSuppliersPage() {
 						</div>
 					)}
 
-					{/* Paginación */}
-					<div className="flex items-center justify-between pt-5 mt-4 border-t border-brand-divider text-sm">
-						<span className="text-xs text-brand-muted">Página {page}</span>
-						<div className="flex gap-2">
-							<button
-								type="button"
-								disabled={!hasPrevious || loading}
-								onClick={() => setPage((p) => Math.max(1, p - 1))}
-								className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full border border-brand-divider text-xs text-brand-white hover:border-brand-primary disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
-							>
-								<ChevronLeft size={14} /> Anterior
-							</button>
-							<button
-								type="button"
-								disabled={!hasNext || loading}
-								onClick={() => setPage((p) => p + 1)}
-								className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full border border-brand-divider text-xs text-brand-white hover:border-brand-primary disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
-							>
-								Siguiente <ChevronRight size={14} />
-							</button>
-						</div>
-					</div>
+					<CrudPagination
+						page={page}
+						hasPrevious={hasPrevious}
+						hasNext={hasNext}
+						loading={loading}
+						onPrevious={() => setPage((p) => Math.max(1, p - 1))}
+						onNext={() => setPage((p) => p + 1)}
+					/>
 				</div>
 			</div>
 		</section>

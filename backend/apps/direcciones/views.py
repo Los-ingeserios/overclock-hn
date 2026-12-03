@@ -1,9 +1,8 @@
 from rest_framework import viewsets, permissions
 from core.permissions import (
-    IsAdminAndHasARole, 
-    IsManagerOrSupervisor, 
+    IsEmployeeOrManagerOrSupervisor,
+    IsManagerOrSupervisor,
     IsManagerOrSupervisorOrReadOnly,
-    IsAdminOrRegisteredUser
 )
 
 from apps.direcciones.models import (
@@ -57,9 +56,8 @@ class DireccionViewSet(viewsets.ModelViewSet):
         .select_related("id_ciudad")
         .order_by("calle", "id_direccion")
     )
-
     serializer_class = DireccionSerializer
-    permission_classes = [IsAdminOrRegisteredUser]
+    permission_classes = [IsEmployeeOrManagerOrSupervisor]
 
     def get_permissions(self):
         if self.request.method not in permissions.SAFE_METHODS:

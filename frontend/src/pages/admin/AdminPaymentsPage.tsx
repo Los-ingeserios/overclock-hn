@@ -15,6 +15,7 @@ import {
 import { CrudAlerts } from "../../components/admin/CrudAlerts";
 import { CrudPagination } from "../../components/admin/CrudPagination";
 import { useAdminPayments } from "../../hooks/useAdminPayments";
+import { formatLempira } from "../../lib/format";
 
 export function AdminPaymentsPage() {
 	const {
@@ -72,11 +73,6 @@ export function AdminPaymentsPage() {
 		}
 	};
 
-	const formatLempiras = (val: number | string) => {
-		const num = Number(val) || 0;
-		return `L. ${num.toLocaleString("es-HN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-	};
-
 	return (
 		<section className="max-w-full mx-auto px-5 py-8">
 			{/* Encabezado */}
@@ -117,7 +113,7 @@ export function AdminPaymentsPage() {
 					<div>
 						<p className="text-xs text-brand-muted">Total Recaudado</p>
 						<p className="text-xl font-bold text-brand-white">
-							{formatLempiras(stats.totalMontoCompletado)}
+							{formatLempira(stats.totalMontoCompletado)}
 						</p>
 					</div>
 				</div>
@@ -268,7 +264,7 @@ export function AdminPaymentsPage() {
 													})}
 												</td>
 												<td className="py-3 px-3 font-semibold text-brand-white whitespace-nowrap">
-													{formatLempiras(item.monto_pagado)}
+													{formatLempira(item.monto_pagado)}
 												</td>
 												<td className="py-3 px-3 whitespace-nowrap">
 													{getEstadoBadge(item.estado)}
@@ -316,9 +312,7 @@ export function AdminPaymentsPage() {
 									<h3 className="text-lg font-bold text-brand-white">
 										Detalle de Pago #{selectedPayment.id_pago}
 									</h3>
-									<p className="text-xs text-brand-muted font-mono">
-										{selectedPayment.codigo_pago}
-									</p>
+									<p className="text-xs text-brand-muted font-mono">{selectedPayment.codigo_pago}</p>
 								</div>
 							</div>
 							<button
@@ -335,7 +329,7 @@ export function AdminPaymentsPage() {
 								<div>
 									<span className="text-xs text-brand-muted block">Monto Total</span>
 									<span className="text-lg font-bold text-brand-white">
-										{formatLempiras(selectedPayment.monto_pagado)}
+										{formatLempira(selectedPayment.monto_pagado)}
 									</span>
 								</div>
 								<div>
@@ -373,15 +367,15 @@ export function AdminPaymentsPage() {
 										<CreditCard size={14} /> Autorización de Tarjeta
 									</h4>
 									<div className="space-y-2">
-										{selectedPayment.detalles_pagos_tarjetas.map((det, idx) => (
+										{selectedPayment.detalles_pagos_tarjetas.map((det) => (
 											<div
-												key={det.id_detalles_pagos_tarjetas || idx}
+												key={det.codigo_autorizacion}
 												className="bg-brand-bg border border-brand-glass rounded-xl p-3 flex items-center justify-between"
 											>
 												<div className="flex items-center gap-2">
 													<ShieldCheck size={16} className="text-emerald-400" />
 													<span className="text-xs text-brand-muted">
-														Cód. Autorización:
+														Tarjeta #{det.id_tarjeta} · Cód. Autorización:
 													</span>
 												</div>
 												<span className="font-mono font-semibold text-brand-white text-sm">
