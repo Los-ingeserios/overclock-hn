@@ -1,10 +1,5 @@
 import { z } from "zod";
-
-const getLocalToday = () => {
-	const now = new Date();
-	const offset = now.getTimezoneOffset() * 60000;
-	return new Date(now.getTime() - offset).toISOString().split("T")[0];
-};
+import { getLocalToday } from "../lib/format";
 
 export const TODAY_DATE = getLocalToday();
 

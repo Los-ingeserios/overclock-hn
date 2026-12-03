@@ -12,6 +12,7 @@ import {
 import { orderService } from "../services/orderService";
 import type { Order, InvoiceOption, InvoiceDetail, InvoiceItemDisplay, ProductOptionRef } from "../types/order";
 import { parseApiError } from "../lib/apiError";
+import { getLocalToday } from "../lib/format";
 
 const ORDER_MESSAGES: CrudMessages = {
 	loadError: "No se pudieron cargar los pedidos.",
@@ -28,12 +29,6 @@ const DEFAULT_VALUES: UpdateOrderFormInput = {
 	estado: "Pendiente",
 	entrega_domicilio: false,
 	fecha_completacion: "",
-};
-
-const getLocalToday = () => {
-	const now = new Date();
-	const offset = now.getTimezoneOffset() * 60000;
-	return new Date(now.getTime() - offset).toISOString().split("T")[0];
 };
 
 const passthroughFilter = () => true;

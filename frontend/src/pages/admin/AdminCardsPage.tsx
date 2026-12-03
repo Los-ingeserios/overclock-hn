@@ -2,6 +2,7 @@ import { CreditCard, Eye, Loader2, Lock, RefreshCw, Search, ShieldCheck, UserChe
 import { CrudAlerts } from "../../components/admin/CrudAlerts";
 import { CrudPagination } from "../../components/admin/CrudPagination";
 import { useAdminCards } from "../../hooks/useAdminCards";
+import { maskCardNumber } from "../../lib/format";
 
 export function AdminCardsPage() {
 	const {
@@ -24,15 +25,6 @@ export function AdminCardsPage() {
 		clearMessages,
 		recargar,
 	} = useAdminCards();
-
-	const formatCardNumber = (numStr: string) => {
-		const clean = (numStr || "").replace(/\D/g, "");
-		if (clean.length >= 4) {
-			const last4 = clean.slice(-4);
-			return `•••• •••• •••• ${last4}`;
-		}
-		return numStr || "•••• •••• •••• ••••";
-	};
 
 	const getTipoBadge = (tipo: string) => {
 		if (tipo === "Credito") {
@@ -230,7 +222,7 @@ export function AdminCardsPage() {
 
 										{/* Número enmascarado */}
 										<td className="py-3.5 px-3 font-mono text-xs text-brand-white whitespace-nowrap">
-											{formatCardNumber(item.numero_tarjeta)}
+											{maskCardNumber(item.numero_tarjeta)}
 										</td>
 
 										{/* Vencimiento */}
@@ -334,7 +326,7 @@ export function AdminCardsPage() {
 								{/* Fila Central: Número de Tarjeta */}
 								<div className="my-auto relative z-10">
 									<p className="text-lg sm:text-xl font-mono tracking-wider font-bold drop-shadow-md">
-										{formatCardNumber(selectedCard.numero_tarjeta)}
+										{maskCardNumber(selectedCard.numero_tarjeta)}
 									</p>
 								</div>
 

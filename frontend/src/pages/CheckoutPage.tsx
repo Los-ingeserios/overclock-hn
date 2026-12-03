@@ -20,7 +20,7 @@ import {
 	X,
 } from "lucide-react";
 import { useCheckout } from "../hooks/useCheckout";
-import { formatLempira } from "../lib/format";
+import { formatLempira, maskCardNumber } from "../lib/format";
 import { newAddressSchema, newCardSchema } from "../schemas/checkout.schema";
 
 export function CheckoutPage() {
@@ -72,11 +72,6 @@ export function CheckoutPage() {
 	const [newCvv, setNewCvv] = useState<string>("");
 	const [newTipo, setNewTipo] = useState<"Credito" | "Debito">("Credito");
 	const [cardModalError, setCardModalError] = useState<string | null>(null);
-
-	const maskCardNumber = (num: string) => {
-		const digits = (num || "").replace(/\D/g, "");
-		return digits.length >= 4 ? `•••• •••• •••• ${digits.slice(-4)}` : "•••• •••• •••• ••••";
-	};
 
 	const submitAddressModal = async (e: React.FormEvent) => {
 		e.preventDefault();

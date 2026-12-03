@@ -5,14 +5,7 @@ import type { CatalogProduct, PromoProduct } from "../types/products";
 import type { Promotion } from "../types/promotion";
 import type { PromotionProduct } from "../types/promotionProduct";
 import type { PromotionType } from "../types/promotionType";
-
-function getTodayIso(): string {
-	const now = new Date();
-	const y = now.getFullYear();
-	const m = String(now.getMonth() + 1).padStart(2, "0");
-	const d = String(now.getDate()).padStart(2, "0");
-	return `${y}-${m}-${d}`;
-}
+import { getLocalToday } from "../lib/format";
 
 export function useHome() {
 	const [products, setProducts] = useState<CatalogProduct[]>([]);
@@ -70,7 +63,7 @@ export function useHome() {
 	}, []);
 
 	const { heroProducts, promoProducts, newProducts, featuredProducts } = useMemo(() => {
-		const today = getTodayIso();
+		const today = getLocalToday();
 
 		const productMap = new Map<number, CatalogProduct>();
 		for (const p of products) productMap.set(p.id_producto, p);

@@ -9,6 +9,7 @@ import {
 } from "../schemas/deliveryCompany.schema";
 import { deliveryCompanyService } from "../services/deliveryCompanyService";
 import type { DeliveryCompany } from "../types/deliveryCompany";
+import { getLocalToday } from "../lib/format";
 
 const DELIVERY_COMPANY_MESSAGES: CrudMessages = {
 	loadError: "No se pudieron cargar las empresas repartidoras.",
@@ -19,12 +20,6 @@ const DELIVERY_COMPANY_MESSAGES: CrudMessages = {
 	deleteConfirm: (id) => `¿Seguro que deseas eliminar la empresa repartidora #${id}?`,
 	deleteSuccess: (id) => `Empresa repartidora #${id} eliminada correctamente.`,
 	deleteError: "No se pudo eliminar la empresa repartidora. Verifica que no tenga repartidores o envíos asociados.",
-};
-
-const getLocalToday = () => {
-	const now = new Date();
-	const offset = now.getTimezoneOffset() * 60000;
-	return new Date(now.getTime() - offset).toISOString().split("T")[0];
 };
 
 const getDefaultValues = (): DeliveryCompanyFormInput => ({

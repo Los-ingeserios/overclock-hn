@@ -24,7 +24,7 @@ import {
 } from "lucide-react";
 import { useMyAccount, type AccountTab } from "../hooks/useMyAccount";
 import { MAX_BIRTH_DATE } from "../schemas/client.schema";
-import { formatClientName, formatLempira } from "../lib/format";
+import { formatClientName, formatLempira, maskCardNumber } from "../lib/format";
 
 export function MyAccountPage() {
 	const {
@@ -81,11 +81,6 @@ export function MyAccountPage() {
 			count: user?.is_admin ? undefined : orders.length,
 		},
 	];
-
-	const maskCardNumber = (num: string) => {
-		const digits = (num || "").replace(/\D/g, "");
-		return digits.length >= 4 ? `•••• •••• •••• ${digits.slice(-4)}` : "•••• •••• •••• ••••";
-	};
 
 	const renderOrderStatusBadge = (estado: string) => {
 		switch (estado) {
