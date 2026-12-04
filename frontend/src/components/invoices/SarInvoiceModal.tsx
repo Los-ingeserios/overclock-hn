@@ -198,6 +198,12 @@ function buildPrintableSarHtml(invoice: Invoice): string {
 </head>
 <body>
 	<div class="sheet">
+	${invoice.estado_factura === "Anulada" ? `
+			<div style="background-color: #fee2e2; border: 1px solid #f87171; color: #b91c1c; padding: 10px; text-align: center; font-weight: bold; font-size: 12px; text-transform: uppercase; margin-bottom: 14px; border-radius: 6px;">
+					*** FACTURA ANULADA - SIN VALOR FISCAL ***
+			</div>
+	` : ''}
+
 		<div class="header">
 			<div>
 				<div class="brand">OVERCLOCK <span>HN</span></div>
@@ -408,6 +414,13 @@ export function SarInvoiceModal({ invoice, onClose }: SarInvoiceModalProps) {
 				{/* Documento estilo papel formal SAR */}
 				<div className="p-4 sm:p-6 max-h-[78vh] overflow-y-auto bg-[#1b1b26]">
 					<div className="bg-white text-gray-900 rounded-xl p-6 sm:p-8 shadow-xl space-y-5 text-xs">
+
+						{invoice.estado_factura === "Anulada" && (
+							<div className="bg-red-100 border border-red-400 text-red-700 p-2.5 rounded-lg text-center font-bold text-xs uppercase tracking-wider">
+								*** FACTURA ANULADA - SIN VALOR FISCAL ***
+							</div>
+						)}
+
 						{/* Cabecera Emisor + Número */}
 						<div className="flex flex-col sm:flex-row justify-between gap-4 border-b-2 border-gray-900 pb-4">
 							<div>

@@ -68,6 +68,7 @@ export interface Invoice {
 	monto_isv: string | number;
 	total: string | number;
 	detalles_facturas: InvoiceDetail[];
+	estado_factura?: "Emitida" | "Anulada" | string;
 }
 
 export type PaginatedInvoices = PaginatedResponse<Invoice>;
