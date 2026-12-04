@@ -25,7 +25,6 @@ interface CartState {
 }
 
 export const ISV_RATE = 0.15;
-
 export type ActivePromosMap = Record<number, ActivePromoProduct>;
 
 export function calculateCartTotals(
@@ -76,7 +75,10 @@ export const useCartStore = create<CartState>()(
 
 				const existing = get().items.find((i) => i.id_producto === product.id_producto);
 				const promoProd = product as PromoProduct;
-				const price = promoProd.precio_original ? Number(promoProd.precio_original) : Number(product.precio_venta);
+
+				const price = promoProd.precio_original
+				 ? Number(promoProd.precio_original) 
+				 : Number(product.precio_venta);
 
 				if (existing) {
 					const nextQty = Math.min(product.stock, existing.quantity + quantity);
