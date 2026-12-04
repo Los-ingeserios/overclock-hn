@@ -5,7 +5,7 @@ export interface AuthUser {
 	username: string;
 	email: string | null;
 	date_joined: string;
-	url_img: string | null;
+	url_img?: string | null;
 	is_admin: boolean;
 	rol_admin: AdminRole | null;
 	is_active: boolean;

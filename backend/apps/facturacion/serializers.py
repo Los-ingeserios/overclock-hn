@@ -1,11 +1,17 @@
+from django.db import transaction
 from django.utils import timezone
 from rest_framework import serializers
-from django.db import transaction
+
 from apps.facturacion.models import (
     ComprobanteFiscal,
     DetalleFactura,
     Factura,
 )
+
+
+def _join_non_empty(*parts) -> str:
+    return " ".join(str(p).strip() for p in parts if p and str(p).strip())
+
 
 # -- SERIALIZERS USADOS PARA LA ADMINISTRACION --
 class ComprobanteFiscalSerializer(serializers.ModelSerializer):
@@ -41,12 +47,21 @@ class ComprobanteFiscalSerializer(serializers.ModelSerializer):
             )
         return attrs
 
+
 class DetalleFacturaSerializer(serializers.ModelSerializer):
+    producto_modelo = serializers.SerializerMethodField(read_only=True)
+    producto_sku = serializers.SerializerMethodField(read_only=True)
+    promocion_nombre = serializers.SerializerMethodField(read_only=True)
+
     class Meta:
         model = DetalleFactura
         fields = [
+            "id_detalle_factura",
             "id_producto",
+            "producto_sku",
+            "producto_modelo",
             "id_promocion",
+            "promocion_nombre",
             "precio_venta",
             "cantidad",
             "subtotal",
@@ -54,6 +69,25 @@ class DetalleFacturaSerializer(serializers.ModelSerializer):
             "monto_descuento",
             "subtotal_descuento",
         ]
+        read_only_fields = [
+            "id_detalle_factura",
+            "producto_sku",
+            "producto_modelo",
+            "promocion_nombre",
+        ]
+
+    def get_producto_modelo(self, obj):
+        return getattr(obj.id_producto, "modelo", None)
+
+    def get_producto_sku(self, obj):
+        return getattr(obj.id_producto, "codigo_sku", None)
+
+    def get_promocion_nombre(self, obj):
+        if not obj.id_promocion:
+            return None
+        return getattr(obj.id_promocion, "nombre", None) or getattr(
+            obj.id_promocion, "descripcion", None
+        )
 
     def validate(self, attrs):
         subtotal = attrs.get(
@@ -81,15 +115,81 @@ class DetalleFacturaSerializer(serializers.ModelSerializer):
 
         return attrs
 
+
 class FacturaSerializer(serializers.ModelSerializer):
-    # El campo no se establece como read_only=False y se mantiene la sobreescritura del metodo create()
-    # En el caso de que se reutilice este serializer para crear facturas en /api/v1/checkout/
-    # En /api/v1/facturas/ solo se aceptan metodos GET, HEAD y OPTIONS
-    # Exigir almenos un detalle en FacturaSerializer
     detalles_facturas = DetalleFacturaSerializer(many=True, allow_empty=False)
+    comprobante_fiscal_info = serializers.SerializerMethodField(read_only=True)
+    sucursal_info = serializers.SerializerMethodField(read_only=True)
+    vendedor_info = serializers.SerializerMethodField(read_only=True)
+    cliente_info = serializers.SerializerMethodField(read_only=True)
+
+    def get_comprobante_fiscal_info(self, obj):
+        comp = obj.id_comprobante_fiscal
+        if not comp:
+            return None
+        return {
+            "id_comprobante_fiscal": comp.id_comprobante_fiscal,
+            "correlativo_minimo": comp.correlativo_minimo,
+            "correlativo_maximo": comp.correlativo_maximo,
+            "fecha_limite": comp.fecha_limite,
+        }
+
+    def get_sucursal_info(self, obj):
+        suc = obj.id_sucursal
+        if not suc:
+            return None
+        direccion_obj = getattr(suc, "id_direccion", None)
+        ciudad_obj = getattr(direccion_obj, "id_ciudad", None) if direccion_obj else None
+        direccion_texto = _join_non_empty(
+            getattr(direccion_obj, "calle", None),
+            getattr(ciudad_obj, "nombre", None),
+        )
+        return {
+            "id_sucursal": suc.id_sucursal,
+            "rtn": getattr(suc, "rtn", None),
+            "telefono": getattr(suc, "telefono", None),
+            "correo": getattr(suc, "correo", None),
+            "direccion": direccion_texto or None,
+        }
+
+    def get_vendedor_info(self, obj):
+        vend = obj.id_vendedor
+        if not vend:
+            return None
+        nombre_completo = _join_non_empty(
+            getattr(vend, "primer_nombre", None),
+            getattr(vend, "segundo_nombre", None),
+            getattr(vend, "primer_apellido", None),
+            getattr(vend, "segundo_apellido", None),
+        )
+        return {
+            "id_vendedor": vend.id_vendedor,
+            "nombre_completo": nombre_completo or f"Vendedor #{vend.id_vendedor}",
+            "correo": getattr(vend, "correo", None),
+        }
+
+    def get_cliente_info(self, obj):
+        cli = obj.id_cliente
+        if not cli:
+            return None
+        nombre_completo = _join_non_empty(
+            getattr(cli, "primer_nombre", None),
+            getattr(cli, "segundo_nombre", None),
+            getattr(cli, "primer_apellido", None),
+            getattr(cli, "segundo_apellido", None),
+        )
+        return {
+            "id_cliente": cli.id_cliente,
+            "nombre_completo": nombre_completo or f"Cliente #{cli.id_cliente}",
+            "razon_social": getattr(cli, "razon_social", None),
+            "dni": getattr(cli, "dni", None),
+            "rtn": getattr(cli, "rtn", None),
+            "telefono": getattr(cli, "telefono", None),
+            "correo": getattr(cli, "correo", None),
+        }
 
     def create(self, validated_data):
-        detalles_facturas_data = validated_data.pop('detalles_facturas')
+        detalles_facturas_data = validated_data.pop("detalles_facturas")
 
         with transaction.atomic():
             factura = Factura.objects.create(**validated_data)
@@ -104,10 +204,14 @@ class FacturaSerializer(serializers.ModelSerializer):
         fields = [
             "id_factura",
             "id_comprobante_fiscal",
+            "comprobante_fiscal_info",
             "cai",
             "id_sucursal",
+            "sucursal_info",
             "id_vendedor",
+            "vendedor_info",
             "id_cliente",
+            "cliente_info",
             "numero_factura",
             "fecha_emision",
             "importe_exonerado",
@@ -120,7 +224,14 @@ class FacturaSerializer(serializers.ModelSerializer):
             "total",
             "detalles_facturas",
         ]
-        read_only_fields = ["id_factura", "fecha_emision"]
+        read_only_fields = [
+            "id_factura",
+            "fecha_emision",
+            "comprobante_fiscal_info",
+            "sucursal_info",
+            "vendedor_info",
+            "cliente_info",
+        ]
 
     def validate_cai(self, value):
         if len(value) != 37:

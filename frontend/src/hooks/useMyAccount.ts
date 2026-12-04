@@ -15,6 +15,7 @@ import {
 } from "../schemas/account.schema";
 import { accountService } from "../services/accountService";
 import { cardService } from "../services/cardService";
+import { invoiceService } from "../services/invoiceService";
 import { myOrdersService } from "../services/myOrdersService";
 import { useAuthStore } from "../store/useAuthStore";
 import { confirmDialog } from "../store/useConfirmStore";
@@ -24,9 +25,10 @@ import type { ClientProfile, MyAddress } from "../types/account";
 import type { CityOption } from "../types/address";
 import type { Card } from "../types/card";
 import type { NewCardPayload } from "../types/checkout";
+import type { Invoice } from "../types/invoice";
 import type { MyOrder } from "../types/myOrder";
 
-export type AccountTab = "perfil" | "direcciones" | "tarjetas" | "pedidos";
+export type AccountTab = "perfil" | "direcciones" | "tarjetas" | "pedidos" | "facturas";
 
 const EMPTY_ADDRESS_FORM: MyAddressFormInput = {
 	id_ciudad: "",
@@ -51,8 +53,16 @@ export function useMyAccount() {
 	const [addresses, setAddresses] = useState<MyAddress[]>([]);
 	const [cards, setCards] = useState<Card[]>([]);
 	const [orders, setOrders] = useState<MyOrder[]>([]);
+	const [invoices, setInvoices] = useState<Invoice[]>([]);
 	const [cities, setCities] = useState<CityOption[]>([]);
 	const [loading, setLoading] = useState(true);
+
+	const [selectedInvoice, setSelectedInvoice] = useState<Invoice | null>(null);
+	const [loadingInvoiceId, setLoadingInvoiceId] = useState<number | null>(null);
+
+	const [isEditingAvatar, setIsEditingAvatar] = useState(false);
+	const [avatarUrlInput, setAvatarUrlInput] = useState(user?.url_img ?? "");
+	const [isSavingAvatar, setIsSavingAvatar] = useState(false);
 
 	const [editingAddressId, setEditingAddressId] = useState<number | null>(null);
 	const [deletingAddressId, setDeletingAddressId] = useState<number | null>(null);
@@ -142,21 +152,25 @@ export function useMyAccount() {
 
 			setProfile(profileRes.perfil);
 			updateUser(profileRes.usuario);
+			setAvatarUrlInput(profileRes.usuario.url_img ?? "");
 			syncProfileToForm(profileRes.perfil, profileRes.usuario.email ?? "");
 			setAddresses(addressList);
 			setCities(cityList);
 
 			if (profileRes.perfil && !profileRes.usuario.is_admin) {
-				const [cardList, orderList] = await Promise.all([
+				const [cardList, orderList, invoiceList] = await Promise.all([
 					cardService.getMyCards().catch(() => []),
 					myOrdersService.getMyOrders().catch(() => []),
+					invoiceService.getMyInvoices().catch(() => []),
 				]);
 				setCards(cardList);
 				setOrders(orderList);
+				setInvoices(invoiceList);
 				cardForm.reset(getDefaultCardValues(profileRes.perfil));
 			} else {
 				setCards([]);
 				setOrders([]);
+				setInvoices([]);
 			}
 		} catch (err) {
 			setError(parseApiError(err, "No se pudo cargar la información de tu cuenta."));
@@ -168,37 +182,33 @@ export function useMyAccount() {
 	useEffect(() => {
 		let active = true;
 
-		Promise.resolve()
-			.then(() => {
-				if (!active) return null;
-				setLoading(true);
-				return Promise.all([
-					accountService.getProfile(),
-					accountService.getAddresses(),
-					accountService.getAllCities(),
-				]);
-			})
-			.then(async (res) => {
-				if (!active || !res) return;
-				const [profileRes, addressList, cityList] = res;
+		Promise.all([accountService.getProfile(), accountService.getAddresses(), accountService.getAllCities()])
+			.then(async ([profileRes, addressList, cityList]) => {
+				if (!active) return;
+
 				setProfile(profileRes.perfil);
 				updateUser(profileRes.usuario);
+				setAvatarUrlInput(profileRes.usuario.url_img ?? "");
 				syncProfileToForm(profileRes.perfil, profileRes.usuario.email ?? "");
 				setAddresses(addressList);
 				setCities(cityList);
 
 				if (profileRes.perfil && !profileRes.usuario.is_admin) {
-					const [cardList, orderList] = await Promise.all([
+					const [cardList, orderList, invoiceList] = await Promise.all([
 						cardService.getMyCards().catch(() => []),
 						myOrdersService.getMyOrders().catch(() => []),
+						invoiceService.getMyInvoices().catch(() => []),
 					]);
 					if (!active) return;
+
 					setCards(cardList);
 					setOrders(orderList);
+					setInvoices(invoiceList);
 					cardForm.reset(getDefaultCardValues(profileRes.perfil));
 				} else {
 					setCards([]);
 					setOrders([]);
+					setInvoices([]);
 				}
 			})
 			.catch((err) => {
@@ -214,6 +224,65 @@ export function useMyAccount() {
 		};
 	}, [updateUser, syncProfileToForm, setError, cardForm]);
 
+	// --- Foto de perfil (url_img) ---
+	const onSaveAvatar = async (e: React.FormEvent) => {
+		e.preventDefault();
+		const clean = avatarUrlInput.trim();
+
+		if (clean && !/^https?:\/\//i.test(clean)) {
+			setError("La URL de la imagen debe comenzar con http:// o https://");
+			return;
+		}
+
+		setIsSavingAvatar(true);
+		try {
+			const updated = await accountService.updateAvatar(clean || null);
+			updateUser(updated);
+			setAvatarUrlInput(updated.url_img ?? "");
+			setIsEditingAvatar(false);
+			setSuccessMsg(clean ? "Foto de perfil actualizada." : "Foto de perfil eliminada.");
+		} catch (err) {
+			setError(parseApiError(err, "No se pudo actualizar tu foto de perfil."));
+		} finally {
+			setIsSavingAvatar(false);
+		}
+	};
+
+	const onClearAvatar = async () => {
+		setIsSavingAvatar(true);
+		try {
+			const updated = await accountService.updateAvatar(null);
+			updateUser(updated);
+			setAvatarUrlInput("");
+			setIsEditingAvatar(false);
+			setSuccessMsg("Foto de perfil eliminada.");
+		} catch (err) {
+			setError(parseApiError(err, "No se pudo eliminar tu foto de perfil."));
+		} finally {
+			setIsSavingAvatar(false);
+		}
+	};
+
+	// --- Abrir factura SAR desde Pedidos o Mis Facturas ---
+	const handleOpenInvoiceById = async (idFactura: number) => {
+		const cached = invoices.find((inv) => inv.id_factura === idFactura);
+		if (cached) {
+			setSelectedInvoice(cached);
+			return;
+		}
+
+		setLoadingInvoiceId(idFactura);
+		try {
+			const inv = await invoiceService.getById(idFactura);
+			setSelectedInvoice(inv);
+		} catch (err) {
+			setError(parseApiError(err, "No se pudo cargar el detalle de la factura SAR."));
+		} finally {
+			setLoadingInvoiceId(null);
+		}
+	};
+
+	// --- Perfil cliente ---
 	const onSaveProfile = profileForm.handleSubmit(async (payload) => {
 		try {
 			const res = profile
@@ -420,9 +489,23 @@ export function useMyAccount() {
 		addresses,
 		cards,
 		orders,
+		invoices,
 		cities,
 		loading,
 		recargar: loadAll,
+		// Foto de perfil
+		isEditingAvatar,
+		setIsEditingAvatar,
+		avatarUrlInput,
+		setAvatarUrlInput,
+		isSavingAvatar,
+		onSaveAvatar,
+		onClearAvatar,
+		// Modal factura SAR
+		selectedInvoice,
+		setSelectedInvoice,
+		loadingInvoiceId,
+		handleOpenInvoiceById,
 		// Formulario de perfil
 		profileRegister: profileForm.register,
 		profileErrors: profileForm.formState.errors,

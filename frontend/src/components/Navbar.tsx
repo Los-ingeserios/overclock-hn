@@ -91,7 +91,15 @@ export function Navbar() {
 								to="/mi-cuenta"
 								className="inline-flex items-center gap-2 text-sm font-medium text-brand-white hover:text-brand-primary transition-colors"
 							>
-								<User size={16} className="text-brand-primary" />
+								{user.url_img ? (
+									<img
+										src={user.url_img}
+										alt={user.username}
+										className="w-7 h-7 rounded-full object-cover border border-brand-primary/50"
+									/>
+								) : (
+									<User size={16} className="text-brand-primary" />
+								)}
 								<span className="max-w-24 truncate">{user.username}</span>
 							</Link>
 

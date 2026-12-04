@@ -79,3 +79,9 @@ export interface DashboardApiResponse {
 	status: string;
 	data: DashboardData;
 }
+
+export interface DashboardFilters {
+	anio: number;
+	mes: number;
+	dia: number;
+}
