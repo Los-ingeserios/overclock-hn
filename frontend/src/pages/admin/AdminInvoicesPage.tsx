@@ -151,6 +151,7 @@ export function AdminInvoicesPage() {
 										<th className="py-3.5 px-4">Fecha Emisión</th>
 										<th className="py-3.5 px-4">Cliente / RTN</th>
 										<th className="py-3.5 px-4">CAI</th>
+										<th className="py-3 px-3 text-center">Estado</th>
 										<th className="py-3.5 px-4 text-right">Subtotal</th>
 										<th className="py-3.5 px-4 text-right">ISV</th>
 										<th className="py-3.5 px-4 text-right">Total</th>
@@ -190,6 +191,17 @@ export function AdminInvoicesPage() {
 												</td>
 												<td className="py-3.5 px-4 font-mono text-[11px] text-brand-muted max-w-44 truncate">
 													<span title={inv.cai}>{inv.cai}</span>
+												</td>
+												<td className="py-3.5 px-3 text-center">
+													{inv.estado_factura === "Anulada" ? (
+														<span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold bg-red-500/20 text-red-400 border border-red-500/30">
+															Anulada
+														</span>
+													) : (
+														<span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">
+															Emitida
+														</span>
+													)}
 												</td>
 												<td className="py-3.5 px-4 text-right font-mono text-brand-white whitespace-nowrap">
 													{formatLempira(inv.subtotal)}

@@ -123,6 +123,13 @@ class FacturaSerializer(serializers.ModelSerializer):
     vendedor_info = serializers.SerializerMethodField(read_only=True)
     cliente_info = serializers.SerializerMethodField(read_only=True)
 
+    estado_factura = serializers.SerializerMethodField(read_only=True) 
+    def get_estado_factura(self, obj):
+        pedido = obj.pedidos.first()
+        if pedido and pedido.estado == "Cancelado":
+           return "Anulada" 
+        return "Emitida"
+
     def get_comprobante_fiscal_info(self, obj):
         comp = obj.id_comprobante_fiscal
         if not comp:
@@ -223,6 +230,7 @@ class FacturaSerializer(serializers.ModelSerializer):
             "monto_isv",
             "total",
             "detalles_facturas",
+            "estado_factura",
         ]
         read_only_fields = [
             "id_factura",

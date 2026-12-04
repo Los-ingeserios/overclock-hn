@@ -51,6 +51,7 @@ class FacturaViewSet(viewsets.ReadOnlyModelViewSet):
             .prefetch_related(
                 "detalles_facturas__id_producto",
                 "detalles_facturas__id_promocion",
+                "pedidos",
             )
             .order_by("-fecha_emision", "-id_factura")
         )
