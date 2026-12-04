@@ -91,7 +91,8 @@ CREATE TABLE productos(
         CHECK(precio_costo > 0),
     precio_venta decimal(19, 4) NOT NULL 
         CHECK(precio_venta > 0),
-    stock int NOT NULL CHECK(stock >= 0), -- Incorporacion de check para validar que el stock no sea negativo
+    stock int NOT NULL
+        CHECK(stock >= 0), -- Incorporacion de check para validar que el stock no sea negativo
     fecha_ingreso timestamp DEFAULT(current_timestamp) NOT NULL,
     url_img varchar(500),
     estado boolean DEFAULT(TRUE) NOT NULL
@@ -114,7 +115,8 @@ CREATE TABLE promociones(
     cantidad_requerida integer DEFAULT(1) NOT NULL,
     cantidad_beneficio integer DEFAULT(1) NOT NULL,
     estado boolean DEFAULT(TRUE) NOT NULL,
-    CONSTRAINT chk_fechas_promocion CHECK (fecha_vencimiento > fecha_inicio)
+    CONSTRAINT chk_fechas_promocion
+        CHECK (fecha_vencimiento > fecha_inicio)
 );
 
 CREATE TABLE promociones_productos(
@@ -156,7 +158,8 @@ CREATE TABLE compras(
     id_compra integer GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     id_proveedor integer REFERENCES proveedores(id_proveedor) ON DELETE RESTRICT,
     numero_compra varchar(20) UNIQUE NOT NULL,
-    fecha_compra timestamp DEFAULT(current_timestamp) NOT NULL, --Eliminacion del UNIQUE, ya que las compras si pueden compartir fecha_compra, mas no los demas detalles
+    --Eliminacion del UNIQUE, ya que las compras si pueden compartir fecha_compra, mas no los demas detalles
+    fecha_compra timestamp DEFAULT(current_timestamp) NOT NULL,
     subtotal decimal(19, 4) NOT NULL,
     isv decimal (5, 2) DEFAULT(0.15) NOT NULL,
     monto_isv decimal(19, 4) NOT NULL,
@@ -167,7 +170,8 @@ CREATE TABLE detalles_compras(
     id_detalles_compras integer GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     id_compra integer REFERENCES compras(id_compra) ON DELETE CASCADE,
     id_producto integer REFERENCES productos(id_producto) ON DELETE RESTRICT,
-    cantidad integer NOT NULL CHECK(cantidad > 0),
+    cantidad integer NOT NULL
+        CHECK(cantidad > 0),
     precio_compra decimal(19, 4) check(precio_compra > 0) NOT NULL,
     subtotal decimal(19, 4) NOT NULL
 );
@@ -194,7 +198,8 @@ CREATE TABLE empresas_repartidoras(
     rtn varchar(14) UNIQUE NOT NULL
         CHECK(char_length(rtn) = 14),
     nombre varchar(100) NOT NULL,
-    correo varchar(50) check(correo like '%@%')NOT NULL,
+    correo varchar(50)
+        check(correo like '%@%')NOT NULL,
     telefono varchar(20) NOT NULL,
     fecha_registro date check(fecha_registro <= CURRENT_DATE) NOT NULL,
     estado boolean DEFAULT(TRUE) NOT NULL
@@ -249,14 +254,22 @@ CREATE TABLE facturas(
     id_cliente integer REFERENCES clientes(id_cliente) ON DELETE RESTRICT,
     numero_factura varchar(50) UNIQUE NOT NULL,
     fecha_emision timestamp DEFAULT(current_timestamp) NOT NULL,
-    importe_exonerado decimal(19, 4) NOT NULL CHECK (importe_exonerado >= 0), -- Monto del que el cliente esta dispensado o libre de no realizar
-    importe_exento decimal(19, 4) NOT NULL CHECK (importe_exento >= 0), -- Monto donde no se aplica impuestos debido al tipo de servicio
-    importe_gravado decimal(19, 4) NOT NULL CHECK (importe_gravado >= 0), -- Monto que si aplica a impuestos
-    descuentos decimal(19, 4) NOT NULL CHECK (descuentos >= 0), -- Suma de los descuentos individuales aplicables en cada producto
-    subtotal decimal(19, 4) NOT NULL CHECK (subtotal > 0), -- Suma de los importes previos
-    isv decimal(5, 2) DEFAULT(0.15) NOT NULL CHECK (isv >= 0 AND isv <= 1), -- Porcentaje de impuesto aplicado a la factura
-    monto_isv decimal(19, 4) NOT NULL CHECK (monto_isv >= 0), -- Porcentaje y calculo de impuestos, si aplica
-    total decimal(19, 4) NOT NULL CHECK (total > 0) -- Total final a pagar
+    importe_exonerado decimal(19, 4) NOT NULL
+        CHECK (importe_exonerado >= 0), -- Monto del que el cliente esta dispensado o libre de no realizar
+    importe_exento decimal(19, 4) NOT NULL
+        CHECK (importe_exento >= 0), -- Monto donde no se aplica impuestos debido al tipo de servicio
+    importe_gravado decimal(19, 4) NOT NULL
+        CHECK (importe_gravado >= 0), -- Monto que si aplica a impuestos
+    descuentos decimal(19, 4) NOT NULL
+        CHECK (descuentos >= 0), -- Suma de los descuentos individuales aplicables en cada producto
+    subtotal decimal(19, 4) NOT NULL
+        CHECK (subtotal > 0), -- Suma de los importes previos
+    isv decimal(5, 2) DEFAULT(0.15) NOT NULL
+        CHECK (isv >= 0 AND isv <= 1), -- Porcentaje de impuesto aplicado a la factura
+    monto_isv decimal(19, 4) NOT NULL
+        CHECK (monto_isv >= 0), -- Porcentaje y calculo de impuestos, si aplica
+    total decimal(19, 4) NOT NULL
+        CHECK (total > 0) -- Total final a pagar
 );
 
 CREATE TABLE detalles_factura(
@@ -266,12 +279,16 @@ CREATE TABLE detalles_factura(
     id_promocion integer REFERENCES promociones(id_promocion) ON DELETE SET NULL,
     precio_venta decimal(19, 4) NOT NULL
         CHECK(precio_venta > 0),
-    cantidad integer NOT NULL CHECK (cantidad > 0),
+    cantidad integer NOT NULL
+        CHECK (cantidad > 0),
     subtotal decimal(19, 4) NOT NULL
         CHECK(subtotal > 0),
-    descuento decimal(5, 2) NOT NULL CHECK (descuento >= 0 AND descuento <= 1), -- Porcentaje del descuento
-    monto_descuento decimal(19, 4) NOT NULL CHECK (monto_descuento >= 0 AND monto_descuento <= subtotal), -- Monto que resulta de dicho descuento
-    subtotal_descuento decimal (19, 4) NOT NULL CHECK (subtotal_descuento >= 0)
+    descuento decimal(5, 2) NOT NULL
+        CHECK (descuento >= 0 AND descuento <= 1), -- Porcentaje del descuento
+    monto_descuento decimal(19, 4) NOT NULL
+        CHECK (monto_descuento >= 0 AND monto_descuento <= subtotal), -- Monto que resulta de dicho descuento
+    subtotal_descuento decimal (19, 4) NOT NULL
+        CHECK (subtotal_descuento >= 0)
 );
 
 CREATE TABLE tarjetas(
@@ -320,14 +337,22 @@ CREATE TABLE pedidos(
     id_factura integer REFERENCES facturas(id_factura) ON DELETE CASCADE NOT NULL,
     fecha_emision timestamp DEFAULT(current_timestamp) NOT NULL,
     fecha_completacion timestamp CHECK (fecha_completacion IS NULL OR fecha_completacion >= fecha_emision),
-    importe_exonerado DECIMAL(19, 4) NOT NULL CHECK (importe_exonerado >= 0),
-    importe_exento DECIMAL(19, 4) NOT NULL CHECK (importe_exento >= 0),
-    importe_gravado DECIMAL(19, 4) NOT NULL CHECK (importe_gravado >= 0),
-    descuentos decimal(19, 4) NOT NULL CHECK (descuentos >= 0),
-    subtotal decimal(19, 4) NOT NULL CHECK (subtotal > 0),
-    isv decimal(5, 2) DEFAULT(0.15) NOT NULL CHECK (isv >= 0 AND isv <= 1),
-    monto_isv decimal(19, 4) NOT NULL CHECK (monto_isv >= 0),
-    total decimal(19, 4) NOT NULL CHECK (total > 0),
+    importe_exonerado DECIMAL(19, 4) NOT NULL
+        CHECK (importe_exonerado >= 0),
+    importe_exento DECIMAL(19, 4) NOT NULL
+        CHECK (importe_exento >= 0),
+    importe_gravado DECIMAL(19, 4) NOT NULL
+        CHECK (importe_gravado >= 0),
+    descuentos decimal(19, 4) NOT NULL
+        CHECK (descuentos >= 0),
+    subtotal decimal(19, 4) NOT NULL
+        CHECK (subtotal > 0),
+    isv decimal(5, 2) DEFAULT(0.15) NOT NULL
+        CHECK (isv >= 0 AND isv <= 1),
+    monto_isv decimal(19, 4) NOT NULL
+        CHECK (monto_isv >= 0),
+    total decimal(19, 4) NOT NULL
+        CHECK (total > 0),
     entrega_domicilio boolean DEFAULT(FALSE) NOT NULL,
     estado varchar(20) DEFAULT('Pendiente') NOT NULL
         CHECK(estado IN ('Pendiente', 'Atrasado', 'Completado', 'Cancelado'))
@@ -359,3 +384,62 @@ CREATE TABLE envios(
     estado varchar(20) DEFAULT('En preparacion') NOT NULL
         CHECK (estado IN ('En preparacion', 'En camino', 'Entregado', 'Cancelado'))
 );
+
+-- VISTAS --
+-- CLIENTES TOP
+CREATE VIEW v_clientes_top AS
+SELECT concat(c.primer_nombre, ' ', c.primer_apellido) as nombre_cliente,
+    c.razon_social,
+    COUNT(F.id_factura) as cantidad_facturas,
+    SUM(F.total) AS total_facturas
+FROM clientes c
+INNER JOIN facturas f ON f.id_cliente = c.id_cliente
+GROUP BY nombre_cliente, c.razon_social
+HAVING SUM(F.total) > 50000
+ORDER BY nombre_cliente;
+
+SELECT * FROM v_clientes_top;
+
+-- FACTURAS DETALLADAS
+CREATE VIEW vw_factura_detallada AS
+SELECT f.id_factura,
+    f.numero_factura,
+    f.fecha_emision,
+    c.primer_nombre,
+    c.primer_apellido,
+    c.rtn,
+    c.razon_social,
+    f.total
+FROM facturas f
+INNER JOIN clientes c on c.id_cliente = f.id_cliente
+ORDER BY f.fecha_emision, id_factura;
+
+SELECT * FROM vw_factura_detallada;
+
+-- VENTAS POR CADA CATEGORIA
+CREATE VIEW vw_ventas_por_categoria AS
+SELECT cat.nombre AS categoria,
+    cat.descripcion,
+    SUM(pd.total) AS ventas,
+    AVG(pd.total) AS promedio_ventas
+FROM categorias cat
+INNER JOIN productos p on p.id_categoria = cat.id_categoria
+INNER JOIN detalles_pedidos dp on dp.id_producto = p.id_producto
+INNER JOIN pedidos pd on pd.id_pedido = dp.id_pedido
+WHERE pd.estado = 'Completado'
+GROUP BY cat.nombre, cat.descripcion;
+
+SELECT * FROM vw_ventas_por_categoria;
+
+-- INDICES --
+CREATE INDEX IF NOT EXISTS idx_productos_idcategoria_idmarca_precioventa
+ON productos (id_categoria, id_marca, precio_venta);
+
+CREATE INDEX IF NOT EXISTS idx_productos_precioventa
+ON productos (precio_venta);
+
+CREATE INDEX IF NOT EXISTS idx_productos_modelo
+ON productos (modelo);
+
+CREATE INDEX IF NOT EXISTS idx_especificaciones_especificacion
+ON especificaciones (especificacion);

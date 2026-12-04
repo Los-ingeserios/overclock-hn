@@ -1,110 +1,157 @@
--- CONSULTAS DE EJEMPLO
--- SELECTS CON JOINS
--- Mostrar todos los clientes tengan o no un usuario
-SELECT C.primer_nombre, C.primer_apellido, U.nombre AS NombreUsuario, UC.ultimo_acceso FROM clientes AS C
-LEFT JOIN usuarios_clientes AS UC ON UC.id_cliente = C.id_cliente
-LEFT JOIN usuarios AS U ON U.id_usuario = UC.id_usuario;
+-- CONSULTAS CON EXPLAIN ANALYZE
+-- idx_productos_idcategoria_idmarca_precioventa
+EXPLAIN ANALYZE SELECT p.id_producto,
+    p.codigo_sku,
+    c.nombre AS categoria,
+    m.nombre AS marca,
+    p.modelo,
+    p.descripcion,
+    p.precio_costo,
+    p.precio_venta
+FROM productos p
+INNER JOIN categorias c on p.id_categoria = c.id_categoria
+INNER JOIN marcas m on p.id_marca = m.id_marca
+WHERE p.id_categoria = 1 AND p.id_marca = 1 AND p.precio_venta > 0.0;
 
--- Mostrar las sucursales y sus direcciones completas
-SELECT PROV.nombre AS proveedor, P.nombre as pais, DEP.nombre AS departamento, C.nombre AS ciudad, D.calle as calle,
-       D.referencias as referencias
-FROM proveedores AS PROV
-INNER JOIN direcciones AS D ON D.id_direccion = PROV.id_direccion
-INNER JOIN ciudades C on D.id_ciudad = C.id_ciudad
-INNER JOIN departamentos DEP on c.id_departamento = DEP.id_departamento
-INNER JOIN paises P on DEP.id_pais = P.id_pais;
+-- idx_productos_precioventa
+EXPLAIN ANALYZE SELECT p.id_producto,
+    p.codigo_sku,
+    p.modelo,
+    p.precio_venta
+FROM productos p
+WHERE p.precio_venta BETWEEN 1000.0 AND 10000.0;
 
--- Mostrar solo los productos que tengan una promocion activa
-SELECT P.modelo, PROM_P.rol_producto, PROM.fecha_inicio, PROM.fecha_vencimiento, TP.nombre
-FROM productos as P
-INNER JOIN promociones_productos AS PROM_P on PROM_P.id_producto = P.id_producto
-INNER JOIN promociones AS PROM ON PROM.id_promocion = PROM_P.id_promocion
-INNER JOIN tipo_promocion AS TP ON TP.id_tipo_promocion = PROM.id_tipo_promocion
-WHERE PROM.estado = TRUE;
+-- idx_productos_modelo
+EXPLAIN ANALYZE SELECT id_producto,
+    codigo_sku,
+    modelo,
+    precio_costo,
+    precio_venta
+FROM productos
+WHERE modelo = 'Latitude 5420';
 
--- Mostrar las compras realizadas, incluyendo los productos y los proveedores involucrados
-SELECT C.subtotal, DC.cantidad, P.modelo AS producto, C.total, C.fecha_compra
-FROM compras AS C
-INNER JOIN detalles_compras AS DC ON C.id_compra = DC.id_compra
-INNER JOIN productos AS P ON P.id_producto = DC.id_producto;
+-- idx_especificaciones_especificacion
+EXPLAIN ANALYZE SELECT p.id_producto,
+    p.codigo_sku,
+    p.modelo,
+    e.id_producto,
+    e.especificacion
+FROM productos p
+INNER JOIN especificaciones e on p.id_producto = e.id_producto
+WHERE e.especificacion = 'Color: Negro';
 
--- Mostrar las empresas de reparto activas y sus repartidores asociados
-SELECT ER.nombre, ER.rtn, ER.telefono, concat(R.primer_nombre, ' ', R.primer_apellido) AS repartidor
+-- CONSULTAS --
+-- TOTAL FACTURADO POR MARCA
+SELECT m.id_marca,
+    m.nombre as marca,
+    SUM(p.stock) AS stock_actual,
+    SUM(df.cantidad) AS unidades_vendidades,
+    SUM(f.total) AS total_vendido,
+    AVG(f.total) AS promedio_historico
+FROM Marcas AS m
+INNER JOIN productos AS p ON p.id_marca = m.id_marca
+INNER JOIN detalles_factura AS df ON df.id_producto = p.id_producto
+INNER JOIN facturas AS f ON f.id_factura = df.id_factura
+GROUP BY m.id_marca, m.nombre
+ORDER BY m.nombre, m.id_marca;
+
+-- COMPONENTES CON GARANTIAS ACTIVAS POR CLIENTE
+SELECT c.id_cliente,
+    c.primer_nombre,
+    c.segundo_nombre,
+    c.primer_apellido,
+    c.segundo_apellido,
+    c.telefono,
+    p.codigo_sku,
+    p.modelo,
+    g.fecha_inicio AS inicio_garantia,
+    g.fecha_vencimiento AS finalizacion_garantia,
+    g.estado
+FROM clientes c
+INNER JOIN garantias g ON g.id_cliente = c.id_cliente
+INNER JOIN productos p ON p.id_producto = g.id_producto
+WHERE g.estado = TRUE
+ORDER BY c.primer_nombre, c.primer_apellido, c.id_cliente;
+
+-- ENVIOS EN TRANSITO
+SELECT e.numero_guia,
+    e.observaciones,
+    c.nombre AS ciudad,
+    d.calle,
+    d.referencias,
+    concat(r.primer_nombre, ' ', r.primer_apellido) AS repartidor,
+    r.telefono AS telefono_repartidor,
+    p.fecha_emision AS emision_pedido,
+    p.fecha_completacion AS completacion_pedido,
+    p.estado AS estado_pedido,
+    e.estado AS estado_envio
+FROM envios e
+INNER JOIN direcciones d ON d.id_direccion = e.id_direccion
+INNER JOIN ciudades c ON c.id_ciudad = d.id_ciudad
+INNER JOIN repartidores r ON r.id_repartidor = e.id_repartidor
+INNER JOIN pedidos p ON p.id_pedido = e.id_pedido
+WHERE e.estado = 'En camino' AND p.estado = 'Pendiente'
+ORDER BY e.numero_guia;
+
+-- PRODUCTOS CON UNA PROMOCION ACTIVA
+SELECT p.modelo,
+    prom_p.rol_producto,
+    prom.fecha_inicio AS inicio_promocion,
+    prom.fecha_vencimiento AS vencimiento_promocion,
+    tp.nombre AS tipo_promocion
+FROM productos as p
+INNER JOIN promociones_productos AS prom_p on prom_p.id_producto = p.id_producto
+INNER JOIN promociones AS prom ON prom.id_promocion = prom_p.id_promocion
+INNER JOIN tipo_promocion AS tp ON tp.id_tipo_promocion = prom.id_tipo_promocion
+WHERE prom.estado = TRUE;
+
+-- REPARTIDORES ACTIVOS
+SELECT R.id_repartidor,
+    R.dni,
+    concat(R.primer_nombre, ' ', R.primer_apellido) AS repartidor,
+    R.estado,
+    ER.nombre AS empresa,
+    ER.rtn AS rtn_empresa,
+    ER.telefono AS telefono_empresa
 FROM empresas_repartidoras AS ER
 INNER JOIN repartidores AS R ON r.id_empresa = ER.id_empresa
 WHERE ER.estado = TRUE;
 
--- Mostrar todos los pedidos, incluso aquellos que no tuvieron entrega a domicilio. En caso de tenerla, mostrar direccion
-SELECT F.id_factura, F.numero_factura, P.id_pedido, P.subtotal, P.total, P.fecha_emision, P.fecha_completacion, P.estado,
-    E.numero_guia, E.estado, C.nombre as ciudad, D.calle, D.referencias
-FROM pedidos AS P
-INNER JOIN facturas AS F ON F.id_factura = P.id_factura
-LEFT JOIN envios AS E ON E.id_pedido = P.id_pedido
-LEFT JOIN direcciones AS D ON D.id_direccion = E.id_direccion
-LEFT JOIN ciudades AS C ON C.id_ciudad = D.id_ciudad;
+-- SUBCONSULTAS --
+-- PRODUCTOS QUE TIENEN UN PRECIO DE VENTA MAYOR AL PROMEDIO
+SELECT modelo, precio_venta, stock
+FROM productos
+WHERE precio_venta > (
+    SELECT AVG(precio_venta) FROM productos
+);
 
--- CONSULTAS CON WITH
--- PRODUCTOS MAS VENDIDOS POR CADA CATEGORIA
-WITH Resumen_Ventas_Productos AS (
+-- TOTAL DE FACTURACION DE VENDEDORES MAYOR AL PROMEDIO
+SELECT v.id_vendedor,
+    v.primer_nombre,
+    v.segundo_nombre,
+    v.primer_apellido,
+    v.segundo_apellido,
+    SUM(f.total) AS total_facturado
+FROM vendedores v
+INNER JOIN facturas f on f.id_vendedor = v.id_vendedor
+GROUP BY v.id_vendedor, v.primer_nombre, v.segundo_nombre, v.primer_apellido, v.segundo_apellido
+HAVING SUM(f.total) > (
+    SELECT AVG(total) FROM facturas
+);
 
-SELECT   P.id_producto,P.modelo AS Producto ,C.id_categoria,
-         C.nombre AS Categoria , SUM(DF.cantidad) AS Cantidades_Vendidas,
-         SUM(F.total) AS Ganancias_Totales  FROM productos P
-INNER JOIN categorias C ON P.id_categoria = C.id_categoria
-INNER JOIN detalles_factura DF ON P.id_producto = DF.id_producto
-INNER JOIN facturas as F ON F.id_factura = DF.id_factura
-GROUP BY P.id_producto,P.modelo , C.id_categoria, C.nombre
-)
-
-SELECT * FROM Resumen_Ventas_Productos
-ORDER BY Cantidades_Vendidas DESC;
-
--- MOSTRAR LOS PRODUCTOS AGOTADOS y ACTIVADOS
-WITH Productos_Agotados AS (
-   -- Todos los productos agotados pero activos
-    SELECT
-        P.id_producto,
-        P.codigo_sku,
-        M.nombre AS marca,
-        C.nombre AS categoria,
-        P.modelo AS producto,
-        P.precio_venta,
-        P.stock
-    FROM productos P
-    INNER JOIN marcas M ON P.id_marca = M.id_marca
-    INNER JOIN categorias C ON P.id_categoria = C.id_categoria
-    WHERE P.stock = 0 AND P.estado = TRUE
-)
-SELECT * FROM Productos_Agotados
-ORDER BY categoria, producto;
-
--- VISTAS
--- IMPRESION DE FACTURA
-CREATE VIEW vw_factura_completa AS
-SELECT S.telefono, S.rtn as rtn, S.correo,
-    concat(C.primer_nombre, ' ', C.primer_apellido) AS cliente, C.rtn AS rtn_cliente,
-    concat(V.primer_nombre, ' ', V.primer_apellido) as vendedor,
-    P.numero_lote, P.modelo as descripcion_producto, DF.cantidad, DF.subtotal AS importe_producto,
-    F.numero_factura, F.fecha_emision, F.importe_exonerado, F.descuentos, F.importe_exento, F.importe_gravado,
-    F.subtotal, F.isv, F.monto_isv, F.total, F.cai,
-    CF.correlativo_minimo, CF.correlativo_maximo, CF.fecha_limite
-FROM facturas AS F
-INNER JOIN comprobantes_fiscales AS CF ON CF.id_comprobante_fiscal = F.id_comprobante_fiscal
-INNER JOIN sucursales AS S ON S.id_sucursal = F.id_sucursal
-INNER JOIN vendedores AS V ON V.id_vendedor = F.id_vendedor
-INNER JOIN clientes C on C.id_cliente = F.id_cliente
-INNER JOIN detalles_factura AS DF ON DF.id_factura = F.id_factura
-INNER JOIN productos AS P ON P.id_producto = DF.id_producto;
-
-SELECT * FROM vw_factura_completa;
-
--- CLIENTES TOP
-CREATE VIEW v_clientes_top AS
-    SELECT concat(C.primer_nombre, ' ', C.primer_apellido) as nombre_cliente, C.razon_social, SUM(F.total) AS total_facturas
-    FROM clientes AS C
-    INNER JOIN facturas AS F ON F.id_cliente = C.id_cliente
-    GROUP BY nombre_cliente, C.razon_social
-    HAVING SUM(F.total) > 50000
-    ORDER BY nombre_cliente;
-
-SELECT * FROM v_clientes_top;
+-- CLIENTES QUE HAN COMPRADO EN EL ULTIMO MES
+SELECT id_cliente,
+    primer_nombre,
+    segundo_nombre,
+    primer_apellido,
+    segundo_apellido,
+    razon_social,
+    rtn
+FROM clientes c
+WHERE EXISTS (
+    SELECT 1
+    FROM facturas f
+    WHERE f.id_cliente = c.id_cliente
+      AND f.fecha_emision >= date_trunc('month', current_timestamp - interval '1 month')
+      AND f.fecha_emision < date_trunc('month', current_timestamp)
+);
