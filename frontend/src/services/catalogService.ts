@@ -3,15 +3,7 @@ import type { PaginatedResponse } from "../types/api";
 import type { Brand } from "../types/brand";
 import type { Category } from "../types/category";
 import type { Country } from "../types/country";
-import type { CatalogProduct } from "../types/products";
-
-export interface CatalogProductParams {
-	page?: number;
-	search?: string;
-	id_categoria?: number;
-	id_marca?: number;
-	ordering?: string;
-}
+import type { CatalogProduct, CatalogProductParams } from "../types/products";
 
 export const catalogService = {
 	async getProducts(params?: CatalogProductParams): Promise<PaginatedResponse<CatalogProduct>> {

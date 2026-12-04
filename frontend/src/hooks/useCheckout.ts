@@ -1,9 +1,12 @@
+
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useCartStore, calculateCartTotals } from "../store/useCartStore";
 import { useAuthStore } from "../store/useAuthStore";
 import { toast } from "../store/useToastStore";
 import { checkoutService } from "../services/checkoutService";
+import { promotionService } from "../services/promotionService";
+import type { ActivePromoProduct } from "../types/promotion";
 import { parseApiError } from "../lib/apiError";
 import type {
 	CheckoutPayload,
@@ -27,6 +30,7 @@ export function useCheckout() {
 	const [sucursales, setSucursales] = useState<Branch[]>([]);
 	const [metodosPago, setMetodosPago] = useState<PaymentMethod[]>([]);
 	const [ciudades, setCiudades] = useState<City[]>([]);
+	const [activePromosMap, setActivePromosMap] = useState<Record<number, ActivePromoProduct>>({});
 
 	const [loading, setLoading] = useState<boolean>(true);
 	const [submitting, setSubmitting] = useState<boolean>(false);
@@ -43,19 +47,20 @@ export function useCheckout() {
 	const [isCardModalOpen, setIsCardModalOpen] = useState<boolean>(false);
 
 	const hasClientProfile = Boolean(user?.id_cliente);
-	const totals = useMemo(() => calculateCartTotals(items), [items]);
+	const totals = useMemo(() => calculateCartTotals(items, activePromosMap), [items, activePromosMap]);
 
 	useEffect(() => {
 		let active = true;
 
 		async function loadInitialData() {
 			try {
-				const [dirs, cards, branchList, payMethods, cityList] = await Promise.all([
+				const [dirs, cards, branchList, payMethods, cityList, promosMap] = await Promise.all([
 					checkoutService.getMisDirecciones(),
 					checkoutService.getMisTarjetas(),
 					checkoutService.getSucursales(),
 					checkoutService.getMetodosPago(),
 					checkoutService.getCiudades(),
+					promotionService.getActivePromotionsMap().catch(() => ({})),
 				]);
 
 				if (!active) return;
@@ -65,6 +70,7 @@ export function useCheckout() {
 				setSucursales(branchList);
 				setMetodosPago(payMethods);
 				setCiudades(cityList);
+				setActivePromosMap(promosMap);
 
 				const defaultDir = dirs.find((d) => d.predeterminada) || dirs[0];
 				if (defaultDir) setSelectedDireccionId(defaultDir.id_direccion);

@@ -90,7 +90,11 @@ export function useHome() {
 			const prod = productMap.get(rel.id_producto);
 			if (!promo || !prod || prod.stock <= 0) continue;
 
-			const discountPct = Number(promo.porcentaje_descuento);
+
+			const rawDiscount = Number(promo.porcentaje_descuento); if (!Number.isFinite(rawDiscount) || rawDiscount <= 0) continue;
+
+			const discountRate = rawDiscount > 1 ? rawDiscount / 100 : rawDiscount; 
+			const discountPct = Math.round(rawDiscount > 1 ? rawDiscount : rawDiscount * 100)
 			const originalPrice = Number(prod.precio_venta);
 			if (!Number.isFinite(discountPct) || discountPct <= 0 || !Number.isFinite(originalPrice)) {
 				continue;
@@ -99,7 +103,7 @@ export function useHome() {
 			const existing = bestPromoByProduct.get(prod.id_producto);
 			if (existing && existing.discount >= discountPct) continue;
 
-			const finalPrice = Number((originalPrice * (1 - discountPct / 100)).toFixed(2));
+			const finalPrice = Number((originalPrice * (1 - discountRate)).toFixed(2));
 			const typeName = typeMap.get(promo.id_tipo_promocion) ?? "Promoción";
 			const etiqueta =
 				promo.cantidad_requerida > 1

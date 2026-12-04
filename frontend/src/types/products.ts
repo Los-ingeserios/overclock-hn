@@ -43,3 +43,11 @@ export interface PromoProduct extends CatalogProduct {
 	precio_original?: number;
 	etiqueta?: string;
 }
+
+export interface CatalogProductParams {
+	page?: number;
+	search?: string;
+	id_categoria?: number;
+	id_marca?: number;
+	ordering?: string;
+}

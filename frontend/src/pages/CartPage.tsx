@@ -1,7 +1,11 @@
+
 import { useMemo } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { AlertCircle, ArrowLeft, ArrowRight, Minus, Plus, ShoppingBag, ShoppingCart, Trash2 } from "lucide-react";
 import { calculateCartTotals, useCartStore } from "../store/useCartStore";
+import { useEffect, useState } from "react";
+import { promotionService } from "../services/promotionService";
+import type { ActivePromoProduct } from "../types/promotion";
 import { useAuthStore } from "../store/useAuthStore";
 import { confirmDialog } from "../store/useConfirmStore";
 import { toast } from "../store/useToastStore";
@@ -15,7 +19,16 @@ export function CartPage() {
 	const clearCart = useCartStore((state) => state.clearCart);
 
 	const { isAuthenticated, user } = useAuthStore();
-	const { totalUnits, subtotal, isv, total } = useMemo(() => calculateCartTotals(items), [items]);
+	const [activePromosMap, setActivePromosMap] = useState<Record<number, ActivePromoProduct>>({});
+
+	useEffect(() => {
+		promotionService.getActivePromotionsMap().then(setActivePromosMap);
+	}, []);
+
+	const { totalUnits, subtotal, descuento, isv, total } = useMemo(
+		() => calculateCartTotals(items, activePromosMap),
+		[items, activePromosMap],
+	);
 
 	const handleClear = async () => {
 		const confirmed = await confirmDialog({
@@ -190,6 +203,12 @@ export function CartPage() {
 							<span>Subtotal ({totalUnits} uds.)</span>
 							<span className="text-brand-white font-medium">{formatLempira(subtotal)}</span>
 						</div>
+						{descuento > 0 && (
+							<div className="flex justify-between text-emerald-400 font-medium">
+								<span>Descuento promocional</span>
+								<span>- {formatLempira(descuento)}</span>
+							</div>
+						)}
 						<div className="flex justify-between text-brand-muted">
 							<span>ISV (15% SAR)</span>
 							<span className="text-brand-white font-medium">{formatLempira(isv)}</span>

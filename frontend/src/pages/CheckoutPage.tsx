@@ -1,3 +1,4 @@
+
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import {
@@ -562,6 +563,12 @@ export function CheckoutPage() {
 											{formatLempira(totals.subtotal)}
 										</span>
 									</div>
+									{totals.descuento > 0 && (
+										<div className="flex justify-between text-emerald-400 font-semibold">
+											<span>Descuento promocional:</span>
+											<span className="font-mono">- {formatLempira(totals.descuento)}</span>
+										</div>
+									)}
 									<div className="flex justify-between text-brand-muted">
 										<span>ISV (15%):</span>
 										<span className="font-mono text-brand-white">{formatLempira(totals.isv)}</span>
