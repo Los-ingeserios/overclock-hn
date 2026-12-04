@@ -48,7 +48,7 @@ export function AdminPromotionsPage() {
 	} = useAdminPromotions();
 
 	return (
-		<section className="max-w-300 mx-auto px-5 py-8">
+		<section className="max-w-full mx-auto px-5 py-8">
 			<div className="mb-8 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
 				<div>
 					<div className="flex items-center gap-2.5 text-brand-primary mb-1">
@@ -202,9 +202,9 @@ export function AdminPromotionsPage() {
 								type="number"
 								step="0.01"
 								min="0.01"
-								max="100"
+								max="1"
 								disabled={isSubmitting}
-								placeholder="Ej. 15.00"
+								placeholder="Ej. 0.15"
 								{...register("porcentaje_descuento")}
 								className="w-full bg-brand-bg border border-brand-glass rounded-xl px-4 py-2.5 text-sm text-brand-white placeholder:text-brand-muted focus:outline-none focus:border-brand-primary transition-colors disabled:opacity-60"
 							/>
@@ -355,7 +355,7 @@ export function AdminPromotionsPage() {
 												</td>
 												<td className="py-3.5 px-3">
 													<span className="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold bg-brand-primary/20 text-brand-primary border border-brand-primary/30 whitespace-nowrap">
-														{Number(item.porcentaje_descuento)}% OFF
+														{Math.round(Number(item.porcentaje_descuento || 0) * 100)}% OFF
 													</span>
 												</td>
 												<td className="py-3.5 px-3 text-xs text-brand-muted whitespace-nowrap">

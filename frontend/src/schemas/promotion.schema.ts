@@ -31,8 +31,8 @@ export const promotionSchema = z
 			.min(1, "El porcentaje de descuento es obligatorio")
 			.refine((val) => {
 				const n = Number(val);
-				return Number.isFinite(n) && n > 0 && n <= 100;
-			}, "El descuento debe ser mayor a 0 y máximo 100%")
+				return Number.isFinite(n) && n > 0 && n <= 1;
+			}, "El descuento debe ser mayor a 0 y máximo a 1 (100%)")
 			.transform((val) => Number(Number(val).toFixed(2))),
 		cantidad_requerida: positiveIntField("La cantidad requerida"),
 		cantidad_beneficio: positiveIntField("La cantidad beneficio"),
