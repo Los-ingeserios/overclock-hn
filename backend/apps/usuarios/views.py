@@ -17,7 +17,8 @@ from apps.usuarios.serializers import (
     UsuarioPerfilSerializer,
     MiDireccionWriteSerializer,
     MiPerfilClienteSerializer,
-    serialize_mi_direccion
+    serialize_mi_direccion,
+    UsuarioAvatarUpdateSerializer
 )
 from core.permissions import IsManagerOnly
 
@@ -148,6 +149,17 @@ class MeView(APIView):
 
     def get(self, request):
         return Response(UsuarioPerfilSerializer(request.user).data, status=status.HTTP_200_OK)
+
+    def patch(self, request):
+        serializer = UsuarioAvatarUpdateSerializer(
+            request.user, data=request.data, partial=True
+        )
+        serializer.is_valid(raise_exception=True)
+        serializer.save()
+        return Response(
+            UsuarioPerfilSerializer(request.user).data,
+            status=status.HTTP_200_OK,
+        )
 
 # Este metodo pensado para el administrador hacer todo el CRUD de usuarios
 class UsuarioViewSet(viewsets.ModelViewSet):

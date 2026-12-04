@@ -21,8 +21,13 @@ import {
 	User,
 	X,
 	XCircle,
+	Camera,
+	Printer,
+	Receipt,
 } from "lucide-react";
+import { useState } from "react";
 import { useMyAccount, type AccountTab } from "../hooks/useMyAccount";
+import { SarInvoiceModal } from "../components/invoices/SarInvoiceModal";
 import { MAX_BIRTH_DATE } from "../schemas/client.schema";
 import { formatClientName, formatLempira, maskCardNumber } from "../lib/format";
 
@@ -63,7 +68,21 @@ export function MyAccountPage() {
 		handleEditCard,
 		onSaveCard,
 		handleDeleteCard,
+		invoices,
+		isEditingAvatar,
+		setIsEditingAvatar,
+		avatarUrlInput,
+		setAvatarUrlInput,
+		isSavingAvatar,
+		onSaveAvatar,
+		onClearAvatar,
+		selectedInvoice,
+		setSelectedInvoice,
+		loadingInvoiceId,
+		handleOpenInvoiceById,
 	} = useMyAccount();
+
+	const [avatarLoadError, setAvatarLoadError] = useState(false);
 
 	const tabs: { id: AccountTab; label: string; icon: typeof User; count?: number }[] = [
 		{ id: "perfil", label: "Mi Perfil y SAR", icon: User },
@@ -79,6 +98,12 @@ export function MyAccountPage() {
 			label: "Mis Pedidos",
 			icon: Package,
 			count: user?.is_admin ? undefined : orders.length,
+		},
+		{
+			id: "facturas",
+			label: "Mis Facturas",
+			icon: Receipt,
+			count: user?.is_admin ? undefined : invoices.length,
 		},
 	];
 
@@ -152,40 +177,119 @@ export function MyAccountPage() {
 	return (
 		<section className="max-w-300 mx-auto px-5 py-10">
 			{/* Encabezado de cuenta */}
-			<div className="mb-8 bg-brand-surface/40 border border-brand-divider rounded-3xl p-6 sm:p-8 flex flex-col sm:flex-row sm:items-center justify-between gap-5 shadow-xl">
-				<div className="flex items-center gap-4">
-					<div className="w-14 h-14 rounded-2xl bg-brand-primary/20 border border-brand-primary/40 flex items-center justify-center text-brand-primary font-bold text-xl uppercase shrink-0">
-						{user?.username?.slice(0, 2) ?? "OH"}
-					</div>
-					<div>
-						<div className="flex flex-wrap items-center gap-2">
-							<h1 className="text-2xl sm:text-3xl font-bold text-brand-white">
-								{profile ? formatClientName(profile) : user?.username}
-							</h1>
-							{profile ? (
-								<span className="inline-flex items-center gap-1 text-xs font-medium px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
-									<ShieldCheck size={13} /> Perfil de cliente activo
-								</span>
+			<div className="mb-8 bg-brand-surface/40 border border-brand-divider rounded-3xl p-6 sm:p-8 space-y-4 shadow-xl">
+				<div className="flex flex-col sm:flex-row sm:items-center justify-between gap-5">
+					<div className="flex items-center gap-4">
+						<div className="relative group shrink-0">
+							{user?.url_img && !avatarLoadError ? (
+								<img
+									src={user.url_img}
+									alt={user.username}
+									onError={() => setAvatarLoadError(true)}
+									className="w-16 h-16 rounded-2xl object-cover border-2 border-brand-primary/50"
+								/>
 							) : (
-								<span className="inline-flex items-center gap-1 text-xs font-medium px-2.5 py-1 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30">
-									Perfil fiscal pendiente
-								</span>
+								<div className="w-16 h-16 rounded-2xl bg-brand-primary/20 border border-brand-primary/40 flex items-center justify-center text-brand-primary font-bold text-xl uppercase">
+									{user?.username?.slice(0, 2) ?? "OH"}
+								</div>
 							)}
+							<button
+								type="button"
+								onClick={() => {
+									setAvatarUrlInput(user?.url_img ?? "");
+									setAvatarLoadError(false);
+									setIsEditingAvatar((prev) => !prev);
+								}}
+								className="absolute -bottom-1.5 -right-1.5 w-7 h-7 rounded-full bg-brand-primary hover:bg-brand-primary-hover text-brand-white flex items-center justify-center shadow-lg transition-colors cursor-pointer"
+								title="Cambiar foto de perfil"
+								aria-label="Cambiar foto de perfil"
+							>
+								<Camera size={13} />
+							</button>
 						</div>
-						<p className="text-sm text-brand-muted mt-1">
-							@{user?.username} {user?.email ? `· ${user.email}` : ""}
-						</p>
+
+						<div>
+							<div className="flex flex-wrap items-center gap-2">
+								<h1 className="text-2xl sm:text-3xl font-bold text-brand-white">
+									{profile ? formatClientName(profile) : user?.username}
+								</h1>
+								{profile ? (
+									<span className="inline-flex items-center gap-1 text-xs font-medium px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+										<ShieldCheck size={13} /> Perfil de cliente activo
+									</span>
+								) : (
+									<span className="inline-flex items-center gap-1 text-xs font-medium px-2.5 py-1 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30">
+										Perfil fiscal pendiente
+									</span>
+								)}
+							</div>
+							<p className="text-sm text-brand-muted mt-1">
+								@{user?.username} {user?.email ? `· ${user.email}` : ""}
+							</p>
+						</div>
 					</div>
+
+					<button
+						type="button"
+						onClick={recargar}
+						className="inline-flex items-center gap-2 self-start sm:self-auto px-4 py-2 rounded-full border border-brand-divider text-xs text-brand-white hover:border-brand-primary transition-colors cursor-pointer"
+					>
+						<RefreshCw size={14} />
+						<span>Actualizar</span>
+					</button>
 				</div>
 
-				<button
-					type="button"
-					onClick={recargar}
-					className="inline-flex items-center gap-2 self-start sm:self-auto px-4 py-2 rounded-full border border-brand-divider text-xs text-brand-white hover:border-brand-primary transition-colors cursor-pointer"
-				>
-					<RefreshCw size={14} />
-					<span>Actualizar</span>
-				</button>
+				{/* Editor colapsable de foto de perfil (url_img) */}
+				{isEditingAvatar && (
+					<form
+						onSubmit={(e) => {
+							void onSaveAvatar(e);
+							setAvatarLoadError(false);
+						}}
+						className="pt-4 border-t border-brand-divider flex flex-col sm:flex-row items-stretch sm:items-center gap-3"
+					>
+						<input
+							type="url"
+							maxLength={500}
+							value={avatarUrlInput}
+							onChange={(e) => setAvatarUrlInput(e.target.value)}
+							disabled={isSavingAvatar}
+							placeholder="https://ejemplo.com/mi-avatar.jpg"
+							className="flex-1 bg-brand-bg border border-brand-glass rounded-xl px-4 py-2 text-xs text-brand-white placeholder:text-brand-muted focus:outline-none focus:border-brand-primary transition-colors"
+						/>
+						<div className="flex items-center gap-2">
+							<button
+								type="submit"
+								disabled={isSavingAvatar}
+								className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-brand-primary hover:bg-brand-primary-hover text-brand-white text-xs font-semibold transition-colors disabled:opacity-50 cursor-pointer"
+							>
+								{isSavingAvatar ? <Loader2 size={13} className="animate-spin" /> : <Save size={13} />}
+								<span>Guardar Foto</span>
+							</button>
+							{user?.url_img && (
+								<button
+									type="button"
+									onClick={() => {
+										void onClearAvatar();
+										setAvatarLoadError(false);
+									}}
+									disabled={isSavingAvatar}
+									className="inline-flex items-center gap-1 px-3 py-2 rounded-xl border border-red-500/40 text-red-300 hover:bg-red-500/15 text-xs transition-colors disabled:opacity-50 cursor-pointer"
+								>
+									<Trash2 size={13} /> Quitar
+								</button>
+							)}
+							<button
+								type="button"
+								onClick={() => setIsEditingAvatar(false)}
+								className="p-2 rounded-xl text-brand-muted hover:text-brand-white cursor-pointer"
+								aria-label="Cerrar editor de foto"
+							>
+								<X size={15} />
+							</button>
+						</div>
+					</form>
+				)}
 			</div>
 
 			{/* Pestañas */}
@@ -1041,13 +1145,28 @@ export function MyAccountPage() {
 											</p>
 										</div>
 
-										<div className="text-left sm:text-right">
-											<span className="text-[11px] uppercase tracking-wider text-brand-muted block">
-												Total pagado
-											</span>
-											<span className="text-xl font-bold font-mono text-brand-primary">
-												{formatLempira(order.total)}
-											</span>
+										<div className="text-left sm:text-right space-y-2">
+											<div>
+												<span className="text-[11px] uppercase tracking-wider text-brand-muted block">
+													Total pagado
+												</span>
+												<span className="text-xl font-bold font-mono text-brand-primary">
+													{formatLempira(order.total)}
+												</span>
+											</div>
+											<button
+												type="button"
+												onClick={() => handleOpenInvoiceById(order.id_factura)}
+												disabled={loadingInvoiceId === order.id_factura}
+												className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-brand-primary/15 text-brand-primary border border-brand-primary/40 hover:bg-brand-primary hover:text-brand-white text-xs font-semibold transition-colors disabled:opacity-50 cursor-pointer"
+											>
+												{loadingInvoiceId === order.id_factura ? (
+													<Loader2 size={13} className="animate-spin" />
+												) : (
+													<Printer size={13} />
+												)}
+												<span>Ver Factura SAR / PDF</span>
+											</button>
 										</div>
 									</div>
 
@@ -1131,6 +1250,97 @@ export function MyAccountPage() {
 						</Link>
 					</div>
 				))}
+
+			{/* TAB 5: MIS FACTURAS SAR */}
+			{activeTab === "facturas" &&
+				(user?.is_admin ? (
+					<div className="bg-brand-surface/40 border border-brand-divider rounded-3xl p-10 text-center shadow-xl">
+						<Receipt size={36} className="mx-auto text-brand-primary mb-3" />
+						<h2 className="text-xl font-bold text-brand-white mb-2">Gestión desde Panel Admin</h2>
+						<p className="text-sm text-brand-muted max-w-md mx-auto mb-6">
+							Como administrador puedes consultar e imprimir todas las facturas fiscales desde el módulo
+							de Facturas SAR.
+						</p>
+						<Link
+							to="/admin/facturas"
+							className="inline-flex items-center gap-2 bg-brand-primary hover:bg-brand-primary-hover text-brand-white text-sm font-semibold px-6 py-2.5 rounded-full transition-colors"
+						>
+							Ir a Facturas SAR Admin
+						</Link>
+					</div>
+				) : invoices.length > 0 ? (
+					<div className="bg-brand-surface/40 border border-brand-divider rounded-3xl shadow-xl overflow-hidden">
+						<div className="overflow-x-auto">
+							<table className="w-full text-left text-xs">
+								<thead>
+									<tr className="border-b border-brand-divider text-brand-muted uppercase tracking-wider bg-brand-bg/40">
+										<th className="py-3.5 px-5">N.º Factura SAR</th>
+										<th className="py-3.5 px-5">Fecha Emisión</th>
+										<th className="py-3.5 px-5">CAI</th>
+										<th className="py-3.5 px-5 text-right">ISV</th>
+										<th className="py-3.5 px-5 text-right">Total</th>
+										<th className="py-3.5 px-5 text-center">Acción</th>
+									</tr>
+								</thead>
+								<tbody className="divide-y divide-brand-divider/40">
+									{invoices.map((inv) => (
+										<tr key={inv.id_factura} className="hover:bg-brand-bg/40 transition-colors">
+											<td className="py-3.5 px-5 font-mono font-bold text-brand-white whitespace-nowrap">
+												{inv.numero_factura}
+											</td>
+											<td className="py-3.5 px-5 text-brand-muted whitespace-nowrap">
+												{new Date(inv.fecha_emision).toLocaleString("es-HN", {
+													day: "2-digit",
+													month: "short",
+													year: "numeric",
+													hour: "2-digit",
+													minute: "2-digit",
+												})}
+											</td>
+											<td className="py-3.5 px-5 font-mono text-[11px] text-brand-muted max-w-48 truncate">
+												<span title={inv.cai}>{inv.cai}</span>
+											</td>
+											<td className="py-3.5 px-5 text-right font-mono text-brand-muted whitespace-nowrap">
+												{formatLempira(inv.monto_isv)}
+											</td>
+											<td className="py-3.5 px-5 text-right font-mono font-bold text-emerald-400 whitespace-nowrap">
+												{formatLempira(inv.total)}
+											</td>
+											<td className="py-3.5 px-5 text-center whitespace-nowrap">
+												<button
+													type="button"
+													onClick={() => setSelectedInvoice(inv)}
+													className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-brand-primary/15 text-brand-primary border border-brand-primary/40 hover:bg-brand-primary hover:text-brand-white text-xs font-semibold transition-colors cursor-pointer"
+												>
+													<Printer size={13} />
+													<span>Ver / PDF</span>
+												</button>
+											</td>
+										</tr>
+									))}
+								</tbody>
+							</table>
+						</div>
+					</div>
+				) : (
+					<div className="bg-brand-surface/40 border border-brand-divider rounded-3xl p-10 text-center shadow-xl">
+						<Receipt size={36} className="mx-auto text-brand-primary mb-3" />
+						<h2 className="text-xl font-bold text-brand-white mb-2">Aún no tienes facturas emitidas</h2>
+						<p className="text-sm text-brand-muted max-w-md mx-auto mb-6">
+							Cada vez que completes una compra en Overclock HN, tu factura legal del SAR quedará
+							disponible aquí para descargar o imprimir.
+						</p>
+						<Link
+							to="/catalogo"
+							className="inline-flex items-center gap-2 bg-brand-primary hover:bg-brand-primary-hover text-brand-white text-sm font-semibold px-6 py-2.5 rounded-full transition-colors"
+						>
+							Explorar Catálogo
+						</Link>
+					</div>
+				))}
+
+			{/* Modal imprimible / PDF de Factura SAR */}
+			<SarInvoiceModal invoice={selectedInvoice} onClose={() => setSelectedInvoice(null)} />
 		</section>
 	);
 }

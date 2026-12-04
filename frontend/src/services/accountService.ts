@@ -2,6 +2,7 @@ import { api } from "../lib/api";
 import { createCrudService } from "./createCrudService";
 import type { CityOption } from "../types/address";
 import type { MyAddress, MyAddressPayload, MyProfilePayload, MyProfileResponse } from "../types/account";
+import type { AuthUser } from "../types/auth";
 
 const cityLookupService = createCrudService<CityOption, never>("/ciudades/");
 
@@ -38,6 +39,11 @@ export const accountService = {
 
 	async deleteAddress(id: number): Promise<void> {
 		await api.delete(`/mis-direcciones/${id}/`);
+	},
+
+	async updateAvatar(url_img: string | null): Promise<AuthUser> {
+		const { data } = await api.patch<AuthUser>("/me/", { url_img });
+		return data;
 	},
 
 	getAllCities: cityLookupService.getAllPages,

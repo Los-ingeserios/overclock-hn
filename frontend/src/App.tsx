@@ -47,6 +47,7 @@ import { AdminCardsPage } from "./pages/admin/AdminCardsPage";
 import { AdminDashboardPage } from "./pages/admin/AdminDashboardPage";
 import { OrderConfirmationPage } from "./pages/OrderConfirmationPage";
 import { CheckoutPage } from "./pages/CheckoutPage";
+import { AdminInvoicesPage } from "./pages/admin/AdminInvoicesPage";
 
 function App() {
 	return (
@@ -93,6 +94,7 @@ function App() {
 							<Route path="promociones-productos" element={<AdminPromotionProductsPage />} />
 							{/* Ventas */}
 							<Route path="pedidos" element={<AdminOrdersPage />} />
+							<Route path="facturas" element={<AdminInvoicesPage />} />
 							<Route path="metodos-pago" element={<AdminPaymentMethodsPage />} />
 							<Route path="pagos" element={<AdminPaymentsPage />} />
 							<Route path="tarjetas" element={<AdminCardsPage />} />

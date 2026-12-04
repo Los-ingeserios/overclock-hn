@@ -213,3 +213,27 @@ def serialize_mi_direccion(rel: DireccionCliente) -> dict:
         "referencias": direccion.referencias,
         "predeterminada": rel.predeterminada,
     }
+
+class UsuarioAvatarUpdateSerializer(serializers.ModelSerializer):
+    url_img = serializers.CharField(
+        max_length=500,
+        required=False,
+        allow_blank=True,
+        allow_null=True,
+    )
+
+    class Meta:
+        model = CustomUsuario
+        fields = ["url_img"]
+
+    def validate_url_img(self, value):
+        if value is None:
+            return None
+        clean = value.strip()
+        if not clean:
+            return None
+        if not (clean.startswith("http://") or clean.startswith("https://")):
+            raise serializers.ValidationError(
+                "La URL de la imagen debe comenzar con http:// o https://"
+            )
+        return clean
