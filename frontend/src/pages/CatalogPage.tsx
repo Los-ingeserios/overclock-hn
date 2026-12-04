@@ -1,10 +1,10 @@
-import { AlertCircle, ChevronLeft, ChevronRight, Filter, Loader2, RefreshCw, Search } from "lucide-react";
+import { AlertCircle, ArrowUpDown, ChevronLeft, ChevronRight, Filter, Loader2, RefreshCw, Search } from "lucide-react";
 import { ProductCard } from "../components/ProductCard";
 import { useCatalog } from "../hooks/useCatalog";
 
 export function CatalogPage() {
 	const {
-		productosFiltrados,
+		products,
 		categories,
 		brands,
 		busqueda,
@@ -13,6 +13,8 @@ export function CatalogPage() {
 		setCategoriaSel,
 		marcaSel,
 		setMarcaSel,
+		ordenamiento,
+		setOrdenamiento,
 		limpiarFiltros,
 		page,
 		setPage,
@@ -35,7 +37,7 @@ export function CatalogPage() {
 				</div>
 				{!loading && !error && (
 					<span className="text-xs text-brand-muted">
-						Mostrando {productosFiltrados.length} de {totalCount} productos
+						Mostrando {products.length} de {totalCount} productos encontrados
 					</span>
 				)}
 			</div>
@@ -48,7 +50,7 @@ export function CatalogPage() {
 							<Filter className="w-5 h-5 text-brand-primary" />
 							<span>Filtros</span>
 						</div>
-						{(categoriaSel !== "Todas" || marcaSel !== "Todas" || busqueda) && (
+						{(categoriaSel !== "Todas" || marcaSel !== "Todas" || busqueda || ordenamiento) && (
 							<button
 								type="button"
 								onClick={limpiarFiltros}
@@ -127,22 +129,50 @@ export function CatalogPage() {
 				</aside>
 
 				{/* Listado Principal */}
-				<main className="md:col-span-3">
-					<div className="relative mb-6">
-						<Search className="absolute left-3.5 top-3.5 w-5 h-5 text-brand-muted" />
-						<input
-							type="text"
-							placeholder="Buscar por modelo, marca o SKU (ej. ThinkPad, ASUS, LP-LN-01)..."
-							value={busqueda}
-							onChange={(e) => setBusqueda(e.target.value)}
-							className="w-full pl-11 pr-4 py-2.5 bg-brand-surface/40 border border-brand-divider rounded-xl text-brand-white placeholder-brand-muted focus:outline-none focus:border-brand-primary transition shadow-inner"
-						/>
+				<main className="md:col-span-3 space-y-6">
+					{/* Barra de Búsqueda y Ordenamiento */}
+					<div className="flex flex-col sm:flex-row gap-3">
+						<div className="relative flex-1">
+							<Search className="absolute left-3.5 top-3.5 w-5 h-5 text-brand-muted" />
+							<input
+								type="text"
+								placeholder="Buscar por modelo o descripción (ej. ThinkPad, ASUS, Ryzen)..."
+								value={busqueda}
+								onChange={(e) => setBusqueda(e.target.value)}
+								className="w-full pl-11 pr-4 py-2.5 bg-brand-surface/40 border border-brand-divider rounded-xl text-brand-white placeholder-brand-muted focus:outline-none focus:border-brand-primary transition shadow-inner text-sm"
+							/>
+						</div>
+
+						<div className="flex items-center gap-2 bg-brand-surface/40 border border-brand-divider rounded-xl px-3 py-1.5 shrink-0">
+							<ArrowUpDown className="w-4 h-4 text-brand-muted shrink-0" />
+							<select
+								value={ordenamiento}
+								onChange={(e) => setOrdenamiento(e.target.value)}
+								className="bg-transparent text-xs text-brand-white focus:outline-none cursor-pointer border-none py-1"
+							>
+								<option value="" className="bg-brand-surface text-brand-white">
+									Orden por defecto
+								</option>
+								<option value="precio_venta" className="bg-brand-surface text-brand-white">
+									Precio: Menor a Mayor
+								</option>
+								<option value="-precio_venta" className="bg-brand-surface text-brand-white">
+									Precio: Mayor a Menor
+								</option>
+								<option value="modelo" className="bg-brand-surface text-brand-white">
+									Modelo: A - Z
+								</option>
+								<option value="-modelo" className="bg-brand-surface text-brand-white">
+									Modelo: Z - A
+								</option>
+							</select>
+						</div>
 					</div>
 
 					{loading ? (
 						<div className="flex flex-col items-center justify-center py-20 text-brand-muted gap-3">
 							<Loader2 className="w-8 h-8 text-brand-primary animate-spin" />
-							<p className="text-sm">Cargando inventario...</p>
+							<p className="text-sm">Buscando en inventario...</p>
 						</div>
 					) : error ? (
 						<div className="p-6 rounded-2xl bg-red-500/10 border border-red-500/30 flex flex-col items-center text-center gap-4">
@@ -157,10 +187,10 @@ export function CatalogPage() {
 								<span>Reintentar</span>
 							</button>
 						</div>
-					) : productosFiltrados.length > 0 ? (
+					) : products.length > 0 ? (
 						<>
 							<div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-								{productosFiltrados.map((producto) => (
+								{products.map((producto) => (
 									<ProductCard key={producto.id_producto} product={producto} />
 								))}
 							</div>
@@ -191,7 +221,7 @@ export function CatalogPage() {
 						</>
 					) : (
 						<div className="text-center py-12 text-brand-muted bg-brand-surface/20 rounded-2xl border border-brand-divider">
-							No se encontraron productos que coincidan con la búsqueda.
+							No se encontraron productos en el inventario que coincidan con los filtros seleccionados.
 						</div>
 					)}
 				</main>
