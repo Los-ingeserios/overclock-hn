@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+export const MAX_BIRTH_DATE = `${new Date().getFullYear() - 18}-12-31`;
+
 export const sellerSchema = z.object({
 	dni: z
 		.string()

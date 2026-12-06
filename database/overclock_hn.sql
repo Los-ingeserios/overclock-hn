@@ -160,10 +160,14 @@ CREATE TABLE compras(
     numero_compra varchar(20) UNIQUE NOT NULL,
     --Eliminacion del UNIQUE, ya que las compras si pueden compartir fecha_compra, mas no los demas detalles
     fecha_compra timestamp DEFAULT(current_timestamp) NOT NULL,
-    subtotal decimal(19, 4) NOT NULL,
-    isv decimal (5, 2) DEFAULT(0.15) NOT NULL,
-    monto_isv decimal(19, 4) NOT NULL,
+    subtotal decimal(19, 4) NOT NULL
+        CHECK(subtotal > 0),
+    isv decimal (5, 2) DEFAULT(0.15) NOT NULL
+        CHECK (isv >= 0 AND isv <= 1),
+    monto_isv decimal(19, 4) NOT NULL
+        CHECK(monto_isv >= 0),
     total decimal(19, 4) NOT NULL
+        CHECK(total > 0)
 );
 
 CREATE TABLE detalles_compras(
@@ -172,8 +176,10 @@ CREATE TABLE detalles_compras(
     id_producto integer REFERENCES productos(id_producto) ON DELETE RESTRICT,
     cantidad integer NOT NULL
         CHECK(cantidad > 0),
-    precio_compra decimal(19, 4) check(precio_compra > 0) NOT NULL,
+    precio_compra decimal(19, 4)
+        check(precio_compra > 0) NOT NULL,
     subtotal decimal(19, 4) NOT NULL
+        CHECK(subtotal > 0)
 );
 
 CREATE TABLE sucursales(
@@ -319,7 +325,7 @@ CREATE TABLE pagos(
     id_metodo_pago integer REFERENCES metodos_pago(id_metodo_pago) ON DELETE RESTRICT,
     codigo_pago varchar(20) UNIQUE NOT NULL,
     fecha_emision timestamp DEFAULT(current_timestamp) NOT NULL,
-    monto_pagado decimal(19, 4) NOT NULL 
+    monto_pagado decimal(19, 4) NOT NULL
         CHECK(monto_pagado > 0),
     estado varchar(20) DEFAULT('Pendiente') NOT NULL
         CHECK(estado IN ('Pendiente', 'Cancelado', 'Completado'))
@@ -412,9 +418,7 @@ SELECT f.id_factura,
     f.total
 FROM facturas f
 INNER JOIN clientes c on c.id_cliente = f.id_cliente
-ORDER BY f.fecha_emision, id_factura;
-
-SELECT * FROM vw_factura_detallada;
+ORDER BY f.fecha_emision DESC, id_factura;
 
 -- VENTAS POR CADA CATEGORIA
 CREATE VIEW vw_ventas_por_categoria AS
@@ -429,11 +433,18 @@ INNER JOIN pedidos pd on pd.id_pedido = dp.id_pedido
 WHERE pd.estado = 'Completado'
 GROUP BY cat.nombre, cat.descripcion;
 
-SELECT * FROM vw_ventas_por_categoria;
-
 -- INDICES --
+-- INDICES POR FILTRO Y JOINS
 CREATE INDEX IF NOT EXISTS idx_productos_idcategoria_idmarca_precioventa
 ON productos (id_categoria, id_marca, precio_venta);
+
+--
+CREATE INDEX IF NOT EXISTS idx_productos_idcategoria_precioventa
+ON productos(id_categoria, precio_venta);
+
+--
+CREATE INDEX IF NOT EXISTS idx_productos_idmarca_precioventa
+ON productos(id_marca, precio_venta);
 
 CREATE INDEX IF NOT EXISTS idx_productos_precioventa
 ON productos (precio_venta);
@@ -441,5 +452,71 @@ ON productos (precio_venta);
 CREATE INDEX IF NOT EXISTS idx_productos_modelo
 ON productos (modelo);
 
-CREATE INDEX IF NOT EXISTS idx_especificaciones_especificacion
-ON especificaciones (especificacion);
+-- INDICES POR JOINS
+CREATE INDEX IF NOT EXISTS idx_promociones_productos_idproducto
+ON promociones_productos(id_producto);
+
+CREATE INDEX IF NOT EXISTS idx_promociones_productos_idpromocion
+ON promociones_productos(id_promocion);
+
+CREATE INDEX IF NOT EXISTS idx_promociones_idtipopromocion
+ON promociones(id_tipo_promocion);
+
+CREATE INDEX IF NOT EXISTS idx_detalles_compras_idcompra
+ON detalles_compras(id_compra);
+
+CREATE INDEX IF NOT EXISTS idx_detalles_factura_idfactura
+ON detalles_factura(id_factura);
+
+CREATE INDEX IF NOT EXISTS idx_detalles_pagos_idpago
+ON detalles_pagos_tarjetas(id_pago);
+
+CREATE INDEX IF NOT EXISTS idx_detalles_pedidos_idpedido
+ON detalles_pedidos(id_pedido);
+
+CREATE INDEX IF NOT EXISTS idx_especificaciones_idproducto
+ON especificaciones(id_producto);
+
+--
+CREATE INDEX IF NOT EXISTS idx_direcciones_clientes_idcliente
+ON direcciones_clientes(id_cliente);
+
+CREATE INDEX IF NOT EXISTS idx_envios_idpedido
+ON envios(id_pedido);
+
+CREATE INDEX IF NOT EXISTS idx_facturas_idcliente_fechaemision
+ON facturas(id_cliente, fecha_emision DESC);
+
+CREATE INDEX IF NOT EXISTS idx_pagos_idfactura
+ON pagos(id_factura);
+
+CREATE INDEX IF NOT EXISTS idx_pedidos_idfactura
+ON pedidos(id_factura);
+
+CREATE INDEX IF NOT EXISTS idx_tarjetas_idcliente_nombretitular
+ON tarjetas(id_cliente, nombre_titular);
+
+-- INDICES POR ORDENAMIENTO
+CREATE INDEX IF NOT EXISTS idx_compras_fechacompra
+ON compras(fecha_compra DESC);
+
+CREATE INDEX IF NOT EXISTS idx_facturas_fechaemision
+ON facturas(fecha_emision DESC);
+
+CREATE INDEX IF NOT EXISTS idx_pagos_fechaemision
+ON pagos(fecha_emision DESC);
+
+CREATE INDEX IF NOT EXISTS idx_pedidos_fechaemision
+ON pedidos(fecha_emision DESC);
+
+CREATE INDEX IF NOT EXISTS idx_garantias_fechainicio
+ON garantias(fecha_inicio DESC);
+
+CREATE INDEX IF NOT EXISTS idx_repartidores_primernombre_primerapellido
+ON repartidores(primer_nombre, primer_apellido);
+
+CREATE INDEX IF NOT EXISTS idx_vendedores_primernombre_primerapellido
+ON vendedores(primer_nombre, primer_apellido);
+
+CREATE INDEX IF NOT EXISTS idx_tarjetas_nombretitular
+ON tarjetas(nombre_titular);

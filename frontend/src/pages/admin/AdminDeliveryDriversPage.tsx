@@ -4,6 +4,7 @@ import { CrudPagination } from "../../components/admin/CrudPagination";
 import { CrudRowActions } from "../../components/admin/CrudRowActions";
 import { useAdminDeliveryDrivers } from "../../hooks/useAdminDeliveryDrivers";
 import { formatClientName } from "../../lib/format";
+import { MAX_BIRTH_DATE } from "../../schemas/deliveryDriver.schema";
 
 export function AdminDeliveryDriversPage() {
 	const {
@@ -237,6 +238,7 @@ export function AdminDeliveryDriversPage() {
 							<input
 								id="repartidor-fecha-nac"
 								type="date"
+								max={MAX_BIRTH_DATE}
 								disabled={isSubmitting}
 								{...register("fecha_nacimiento")}
 								className="w-full bg-brand-bg border border-brand-glass rounded-xl px-4 py-2.5 text-sm text-brand-white focus:outline-none focus:border-brand-primary transition-colors disabled:opacity-60"

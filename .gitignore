@@ -124,7 +124,8 @@ $RECYCLE.BIN/
 # Ignorar PDFs generados por el sistema (Facturas SAR),
 # PERO permitir los PDFs de documentación requeridos por la clase.
 *.pdf
-!Manual_Usuario*.pdf
-!Manual_Tecnico*.pdf
-!Trifolio*.pdf
-!database/Diccionario_Datos*.pdf
+!docs/Manual_Usuario*.pdf
+!docs/Manual_Tecnico*.pdf
+!docs/Trifolio*.pdf
+!docs/Diccionario_Datos*.pdf
+!docs/Diagrama_Relacional_Overclock*.pdf

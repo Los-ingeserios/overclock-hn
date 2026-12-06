@@ -4,6 +4,7 @@ import { CrudPagination } from "../../components/admin/CrudPagination";
 import { CrudRowActions } from "../../components/admin/CrudRowActions";
 import { useAdminSellers } from "../../hooks/useAdminSellers";
 import { formatClientName } from "../../lib/format";
+import { MAX_BIRTH_DATE } from "../../schemas/seller.schema";
 
 export function AdminSellersPage() {
 	const {
@@ -208,6 +209,7 @@ export function AdminSellersPage() {
 								<input
 									id="fecha-nacimiento"
 									type="date"
+									max={MAX_BIRTH_DATE}
 									disabled={isSubmitting}
 									{...register("fecha_nacimiento")}
 									className="w-full bg-brand-bg border border-brand-glass rounded-xl px-4 py-2.5 text-sm text-brand-white focus:outline-none focus:border-brand-primary transition-colors disabled:opacity-60"
