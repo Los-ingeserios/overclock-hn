@@ -441,8 +441,8 @@ ON productos (id_categoria, id_marca, precio_venta);
 --
 CREATE INDEX IF NOT EXISTS idx_productos_idcategoria_precioventa
 ON productos(id_categoria, precio_venta);
-
 --
+
 CREATE INDEX IF NOT EXISTS idx_productos_idmarca_precioventa
 ON productos(id_marca, precio_venta);
 
@@ -495,6 +495,7 @@ ON pedidos(id_factura);
 
 CREATE INDEX IF NOT EXISTS idx_tarjetas_idcliente_nombretitular
 ON tarjetas(id_cliente, nombre_titular);
+--
 
 -- INDICES POR ORDENAMIENTO
 CREATE INDEX IF NOT EXISTS idx_compras_fechacompra

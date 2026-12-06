@@ -1,3 +1,7 @@
+-- Permita habilitar o deshabilitar el escaneo a toda la tabla. Es decir, es similar a Table Scan
+-- Se deshabilita para probar los indices, debido a que la cantidad de filas no es suficientemente considerable para emplear todos los indices
+-- set enable_seqscan = True;
+
 -- Permite actualizar las estadisticas de postgresql debido al cambio de indices
 ANALYZE;
 
@@ -33,7 +37,9 @@ EXPLAIN(ANALYZE, BUFFERS) SELECT id_producto,
 FROM productos
 WHERE modelo = 'Latitude 5420';
 
--- PRODUCTOS CON UNA PROMOCION ACTIVA
+-- idx_promociones_productos_idproducto
+-- idx_promociones_productos_idpromocion
+-- idx_promociones_idtipopromocion
 EXPLAIN(ANALYZE, BUFFERS) SELECT p.modelo,
     prom_p.rol_producto,
     prom.fecha_inicio AS inicio_promocion,
@@ -45,6 +51,8 @@ INNER JOIN promociones AS prom ON prom.id_promocion = prom_p.id_promocion
 INNER JOIN tipo_promocion AS tp ON tp.id_tipo_promocion = prom.id_tipo_promocion
 WHERE prom.estado = TRUE;
 
+-- idx_detalles_pedidos_idpedido
+-- idx_pedidos_fechaemision
 EXPLAIN(ANALYZE, BUFFERS) SELECT
     p.id_pedido,
     p.fecha_emision AS emision_pedido,
@@ -57,8 +65,11 @@ EXPLAIN(ANALYZE, BUFFERS) SELECT
 FROM pedidos p
 INNER JOIN detalles_pedidos dp on p.id_pedido = dp.id_pedido
 INNER JOIN productos prod ON dp.id_producto = prod.id_producto
-INNER JOIN promociones prom on dp.id_promocion = prom.id_promocion;
+INNER JOIN promociones prom on dp.id_promocion = prom.id_promocion
+ORDER BY p.fecha_emision DESC
+LIMIT 10;
 
+-- idx_garantias_fechainicio
 EXPLAIN(ANALYZE, BUFFERS) SELECT g.id_garantia,
     g.fecha_inicio,
     g.fecha_vencimiento,
@@ -71,7 +82,8 @@ EXPLAIN(ANALYZE, BUFFERS) SELECT g.id_garantia,
 FROM garantias g
 INNER JOIN productos p on g.id_producto = p.id_producto
 INNER JOIN clientes c on g.id_cliente = c.id_cliente
-ORDER BY fecha_inicio DESC;
+ORDER BY g.fecha_inicio DESC
+LIMIT 10;
 
 -- CONSULTAS
 -- COMPONENTES CON GARANTIAS ACTIVAS POR CLIENTE
