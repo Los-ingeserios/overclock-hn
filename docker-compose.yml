@@ -3,15 +3,14 @@ services:
     image: postgres:16-alpine
     container_name: overclock_db_dev
     environment:
-      POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: OverClock_HN_IIIPAC_2026.
-      POSTGRES_DB: overclock_hn
+    # Cambio a variables de entorno para el uso de las credenciales
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
       TZ: America/Tegucigalpa # Hora local para la factura SAR
     ports:
       - "5432:5432"
     volumes:
       - ./pgdata:/var/lib/postgresql/data
-      - ./database/oveclock_hn.sql:/docker-entrypoint-initdb.d/1-schema.sql
-
-volumes:
-  pgdata:
+      - ./database/overclock_hn.sql:/docker-entrypoint-initdb.d/1-schema.sql
+      - ./database/seed_presentacion.sql:/docker-entrypoint-initdb.d/2-seed.sql

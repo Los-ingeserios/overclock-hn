@@ -1,0 +1,84 @@
+@import "tailwindcss";
+
+@theme {
+	/* Main source */
+	--font-sans: "Poppins", sans-serif;
+
+	/* Color palette */
+	--color-brand-bg: #242430;
+	--color-brand-surface: #383838;
+	--color-brand-white: #feffff;
+	--color-brand-primary: #7270ec;
+	--color-brand-primary-hover: #6c69f9;
+	--color-brand-gray: #747474;
+	--color-brand-muted: #747b8f;
+	--color-brand-glass: #4e4b5076;
+	--color-brand-divider: #7a7b8f16;
+}
+
+@layer base {
+	:root {
+		color-scheme: dark;
+	}
+
+	html {
+		background-color: var(--color-brand-bg);
+	}
+
+	/* Scrollbar personalizado (Chrome, Edge, Brave, Opera, Safari) */
+	::-webkit-scrollbar {
+		width: 8px;
+		height: 8px;
+	}
+
+	::-webkit-scrollbar-track {
+		background: transparent;
+	}
+
+	::-webkit-scrollbar-thumb {
+		background-color: color-mix(in srgb, var(--color-brand-muted) 45%, transparent);
+		border-radius: 9999px;
+		border: 2px solid transparent;
+		background-clip: content-box;
+	}
+
+	::-webkit-scrollbar-thumb:hover {
+		background-color: var(--color-brand-primary);
+	}
+
+	::-webkit-scrollbar-thumb:active {
+		background-color: var(--color-brand-primary-hover);
+	}
+
+	::-webkit-scrollbar-corner {
+		background: transparent;
+	}
+
+	/* Fallback para Firefox (aislado para que Chrome/Edge no desactiven los estilos redondeados) */
+	@supports not selector(::-webkit-scrollbar) {
+		* {
+			scrollbar-width: thin;
+			scrollbar-color: var(--color-brand-primary) transparent;
+		}
+	}
+}
+
+/* Global Swiper styles */
+.swiper-button-prev,
+.swiper-button-next {
+	color: var(--color-brand-white) !important;
+}
+
+.swiper-button-prev::after,
+.swiper-button-next::after {
+	font-size: 25px !important;
+}
+
+.swiper-pagination-bullet {
+	background-color: var(--color-brand-gray) !important;
+	opacity: 1 !important;
+}
+
+.swiper-pagination-bullet-active {
+	background-color: var(--color-brand-primary) !important;
+}
